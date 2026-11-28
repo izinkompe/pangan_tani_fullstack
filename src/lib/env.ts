@@ -49,6 +49,11 @@ const baseServerSchema = z.object({
   R2_PUBLIC_BUCKET: z.string().min(1).optional(),
   R2_PRIVATE_BUCKET: z.string().min(1).optional(),
   R2_PUBLIC_BASE_URL: httpUrlSchema.optional(),
+  MIDTRANS_SERVER_KEY: z.string().min(1).optional(),
+  MIDTRANS_IS_PRODUCTION: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => val === 'true'),
 })
 
 const clientSchema = z.object({
@@ -59,6 +64,15 @@ const clientSchema = z.object({
     .optional()
     .transform((val) => val === 'true'),
   NEXT_PUBLIC_ENABLE_FARMER_PAYOUT_UI: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => val === 'true'),
+  NEXT_PUBLIC_ENABLE_ADMIN_PAYOUT_UI: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => val === 'true'),
+  NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: z.string().min(1).optional(),
+  NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION: z
     .enum(['true', 'false'])
     .optional()
     .transform((val) => val === 'true'),
@@ -112,6 +126,9 @@ function validateEnv(): Env {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_AUTH_RELAXED: process.env.NEXT_PUBLIC_AUTH_RELAXED,
     NEXT_PUBLIC_ENABLE_FARMER_PAYOUT_UI: process.env.NEXT_PUBLIC_ENABLE_FARMER_PAYOUT_UI,
+    NEXT_PUBLIC_ENABLE_ADMIN_PAYOUT_UI: process.env.NEXT_PUBLIC_ENABLE_ADMIN_PAYOUT_UI,
+    NEXT_PUBLIC_MIDTRANS_CLIENT_KEY: process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY,
+    NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION: process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION,
   })
 
   if (!parsedClient.success) {
