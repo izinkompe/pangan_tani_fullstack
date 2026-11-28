@@ -1,20 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  CreditCard,
-  MapPin,
-  Phone,
-  RefreshCw,
-  RotateCcw,
-  User as UserIcon,
-  XCircle,
-} from 'lucide-react'
+import { AlertCircle, CheckCircle2, Clock, RefreshCw, RotateCcw, XCircle } from 'lucide-react'
 import { OrderComplaints } from '@/components/complaints/order-complaints'
 import { CheckoutHeader } from '@/components/checkout/checkout-header'
 import { CheckoutSkeleton } from '@/components/checkout/checkout-skeleton'
@@ -35,7 +23,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { useCurrentUser } from '@/hooks/api/use-auth'
 import { useCancelOrder, useOrderDetail } from '@/hooks/api/use-orders'
@@ -49,6 +36,7 @@ import {
 import { formatDateTimeId } from '@/lib/data/offer-detail-helpers'
 import { OrderCommodityCard } from './order-commodity-card'
 import { OrderCompletedReceiptCard } from './order-completed-receipt-card'
+import { OrderBuyerAddressCard, OrderHistoricalPaymentCard } from './order-detail-buyer-cards'
 import { OrderPickupLocationCard } from './order-pickup-location-card'
 import { OrderPrintSheet, type OrderPrintMode } from './order-print-sheet'
 import { OrderReceiptConfirmationCard } from './order-receipt-confirmation-card'
@@ -374,59 +362,7 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
               onPrintPickupPass={() => handleTriggerPrint('pickup-pass')}
             />
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Alamat dan kontak pembeli</CardTitle>
-                <CardDescription>
-                  Data penanggung jawab pengambilan dan alamat akun.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className='flex flex-col gap-3 text-sm'>
-                {(order.buyerContactName || order.buyerOrganization) && (
-                  <div className='flex items-start gap-2.5'>
-                    <UserIcon
-                      className='mt-0.5 size-4 shrink-0 text-muted-foreground'
-                      aria-hidden='true'
-                    />
-                    <div className='flex flex-col gap-0.5'>
-                      <span className='font-semibold text-foreground'>
-                        {order.buyerContactName || 'Pembeli PanganTani'}
-                      </span>
-                      {order.buyerOrganization && (
-                        <span className='text-muted-foreground'>{order.buyerOrganization}</span>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {order.buyerContactPhone && (
-                  <div className='flex items-center gap-2.5'>
-                    <Phone className='size-4 shrink-0 text-muted-foreground' aria-hidden='true' />
-                    <span className='text-foreground tabular-nums'>{order.buyerContactPhone}</span>
-                  </div>
-                )}
-
-                <div className='flex items-start gap-2.5 pt-1'>
-                  <MapPin
-                    className='mt-0.5 size-4 shrink-0 text-muted-foreground'
-                    aria-hidden='true'
-                  />
-                  {order.buyerAddress ? (
-                    <div className='flex flex-col gap-0.5'>
-                      <span className='font-medium text-foreground'>
-                        {order.buyerAddress.label}
-                      </span>
-                      <span className='text-foreground'>{order.buyerAddress.fullAddress}</span>
-                      <span className='text-xs text-muted-foreground'>
-                        {order.buyerAddress.areaName}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className='text-muted-foreground'>Alamat pembeli belum dicantumkan.</span>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+            <OrderBuyerAddressCard order={order} />
 
             {(paymentDetail?.attemptStatus === 'paid' || isApprovedOrBeyond) && (
               <PaymentReceipt
@@ -440,52 +376,14 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
             )}
 
             {(safeProofUrl || order.paymentSubmittedAt || order.paymentNotes) && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Pembayaran historis</CardTitle>
-                </CardHeader>
-                <CardContent className='flex flex-col gap-4 text-sm'>
-                  <div className='flex items-start gap-2.5'>
-                    <CreditCard
-                      className='mt-0.5 size-4 shrink-0 text-muted-foreground'
-                      aria-hidden='true'
-                    />
-                    <div className='flex flex-col gap-0.5'>
-                      <span className='font-semibold text-foreground'>
-                        Transfer Bank Manual ({bankInfo.bankName})
-                      </span>
-                      <span className='font-mono text-foreground tabular-nums'>
-                        {bankInfo.accountNumber} · {bankInfo.accountHolderName}
-                      </span>
-                    </div>
-                  </div>
-
-                  {order.paymentSubmittedAt && (
-                    <p className='text-xs text-muted-foreground tabular-nums'>
-                      Bukti dikirim pada {formatDateTimeId(order.paymentSubmittedAt)}
-                    </p>
-                  )}
-
-                  {order.paymentNotes && (
-                    <p className='rounded-lg bg-muted/40 px-3 py-2 text-foreground'>
-                      Catatan: {order.paymentNotes}
-                    </p>
-                  )}
-
-                  {safeProofUrl && (
-                    <div className='overflow-hidden rounded-lg border border-border bg-muted/20 p-2'>
-                      <Image
-                        src={safeProofUrl}
-                        alt='Bukti transfer pesanan'
-                        width={640}
-                        height={360}
-                        unoptimized
-                        className='max-h-64 w-full object-contain'
-                      />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
+              <OrderHistoricalPaymentCard
+                bankName={bankInfo.bankName}
+                accountNumber={bankInfo.accountNumber}
+                accountHolderName={bankInfo.accountHolderName}
+                paymentSubmittedAt={order.paymentSubmittedAt}
+                paymentNotes={order.paymentNotes}
+                safeProofUrl={safeProofUrl}
+              />
             )}
           </div>
 

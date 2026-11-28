@@ -35,7 +35,7 @@ import type { User } from '@/types/api/auth'
 import type { Offer } from '@/types/api/offers'
 import type { Order, OrderBuyerAddress } from '@/types/api/orders'
 import { CheckoutBuyerAddressCard } from './checkout-buyer-address-card'
-import { CheckoutContactCard } from './checkout-contact-card'
+import { CheckoutContactSection } from './checkout-contact-section'
 import { CheckoutSchedulePicker } from './checkout-schedule-picker'
 import { CheckoutTermsCard } from './checkout-terms-card'
 import { PriceChangeDialog } from './price-change-dialog'
@@ -429,46 +429,25 @@ export function CheckoutReservationForm({
           contactPhone: state.values.contactPhone,
         })}
       >
-        {({ contactName, contactPhone }) => {
-          const effectiveContactName = nameTouched
-            ? contactName
-            : contactName || currentUser?.name || ''
-          const effectiveContactPhone = phoneTouched
-            ? contactPhone
-            : contactPhone || currentUser?.phone || ''
-          const contactErrors = validateCheckoutContact({
-            contactName: effectiveContactName,
-            contactPhone: effectiveContactPhone,
-          })
-          const showNameError =
-            (nameTouched || submitAttempted) && Boolean(contactErrors.contactName)
-          const showPhoneError =
-            (phoneTouched || submitAttempted) && Boolean(contactErrors.contactPhone)
-
-          return (
-            <CheckoutContactCard
-              contactName={effectiveContactName}
-              contactPhone={effectiveContactPhone}
-              contactNameRef={contactNameRef}
-              contactPhoneRef={contactPhoneRef}
-              contactErrors={contactErrors}
-              showNameError={showNameError}
-              showPhoneError={showPhoneError}
-              onNameBlur={() => setNameTouched(true)}
-              onPhoneBlur={() => setPhoneTouched(true)}
-              onNameChange={(value) => {
-                setNameTouched(true)
-                form.setFieldValue('contactName', value)
-                updateCheckoutDraft(offer.id, { contactName: value })
-              }}
-              onPhoneChange={(value) => {
-                setPhoneTouched(true)
-                form.setFieldValue('contactPhone', value)
-                updateCheckoutDraft(offer.id, { contactPhone: value })
-              }}
-            />
-          )
-        }}
+        {({ contactName, contactPhone }) => (
+          <CheckoutContactSection
+            initialContactName={contactName || currentUser?.name || ''}
+            initialContactPhone={contactPhone || currentUser?.phone || ''}
+            submitAttempted={submitAttempted}
+            contactNameRef={contactNameRef}
+            contactPhoneRef={contactPhoneRef}
+            onContactNameChange={(value) => {
+              setNameTouched(true)
+              form.setFieldValue('contactName', value)
+              updateCheckoutDraft(offer.id, { contactName: value })
+            }}
+            onContactPhoneChange={(value) => {
+              setPhoneTouched(true)
+              form.setFieldValue('contactPhone', value)
+              updateCheckoutDraft(offer.id, { contactPhone: value })
+            }}
+          />
+        )}
       </form.Subscribe>
 
       <CheckoutBuyerAddressCard

@@ -5,6 +5,7 @@ import { and, desc, eq } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { ApiError } from '@/lib/api/errors'
 import { getDb } from '@/lib/db'
+import { logger } from '@/lib/logger'
 import {
   auditLogs,
   complaints,
@@ -230,6 +231,17 @@ export async function createAdminRefund(
     },
   ])
 
+  logger.info(
+    {
+      event: 'admin_refund_created',
+      adminId,
+      refundId: createdId.refundId,
+      amountIdr: body.amountIdr,
+      refundMethod: body.refundMethod,
+    },
+    'Entri refund admin dibuat'
+  )
+
   const found = await getAdminRefundById(createdId.refundId)
   if (!found) {
     throw new ApiError(500, 'Gagal mengambil data refund yang dibuat', 'SERVER_ERROR')
@@ -312,6 +324,16 @@ export async function confirmAdminRefund(
       },
     ])
   }
+
+  logger.info(
+    {
+      event: 'admin_refund_confirmed',
+      adminId,
+      refundId,
+      amountIdr: outcome.amountIdr,
+    },
+    'Refund admin dikonfirmasi selesai'
+  )
 
   const found = await getAdminRefundById(refundId)
   if (!found) {

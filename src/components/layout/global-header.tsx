@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { ChevronDown, ChevronRight, Heart, LayoutGrid, Menu, X } from 'lucide-react'
-import { HeaderNotificationsPopover } from './header-notifications-popover'
+import { ChevronDown, LayoutGrid, Menu, X } from 'lucide-react'
+import { GlobalHeaderAuthActions, GlobalHeaderMobileDrawer } from './global-header-mobile'
 import { BuyerAuthDialog } from '@/components/auth/buyer-auth-dialog'
 import { useFavoritesSidebar } from '@/components/favorites/favorites-sidebar-provider'
 import { BrandLogo } from '@/components/shared/brand-logo'
@@ -20,18 +20,15 @@ import type {
 import {
   categoryNavItems,
   DesktopMenuLink,
-  MobileNavLink,
   moreNavItems,
   primaryNavLinks,
 } from '@/components/layout/header-nav-links'
-import { HeaderUserMenu } from '@/components/layout/header-user-menu'
 import { LocationPicker } from '@/components/layout/location-picker'
 import { useSelectedLocation } from '@/components/providers/location-provider'
 import { Button } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/hooks/api/use-auth'
 import { useOffers } from '@/hooks/api/use-offers'
 import { useHydrated } from '@/hooks/use-hydrated'
@@ -435,63 +432,17 @@ export function GlobalHeader({
                 </nav>
               </div>
 
-              <div className='flex shrink-0 items-center justify-end gap-1.5 sm:gap-2'>
-                {!isHydrated || (isAuthPending && !currentUser) ? (
-                  <div className='flex items-center gap-1.5 sm:gap-2' aria-hidden='true'>
-                    <Skeleton
-                      className={cn('h-9 w-28 rounded-lg', isTransparent && 'bg-white/20')}
-                    />
-                  </div>
-                ) : currentUser ? (
-                  <>
-                    <Button
-                      variant='ghost'
-                      size='icon'
-                      className={cn(isTransparent && transparentIconClass)}
-                      aria-label='Favorit'
-                      aria-expanded={favoritesOpen}
-                      onClick={openFavorites}
-                    >
-                      <Heart />
-                    </Button>
-
-                    <HeaderNotificationsPopover
-                      signedIn={Boolean(currentUser)}
-                      className={cn('relative', isTransparent && transparentIconClass)}
-                      onSignIn={() => openAuthDialog('login')}
-                    />
-
-                    <HeaderUserMenu
-                      user={currentUser}
-                      pathname={pathname}
-                      isTransparent={isTransparent}
-                      transparentIconClass={transparentIconClass}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      variant='secondary'
-                      size='sm'
-                      className={cn(
-                        isTransparent &&
-                          'bg-white/15 text-white hover:bg-white/25 hover:text-white focus-visible:ring-white/60'
-                      )}
-                      onClick={() => openAuthDialog('login')}
-                    >
-                      Masuk
-                    </Button>
-                    <Button
-                      variant='default'
-                      size='sm'
-                      className={cn(isTransparent && 'bg-white text-foreground hover:bg-white/90')}
-                      onClick={() => openAuthDialog('register')}
-                    >
-                      Daftar
-                    </Button>
-                  </>
-                )}
-              </div>
+              <GlobalHeaderAuthActions
+                isHydrated={isHydrated}
+                isAuthPending={isAuthPending}
+                currentUser={currentUser}
+                pathname={pathname}
+                isTransparent={isTransparent}
+                transparentIconClass={transparentIconClass}
+                favoritesOpen={favoritesOpen}
+                onOpenFavorites={openFavorites}
+                onOpenAuthDialog={openAuthDialog}
+              />
             </div>
 
             {!hideMobileSearch && (
@@ -515,71 +466,13 @@ export function GlobalHeader({
             )}
           </div>
 
-          <CollapsibleContent className='h-(--collapsible-panel-height) overflow-hidden border-b border-border bg-background transition-[height,opacity] duration-200 ease-out data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none lg:hidden'>
-            <div
-              className={cn(
-                'mx-auto max-h-[calc(100dvh-10.3125rem)] overflow-y-auto px-4 py-3 sm:px-6',
-                containerClassName
-              )}
-            >
-              <nav aria-label='Navigasi Mobile' className='flex flex-col gap-1'>
-                <p className='px-3.5 pt-1 pb-1 text-sm font-semibold text-muted-foreground'>
-                  Kategori
-                </p>
-                {categoryNavItems.map((item) => (
-                  <MobileNavLink
-                    key={item.href}
-                    item={item}
-                    isActive={pathname === item.href}
-                    onSelect={() => setMobileMenuOpen(false)}
-                  />
-                ))}
-                <MobileNavLink
-                  item={{ href: '/pasar', label: 'Semua Panen', icon: LayoutGrid }}
-                  isActive={pathname === '/pasar'}
-                  onSelect={() => setMobileMenuOpen(false)}
-                />
-
-                <Separator className='my-1.5' />
-                <p className='px-3.5 pt-1 pb-1 text-sm font-semibold text-muted-foreground'>
-                  Jelajah
-                </p>
-                {primaryNavLinks.map((item) => (
-                  <MobileNavLink
-                    key={item.href}
-                    item={item}
-                    isActive={pathname === item.href}
-                    onSelect={() => setMobileMenuOpen(false)}
-                  />
-                ))}
-
-                <Separator className='my-1.5' />
-                <p className='px-3.5 pt-1 pb-1 text-sm font-semibold text-muted-foreground'>
-                  Lainnya
-                </p>
-                {moreNavItems.map((item) => (
-                  <MobileNavLink
-                    key={item.href}
-                    item={item}
-                    isActive={pathname === item.href}
-                    onSelect={() => setMobileMenuOpen(false)}
-                  />
-                ))}
-
-                <Link
-                  href={farmerCtaHref}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className='mt-1 flex min-h-12 items-center justify-between rounded-md border-t border-border px-3.5 py-3 text-base font-medium text-primary transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sidebar-primary'
-                >
-                  <span>{farmerCtaLabel}</span>
-                  <ChevronRight
-                    className='size-4.5 text-primary dark:text-sidebar-primary'
-                    aria-hidden='true'
-                  />
-                </Link>
-              </nav>
-            </div>
-          </CollapsibleContent>
+          <GlobalHeaderMobileDrawer
+            containerClassName={containerClassName}
+            pathname={pathname}
+            farmerCtaHref={farmerCtaHref}
+            farmerCtaLabel={farmerCtaLabel}
+            onClose={() => setMobileMenuOpen(false)}
+          />
         </Collapsible>
 
         <BuyerAuthDialog

@@ -2,6 +2,7 @@ import 'server-only'
 import { and, desc, eq, inArray, or } from 'drizzle-orm'
 import { ApiError } from '@/lib/api/errors'
 import { getDb } from '@/lib/db'
+import { logger } from '@/lib/logger'
 import {
   auditLogs,
   farmerStores,
@@ -314,6 +315,19 @@ export async function reconcileAdminPayment(
       },
     })
   })
+
+  logger.info(
+    {
+      event: 'admin_payment_reconciled',
+      adminId,
+      paymentId,
+      providerOrderId: attempt.providerOrderId,
+      previousStatus,
+      currentStatus: finalStatus,
+      isAnomaly,
+    },
+    'Rekonsiliasi pembayaran admin selesai'
+  )
 
   return {
     paymentId,
