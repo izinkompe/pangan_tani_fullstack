@@ -20,6 +20,7 @@ interface StepAccountInfoProps {
   errors: Partial<Record<keyof FarmerStep3Values, string>>
   submitError?: string
   isSubmitting?: boolean
+  hasExistingSession?: boolean
   onChange: (next: Partial<FarmerStep3Values>) => void
   onBack?: () => void
   onNext: () => void
@@ -30,6 +31,7 @@ export function StepAccountInfo({
   errors,
   submitError,
   isSubmitting = false,
+  hasExistingSession = false,
   onChange,
   onBack,
   onNext,
@@ -47,10 +49,15 @@ export function StepAccountInfo({
       className='flex flex-col gap-6'
     >
       <div className='flex flex-col gap-2 text-center'>
-        <h1 className='type-h1 font-semibold text-foreground'>Buat akun dan kontak aktif Anda</h1>
+        <h1 className='type-h1 font-semibold text-foreground'>
+          {hasExistingSession
+            ? 'Lengkapi kontak akun petani Anda'
+            : 'Buat akun dan kontak aktif Anda'}
+        </h1>
         <p className='text-base leading-relaxed text-muted-foreground'>
-          Gunakan nama asli serta email dan nomor WhatsApp yang aktif agar kami mudah memberi kabar
-          saat ada pesanan masuk.
+          {hasExistingSession
+            ? 'Anda sudah masuk ke akun PanganTani. Pastikan nomor WhatsApp aktif agar pembeli dapat berkoordinasi saat pengambilan.'
+            : 'Gunakan nama asli serta email dan nomor WhatsApp yang aktif agar kami mudah memberi kabar saat ada pesanan masuk. Jika sudah punya akun pembeli, masukkan email dan kata sandi akun tersebut.'}
         </p>
       </div>
 
@@ -84,6 +91,7 @@ export function StepAccountInfo({
             autoComplete='email'
             placeholder='Contoh: pakbudi@email.com'
             value={values.email}
+            readOnly={hasExistingSession}
             onChange={(event) => onChange({ email: event.target.value })}
             aria-invalid={Boolean(errors.email) || undefined}
           />
@@ -110,68 +118,82 @@ export function StepAccountInfo({
           {errors.phone && <FieldError errors={[{ message: errors.phone }]} />}
         </Field>
 
-        <Field data-invalid={Boolean(errors.password) || undefined}>
-          <FieldLabel htmlFor='farmer-password'>Buat kata sandi</FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              id='farmer-password'
-              type={showPassword ? 'text' : 'password'}
-              autoComplete='new-password'
-              placeholder='Minimal 8 karakter (huruf dan angka)'
-              value={values.password}
-              onChange={(event) => onChange({ password: event.target.value })}
-              aria-invalid={Boolean(errors.password) || undefined}
-            />
-            <InputGroupAddon align='inline-end'>
-              <InputGroupButton
-                size='icon-sm'
-                aria-pressed={showPassword}
-                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-          <FieldDescription>
-            Contoh yang mudah diingat namun aman: Panen2026 atau KebunBudi1.
-          </FieldDescription>
-          {errors.password && <FieldError errors={[{ message: errors.password }]} />}
-        </Field>
+        {!hasExistingSession && (
+          <>
+            <Field data-invalid={Boolean(errors.password) || undefined}>
+              <FieldLabel htmlFor='farmer-password'>Buat kata sandi</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id='farmer-password'
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete='new-password'
+                  placeholder='Minimal 8 karakter (huruf dan angka)'
+                  value={values.password}
+                  onChange={(event) => onChange({ password: event.target.value })}
+                  aria-invalid={Boolean(errors.password) || undefined}
+                />
+                <InputGroupAddon align='inline-end'>
+                  <InputGroupButton
+                    size='icon-sm'
+                    aria-pressed={showPassword}
+                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                  >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+              <FieldDescription>
+                Contoh yang mudah diingat namun aman: Panen2026 atau KebunBudi1.
+              </FieldDescription>
+              {errors.password && <FieldError errors={[{ message: errors.password }]} />}
+            </Field>
 
-        <Field data-invalid={Boolean(errors.confirmPassword) || undefined}>
-          <FieldLabel htmlFor='farmer-confirm-password'>Ulangi kata sandi</FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              id='farmer-confirm-password'
-              type={showConfirmPassword ? 'text' : 'password'}
-              autoComplete='new-password'
-              placeholder='Ketik ulang kata sandi di atas'
-              value={values.confirmPassword}
-              onChange={(event) => onChange({ confirmPassword: event.target.value })}
-              aria-invalid={Boolean(errors.confirmPassword) || undefined}
-            />
-            <InputGroupAddon align='inline-end'>
-              <InputGroupButton
-                size='icon-sm'
-                aria-pressed={showConfirmPassword}
-                aria-label={
-                  showConfirmPassword ? 'Sembunyikan ulangi kata sandi' : 'Lihat ulangi kata sandi'
-                }
-                onClick={() => setShowConfirmPassword((prev) => !prev)}
-              >
-                {showConfirmPassword ? <EyeOff /> : <Eye />}
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
-          {errors.confirmPassword && <FieldError errors={[{ message: errors.confirmPassword }]} />}
-        </Field>
+            <Field data-invalid={Boolean(errors.confirmPassword) || undefined}>
+              <FieldLabel htmlFor='farmer-confirm-password'>Ulangi kata sandi</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id='farmer-confirm-password'
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete='new-password'
+                  placeholder='Ketik ulang kata sandi di atas'
+                  value={values.confirmPassword}
+                  onChange={(event) => onChange({ confirmPassword: event.target.value })}
+                  aria-invalid={Boolean(errors.confirmPassword) || undefined}
+                />
+                <InputGroupAddon align='inline-end'>
+                  <InputGroupButton
+                    size='icon-sm'
+                    aria-pressed={showConfirmPassword}
+                    aria-label={
+                      showConfirmPassword
+                        ? 'Sembunyikan ulangi kata sandi'
+                        : 'Lihat ulangi kata sandi'
+                    }
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  >
+                    {showConfirmPassword ? <EyeOff /> : <Eye />}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+              {errors.confirmPassword && (
+                <FieldError errors={[{ message: errors.confirmPassword }]} />
+              )}
+            </Field>
+          </>
+        )}
       </FieldGroup>
 
       <div className='flex flex-col gap-2.5'>
         <Button type='submit' size='lg' className='w-full rounded-full' disabled={isSubmitting}>
           {isSubmitting && <Spinner data-icon='inline-start' />}
-          <span>{isSubmitting ? 'Membuat akun...' : 'Buat Akun & Lanjut ke Langkah 2'}</span>
+          <span>
+            {isSubmitting
+              ? 'Membuat akun...'
+              : hasExistingSession
+                ? 'Lanjut ke Langkah 2'
+                : 'Buat Akun & Lanjut ke Langkah 2'}
+          </span>
         </Button>
         {onBack && (
           <Button

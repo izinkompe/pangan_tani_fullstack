@@ -11,6 +11,7 @@ import {
   userProfiles,
 } from '@/lib/db/schema'
 import { requireSession } from '@/lib/server/http/auth-guard'
+import { ApiError } from '@/lib/api/errors'
 import { handleRouteError } from '@/lib/server/http/error-handler'
 import { enforceRateLimit } from '@/lib/server/http/rate-limit'
 import { parseBody } from '@/lib/server/http/validate'
@@ -46,6 +47,13 @@ const RegisterFarmerBodySchema = z.object({
 export async function POST(request: Request) {
   try {
     const session = await requireSession()
+    if (session.role === 'admin') {
+      throw new ApiError(
+        403,
+        'Akun administrator tidak dapat didaftarkan sebagai petani',
+        'FORBIDDEN'
+      )
+    }
     await enforceRateLimit({
       namespace: 'register-farmer',
       identifier: session.userId,

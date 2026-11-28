@@ -21,7 +21,11 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   const sessionToken =
     request.cookies.get('pangantani_token')?.value ??
-    request.cookies.get(DASHBOARD_COOKIES.sessionToken)?.value
+    request.cookies.get(DASHBOARD_COOKIES.sessionToken)?.value ??
+    request.cookies.get('__Secure-neon-auth.session_token')?.value ??
+    request.cookies.get('neon-auth.session_token')?.value ??
+    request.cookies.get('__Secure-better-auth.session_token')?.value ??
+    request.cookies.get('better-auth.session_token')?.value
   const sessionRole = parseUserRole(request.cookies.get(DASHBOARD_COOKIES.sessionRole)?.value)
   const previewRole = parseUserRole(request.cookies.get(DASHBOARD_COOKIES.previewRole)?.value)
 

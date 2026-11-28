@@ -137,10 +137,10 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
     }
   }, [])
 
-  const effectiveStep = currentUser && currentStep < 2 ? 2 : currentStep
-  const effectiveHighestCompletedStep = currentUser
-    ? Math.max(highestCompletedStep, 1)
-    : highestCompletedStep
+  const hasValidPhone = Boolean(currentUser && currentUser.phone.trim().length >= 10)
+  const effectiveStep = currentUser && hasValidPhone && currentStep < 2 ? 2 : currentStep
+  const effectiveHighestCompletedStep =
+    currentUser && hasValidPhone ? Math.max(highestCompletedStep, 1) : highestCompletedStep
   const effectiveStep3: FarmerStep3Values = currentUser
     ? {
         ...step3,
@@ -196,7 +196,10 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   }
 
   async function handleStep1Next() {
-    const parsed = FarmerStep3Schema.safeParse(effectiveStep3)
+    const schema = currentUser
+      ? FarmerStep3Schema.pick({ name: true, email: true, phone: true })
+      : FarmerStep3Schema
+    const parsed = schema.safeParse(effectiveStep3)
     if (!parsed.success) {
       setStep3Errors(collectZodErrors(parsed.error.issues))
       return
@@ -361,6 +364,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
         <StepAccountInfo
           values={effectiveStep3}
           errors={step3Errors}
+          hasExistingSession={Boolean(currentUser)}
           submitError={
             registerAccountMutation.isError ? registerAccountMutation.error.message : undefined
           }

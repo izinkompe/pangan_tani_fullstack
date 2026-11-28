@@ -232,10 +232,34 @@ export function useRegisterFarmerAccount() {
         password: payload.password,
       })
       if (signUpResult.error) {
-        throw normalizeAuthError(signUpResult.error, 'Gagal membuat akun petani')
-      }
+        const errCode = (signUpResult.error as { code?: string }).code ?? ''
+        const errMsg = signUpResult.error.message ?? ''
+        const isAlreadyExists =
+          errCode === 'USER_ALREADY_EXISTS' || /already exists|sudah terdaftar/i.test(errMsg)
 
-      if (!signUpResult.data?.token || signUpResult.data?.user?.emailVerified === false) {
+        if (!isAlreadyExists) {
+          throw normalizeAuthError(signUpResult.error, 'Gagal membuat akun petani')
+        }
+
+        const signInResult = await authClient.signIn.email({
+          email: payload.email,
+          password: payload.password,
+        })
+        if (signInResult.error) {
+          if (isEmailNotVerifiedError(signInResult.error)) {
+            return {
+              user: null,
+              requiresEmailVerification: true,
+              email: payload.email.trim(),
+            }
+          }
+          throw new ApiError(
+            409,
+            'Email sudah terdaftar. Pastikan kata sandi akun Anda benar untuk melanjutkan pendaftaran petani.',
+            'EMAIL_ALREADY_EXISTS'
+          )
+        }
+      } else if (!signUpResult.data?.token || signUpResult.data?.user?.emailVerified === false) {
         return {
           user: null,
           requiresEmailVerification: true,
@@ -244,6 +268,13 @@ export function useRegisterFarmerAccount() {
       }
 
       const user = await fetchCurrentProfileOrThrow()
+      if (user.role === 'admin') {
+        throw new ApiError(
+          403,
+          'Akun administrator tidak dapat didaftarkan sebagai petani.',
+          'FORBIDDEN'
+        )
+      }
       await setSessionRoleCookies(user.role)
       return { user, requiresEmailVerification: false }
     },
