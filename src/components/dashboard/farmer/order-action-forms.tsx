@@ -17,6 +17,13 @@ import {
   useFarmerRestockDecision,
   useReplyFarmerComplaint,
 } from '@/hooks/api/use-farmer'
+import { Upload, UploadTrigger } from '@/components/ui/upload'
+import {
+  ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_MB,
+  validateImageFile,
+} from '@/lib/validation/file-upload'
 import type { Complaint } from '@/types/api/complaints'
 import {
   FarmerProposeScheduleRequestSchema,
@@ -340,21 +347,21 @@ export function ComplaintClarificationForm({
     },
   })
 
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleSelectedFiles(files: File[]) {
     setFileError(null)
-    const files = Array.from(event.target.files ?? [])
     if (files.length === 0) return
     if (attachments.length + files.length > 3) {
       setFileError('Maksimal 3 foto bukti timbangan atau kondisi barang.')
       return
     }
     for (const file of files) {
-      if (!['image/jpeg', 'image/png'].includes(file.type)) {
-        setFileError('Format foto harus JPG atau PNG.')
-        return
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        setFileError('Ukuran foto maksimal 5 MB.')
+      const validationError = validateImageFile(file, {
+        allowedTypes: ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+        formatMessage: 'Format foto harus JPG atau PNG.',
+        maxSizeMessage: `Ukuran foto maksimal ${MAX_IMAGE_UPLOAD_MB} MB.`,
+      })
+      if (validationError) {
+        setFileError(validationError)
         return
       }
       const reader = new FileReader()
@@ -434,26 +441,23 @@ export function ComplaintClarificationForm({
 
             <Field>
               <FieldLabel htmlFor='clarification-files'>Foto bukti timbangan (opsional)</FieldLabel>
-              <div className='flex flex-wrap items-center gap-2'>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  nativeButton={false}
-                  render={<label htmlFor='clarification-files' className='cursor-pointer' />}
-                >
-                  <ImagePlus data-icon='inline-start' aria-hidden='true' />
-                  <span>Unggah JPG/PNG ({attachments.length}/3)</span>
-                </Button>
-                <Input
-                  id='clarification-files'
-                  type='file'
-                  accept='image/jpeg,image/png'
-                  multiple
-                  className='sr-only'
-                  onChange={handleFileChange}
-                />
-              </div>
-              <FieldDescription>Maksimal 3 foto, ukuran per berkas 5 MB.</FieldDescription>
+              <Upload
+                autoUpload={false}
+                accept={[...ALLOWED_DOCUMENT_IMAGE_MIME_TYPES]}
+                maxSize={MAX_IMAGE_UPLOAD_BYTES}
+                maxFiles={3}
+                onAdd={(items) => handleSelectedFiles(items.map((item) => item.file))}
+                onReject={(item) => handleSelectedFiles([item.file])}
+                className='w-auto'
+              >
+                <div className='flex flex-wrap items-center gap-2'>
+                  <UploadTrigger id='clarification-files' variant='outline' size='sm'>
+                    <ImagePlus data-icon='inline-start' aria-hidden='true' />
+                    <span>Unggah JPG/PNG ({attachments.length}/3)</span>
+                  </UploadTrigger>
+                </div>
+              </Upload>
+              <FieldDescription>Maksimal 3 foto, ukuran per berkas 2 MB.</FieldDescription>
             </Field>
 
             <div className='flex justify-end'>

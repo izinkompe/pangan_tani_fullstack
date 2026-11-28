@@ -6,6 +6,7 @@ import { AccessibilityProvider } from '@/components/providers/accessibility-prov
 import { LocationProvider } from '@/components/providers/location-provider'
 import { QueryProvider } from '@/components/providers/query-provider'
 import { StoreSyncEffect } from '@/components/providers/store-sync-effect'
+import { UploadProvider } from '@/components/providers/upload-provider'
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE,
@@ -76,14 +77,16 @@ export default function RootLayout({
     >
       <body className='min-h-full flex flex-col font-sans text-base'>
         <QueryProvider>
-          <StoreSyncEffect />
-          <AccessibilityProvider>
-            <LocationProvider>
-              <BuyerAuthPromptProvider>
-                <FavoritesSidebarProvider>{children}</FavoritesSidebarProvider>
-              </BuyerAuthPromptProvider>
-            </LocationProvider>
-          </AccessibilityProvider>
+          <UploadProvider>
+            <StoreSyncEffect />
+            <AccessibilityProvider>
+              <LocationProvider>
+                <BuyerAuthPromptProvider>
+                  <FavoritesSidebarProvider>{children}</FavoritesSidebarProvider>
+                </BuyerAuthPromptProvider>
+              </LocationProvider>
+            </AccessibilityProvider>
+          </UploadProvider>
         </QueryProvider>
       </body>
     </html>

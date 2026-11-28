@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useForm } from '@tanstack/react-form'
 import { Camera, CheckCircle2, Trash2 } from 'lucide-react'
@@ -19,8 +19,13 @@ import {
   validateProfileFormInput,
 } from '@/lib/data/profile-helpers'
 
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024
-const ALLOWED_AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+import { Upload, UploadTrigger } from '@/components/ui/upload'
+import {
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_MB,
+  validateImageFile,
+} from '@/lib/validation/file-upload'
 
 interface AccountProfileFormProps {
   onVerificationClick?: () => void
@@ -30,7 +35,6 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
   const { data: currentUser } = useCurrentUser()
   const updateProfileMutation = useUpdateProfile()
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const nameInputRef = useRef<HTMLInputElement | null>(null)
   const phoneInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -78,16 +82,14 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
   const effectiveAvatar =
     avatarDraft === undefined ? isSafeAvatarUrl(currentUser.avatarUrl) : avatarDraft
 
-  function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
+  function handleAvatarFile(file: File | undefined) {
     if (!file) return
 
-    if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
-      setAvatarError('Format foto harus JPG, PNG, atau WebP.')
-      return
-    }
-    if (file.size > MAX_AVATAR_BYTES) {
-      setAvatarError('Ukuran foto maksimal 2 MB.')
+    const validationError = validateImageFile(file, {
+      maxSizeMessage: `Ukuran foto maksimal ${MAX_IMAGE_UPLOAD_MB} MB.`,
+    })
+    if (validationError) {
+      setAvatarError(validationError)
       return
     }
 
@@ -157,23 +159,20 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
 
             <div className='flex flex-col gap-2'>
               <div className='flex flex-wrap items-center gap-2'>
-                <input
-                  ref={fileInputRef}
-                  type='file'
-                  accept='image/jpeg,image/png,image/webp'
-                  onChange={handleAvatarChange}
-                  className='sr-only'
-                  aria-label='Unggah foto profil'
-                />
-                <Button
-                  type='button'
-                  variant='outline'
-                  size='sm'
-                  onClick={() => fileInputRef.current?.click()}
+                <Upload
+                  autoUpload={false}
+                  accept={[...ALLOWED_IMAGE_MIME_TYPES]}
+                  maxSize={MAX_IMAGE_UPLOAD_BYTES}
+                  maxFiles={1}
+                  onAdd={(items) => handleAvatarFile(items[0]?.file)}
+                  onReject={(item) => handleAvatarFile(item.file)}
+                  className='w-auto'
                 >
-                  <Camera data-icon='inline-start' aria-hidden='true' />
-                  <span>Ubah foto</span>
-                </Button>
+                  <UploadTrigger variant='outline' size='sm' aria-label='Unggah foto profil'>
+                    <Camera data-icon='inline-start' aria-hidden='true' />
+                    <span>Ubah foto</span>
+                  </UploadTrigger>
+                </Upload>
                 {effectiveAvatar && (
                   <Button
                     type='button'

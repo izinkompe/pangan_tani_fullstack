@@ -132,7 +132,7 @@ export function TermsIntroAndUsageSections() {
           <p>
             Pembayaran dilakukan melalui transfer bank manual sesuai nominal tagihan dan rekening
             tujuan yang tertera pada detail pesanan. Anda wajib mengunggah bukti transfer berformat
-            JPEG atau PNG dengan ukuran maksimal 5 MB dalam waktu 30 menit setelah reservasi dibuat.
+            JPEG atau PNG dengan ukuran maksimal 2 MB dalam waktu 30 menit setelah reservasi dibuat.
             Administrator memeriksa keabsahan bukti pembayaran tersebut. Apabila bukti ditolak, Anda
             dapat mengunggah ulang bukti yang valid sebelum tenggat waktu berakhir.
           </p>

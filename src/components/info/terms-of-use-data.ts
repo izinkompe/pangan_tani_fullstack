@@ -92,7 +92,7 @@ export const TRANSACTION_RULES_ROWS: TransactionRuleRow[] = [
   {
     aspect: 'Format dan batas bukti',
     reservationAndPayment:
-      'Bukti transfer harus berupa berkas JPEG atau PNG dengan ukuran maksimal 5 MB yang menampilkan nominal serta rekening tujuan secara jelas.',
+      'Bukti transfer harus berupa berkas JPEG atau PNG dengan ukuran maksimal 2 MB yang menampilkan nominal serta rekening tujuan secara jelas.',
     cancellationAndRefund:
       'Pengaduan selisih berat atau kondisi panen disertai foto aktual dan catatan berat hasil penimbangan bersama petani.',
   },

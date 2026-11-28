@@ -18,6 +18,20 @@ import {
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
+import {
+  Upload as UploadRoot,
+  UploadDropzone,
+  UploadDropzoneDescription,
+  UploadDropzoneHeader,
+  UploadDropzoneMedia,
+  UploadDropzoneTitle,
+} from '@/components/ui/upload'
+import {
+  ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_MB,
+  validateImageFile,
+} from '@/lib/validation/file-upload'
 import type { FarmerDocumentMeta } from '@/types/api/auth'
 
 export interface StepVerificationState {
@@ -66,23 +80,23 @@ function DocumentUploadBox({
   error?: string
   onFileSelect: (meta: FarmerDocumentMeta | null, fileError?: string) => void
 }) {
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const picked = event.target.files?.[0]
+  function handlePickedFile(picked: File | undefined) {
     if (!picked) {
       onFileSelect(null)
       return
     }
-    if (picked.type !== 'image/jpeg' && picked.type !== 'image/png') {
-      onFileSelect(null, 'Format foto harus JPG atau PNG')
-      return
-    }
-    if (picked.size > 5 * 1024 * 1024) {
-      onFileSelect(null, 'Ukuran foto terlalu besar. Maksimal 5 MB.')
+    const validationError = validateImageFile(picked, {
+      allowedTypes: ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+      formatMessage: 'Format foto harus JPG atau PNG',
+      maxSizeMessage: `Ukuran foto terlalu besar. Maksimal ${MAX_IMAGE_UPLOAD_MB} MB.`,
+    })
+    if (validationError) {
+      onFileSelect(null, validationError)
       return
     }
     onFileSelect({
       name: picked.name,
-      type: picked.type,
+      type: picked.type as FarmerDocumentMeta['type'],
       size: picked.size,
     })
   }
@@ -90,39 +104,46 @@ function DocumentUploadBox({
   return (
     <Field data-invalid={Boolean(error) || undefined}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <label
-        htmlFor={id}
-        className='flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input bg-muted/40 px-4 py-5 text-center transition-colors hover:bg-muted/70 focus-within:ring-2 focus-within:ring-ring'
+      <UploadRoot
+        autoUpload={false}
+        accept={[...ALLOWED_DOCUMENT_IMAGE_MIME_TYPES]}
+        maxSize={MAX_IMAGE_UPLOAD_BYTES}
+        maxFiles={1}
+        onAdd={(items) => handlePickedFile(items[0]?.file)}
+        onReject={(item) => handlePickedFile(item.file)}
       >
-        <input
+        <UploadDropzone
           id={id}
-          type='file'
-          accept='image/jpeg,image/png'
-          onChange={handleFileChange}
-          className='sr-only'
+          size='sm'
           aria-invalid={Boolean(error) || undefined}
-        />
-        {file ? (
-          <div className='flex flex-col items-center gap-1.5'>
-            <CheckCircle2 className='size-6 text-primary' aria-hidden='true' />
-            <p className='max-w-full truncate text-base font-medium text-foreground'>{file.name}</p>
-            <Badge variant='secondary'>{formatFileSize(file.size)} • Siap dikirim</Badge>
-            <span className='text-sm font-medium text-primary underline underline-offset-4'>
-              Ganti foto
-            </span>
-          </div>
-        ) : (
-          <div className='flex flex-col items-center gap-1.5'>
-            <Upload className='size-6 text-muted-foreground' aria-hidden='true' />
-            <span className='text-base font-medium text-foreground'>
-              Ketuk di sini untuk pilih foto dari HP atau komputer
-            </span>
-            <span className='text-sm text-muted-foreground'>
-              Format JPG atau PNG, maksimal 5 MB
-            </span>
-          </div>
-        )}
-      </label>
+          className='bg-muted/40'
+        >
+          {file ? (
+            <div className='flex flex-col items-center gap-1.5'>
+              <CheckCircle2 className='size-6 text-primary' aria-hidden='true' />
+              <p className='max-w-full truncate text-base font-medium text-foreground'>
+                {file.name}
+              </p>
+              <Badge variant='secondary'>{formatFileSize(file.size)} • Siap dikirim</Badge>
+              <span className='text-sm font-medium text-primary underline underline-offset-4'>
+                Ganti foto
+              </span>
+            </div>
+          ) : (
+            <UploadDropzoneHeader>
+              <UploadDropzoneMedia>
+                <Upload className='size-6 text-muted-foreground' aria-hidden='true' />
+              </UploadDropzoneMedia>
+              <UploadDropzoneTitle className='text-base'>
+                Ketuk atau seret foto dari HP atau komputer
+              </UploadDropzoneTitle>
+              <UploadDropzoneDescription>
+                Format JPG atau PNG, maksimal {MAX_IMAGE_UPLOAD_MB} MB
+              </UploadDropzoneDescription>
+            </UploadDropzoneHeader>
+          )}
+        </UploadDropzone>
+      </UploadRoot>
       <FieldDescription>{helperText}</FieldDescription>
       {error && <FieldError errors={[{ message: error }]} />}
     </Field>

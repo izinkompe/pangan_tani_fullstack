@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useState } from 'react'
 import Image from 'next/image'
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, ImageUp, Trash2 } from 'lucide-react'
@@ -10,8 +10,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  Upload,
+  UploadDropzone,
+  UploadDropzoneDescription,
+  UploadDropzoneHeader,
+  UploadDropzoneMedia,
+  UploadDropzoneTitle,
+} from '@/components/ui/upload'
 import { useSubmitPaymentProof } from '@/hooks/api/use-payments'
-import { isSafeProofImageUrl, validatePaymentProofFile } from '@/lib/data/checkout-helpers'
+import {
+  ALLOWED_PAYMENT_PROOF_TYPES,
+  isSafeProofImageUrl,
+  MAX_PAYMENT_PROOF_BYTES,
+  validatePaymentProofFile,
+} from '@/lib/data/checkout-helpers'
 
 interface PaymentProofUploadProps {
   orderId: string
@@ -43,7 +56,6 @@ export function PaymentProofUpload({
   existingProofUrl,
   onSubmitted,
 }: PaymentProofUploadProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const submitPaymentMutation = useSubmitPaymentProof(orderId)
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -69,7 +81,6 @@ export function PaymentProofUpload({
 
       if (validationError || !previewDataUrl) {
         setFileError(validationError || 'Pilih foto bukti transfer berformat JPG atau PNG.')
-        fileInputRef.current?.focus()
         return
       }
 
@@ -82,8 +93,7 @@ export function PaymentProofUpload({
     },
   })
 
-  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    const nextFile = event.target.files?.[0] ?? null
+  async function handlePickedFile(nextFile: File | undefined) {
     if (!nextFile) {
       return
     }
@@ -117,9 +127,6 @@ export function PaymentProofUpload({
     setSelectedFile(null)
     setPreviewDataUrl(null)
     setFileError(null)
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
   }
 
   const safePreview = isSafeProofImageUrl(previewDataUrl ?? existingProofUrl)
@@ -157,24 +164,39 @@ export function PaymentProofUpload({
             <Field data-invalid={hasFileError || undefined}>
               <FieldLabel htmlFor='payment-proof-file'>Foto bukti transfer</FieldLabel>
               <FieldDescription id='payment-proof-hint'>
-                Format JPG atau PNG, ukuran maksimal 5 MB.
+                Format JPG atau PNG, ukuran maksimal 2 MB.
               </FieldDescription>
 
-              <div className='flex flex-col gap-3 rounded-lg border border-dashed border-border bg-muted/30 p-4'>
-                <input
-                  ref={fileInputRef}
-                  id='payment-proof-file'
-                  name='proofFile'
-                  type='file'
-                  accept='image/jpeg,image/png'
+              <div className='flex flex-col gap-3'>
+                <Upload
+                  autoUpload={false}
+                  accept={[...ALLOWED_PAYMENT_PROOF_TYPES]}
+                  maxSize={MAX_PAYMENT_PROOF_BYTES}
+                  maxFiles={1}
                   disabled={disabled || submitPaymentMutation.isPending}
-                  onChange={handleFileChange}
-                  aria-describedby={
-                    hasFileError ? 'payment-proof-hint payment-proof-error' : 'payment-proof-hint'
-                  }
-                  aria-invalid={hasFileError || undefined}
-                  className='block w-full cursor-pointer text-sm text-foreground file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-md file:border file:border-border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-foreground hover:file:bg-muted disabled:cursor-not-allowed disabled:opacity-50'
-                />
+                  onAdd={(items) => void handlePickedFile(items[0]?.file)}
+                  onReject={(item) => void handlePickedFile(item.file)}
+                >
+                  <UploadDropzone
+                    id='payment-proof-file'
+                    size='sm'
+                    aria-describedby={
+                      hasFileError ? 'payment-proof-hint payment-proof-error' : 'payment-proof-hint'
+                    }
+                    aria-invalid={hasFileError || undefined}
+                    className='bg-muted/30'
+                  >
+                    <UploadDropzoneHeader>
+                      <UploadDropzoneMedia />
+                      <UploadDropzoneTitle>
+                        Ketuk atau seret foto bukti transfer
+                      </UploadDropzoneTitle>
+                      <UploadDropzoneDescription>
+                        Format JPG atau PNG, maksimal 2 MB
+                      </UploadDropzoneDescription>
+                    </UploadDropzoneHeader>
+                  </UploadDropzone>
+                </Upload>
 
                 {selectedFile && (
                   <div className='flex items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm'>

@@ -1,18 +1,29 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import Image from 'next/image'
 import { X, ZoomIn } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import {
-  complaintPhotoAccept,
+  Upload,
+  UploadDropzone,
+  UploadDropzoneDescription,
+  UploadDropzoneHeader,
+  UploadDropzoneMedia,
+  UploadDropzoneTitle,
+} from '@/components/ui/upload'
+import {
   isComplaintPhoto,
   maxComplaintPhotos,
   validateComplaintFiles,
 } from '@/lib/data/complaint-helpers'
+import {
+  ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_MB,
+} from '@/lib/validation/file-upload'
 
 function formatFileSizeKb(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
@@ -31,7 +42,6 @@ export function ComplaintPhotoField({
   externalError?: string | null
 }) {
   const id = useId()
-  const inputRef = useRef<HTMLInputElement | null>(null)
   const [selectionError, setSelectionError] = useState<string | null>(null)
 
   const previews = useMemo(
@@ -55,9 +65,9 @@ export function ComplaintPhotoField({
   const showError = Boolean(fileError)
   const describedBy = showError ? `${id}-hint ${id}-error` : `${id}-hint`
 
-  function handleSelectFiles(incoming: FileList | null) {
-    if (!incoming?.length) return
-    const next = [...files, ...Array.from(incoming)]
+  function handleSelectFiles(incoming: File[]) {
+    if (!incoming.length) return
+    const next = [...files, ...incoming]
     if (next.length > maxComplaintPhotos) {
       setSelectionError('Pilih maksimal 3 foto bukti.')
       onFilesChange(next.slice(0, maxComplaintPhotos))
@@ -65,9 +75,6 @@ export function ComplaintPhotoField({
       const error = validateComplaintFiles(next)
       setSelectionError(error)
       onFilesChange(next)
-    }
-    if (inputRef.current) {
-      inputRef.current.value = ''
     }
   }
 
@@ -80,19 +87,33 @@ export function ComplaintPhotoField({
   return (
     <Field data-invalid={showError || undefined}>
       <FieldLabel htmlFor={id}>Foto bukti (opsional)</FieldLabel>
-      <Input
-        ref={inputRef}
-        id={id}
-        name='photos'
-        type='file'
-        multiple
-        accept={complaintPhotoAccept}
-        aria-invalid={showError ? 'true' : 'false'}
-        aria-describedby={describedBy}
-        onChange={(event) => handleSelectFiles(event.target.files)}
-      />
+      <Upload
+        autoUpload={false}
+        accept={[...ALLOWED_DOCUMENT_IMAGE_MIME_TYPES]}
+        maxSize={MAX_IMAGE_UPLOAD_BYTES}
+        maxFiles={maxComplaintPhotos}
+        onAdd={(items) => handleSelectFiles(items.map((item) => item.file))}
+        onReject={(item) => handleSelectFiles([item.file])}
+      >
+        <UploadDropzone
+          id={id}
+          size='sm'
+          aria-invalid={showError ? 'true' : 'false'}
+          aria-describedby={describedBy}
+        >
+          <UploadDropzoneHeader>
+            <UploadDropzoneMedia />
+            <UploadDropzoneTitle>
+              Pilih atau seret foto bukti ({files.length}/{maxComplaintPhotos})
+            </UploadDropzoneTitle>
+            <UploadDropzoneDescription>
+              JPEG atau PNG, maksimal {MAX_IMAGE_UPLOAD_MB} MB per foto
+            </UploadDropzoneDescription>
+          </UploadDropzoneHeader>
+        </UploadDropzone>
+      </Upload>
       <FieldDescription id={id + '-hint'}>
-        Maksimal 3 foto JPEG atau PNG, 5 MB per foto.
+        Maksimal 3 foto JPEG atau PNG, 2 MB per foto.
       </FieldDescription>
       {showError && <FieldError id={id + '-error'} errors={[{ message: fileError as string }]} />}
 
