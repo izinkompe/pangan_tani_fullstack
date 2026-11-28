@@ -61,11 +61,12 @@ interface CatalogToolbarProps {
   onStateChange: (updater: (prev: CatalogFilterState) => CatalogFilterState) => void
 }
 
-const controlSurfaceClassName = 'pill-control border-muted-foreground/45 hover:border-foreground/65'
+const toolbarControlClassName =
+  'shrink-0 gap-2 rounded-full border-muted-foreground/45 bg-background px-3.5 py-1.5 leading-snug font-medium whitespace-nowrap hover:border-foreground/65 hover:bg-muted aria-expanded:bg-muted dark:border-muted-foreground/45'
 
 const toolbarSelectTriggerClassName = cn(
-  controlSurfaceClassName,
-  'w-auto min-w-0 max-w-full shrink-0 justify-between gap-2 rounded-full! [&_svg]:text-foreground/80'
+  toolbarControlClassName,
+  'w-auto min-w-0 max-w-full data-[size=sm]:rounded-full'
 )
 
 const cardLayoutOptions: ReadonlyArray<{
@@ -145,13 +146,14 @@ export function CatalogToolbar({
       <Button
         type='button'
         variant='outline'
+        size='sm'
         onClick={onOpenFilterSheet}
-        className={cn(controlSurfaceClassName, 'shrink-0 cursor-pointer')}
+        className={cn(toolbarControlClassName, 'cursor-pointer')}
       >
-        <SlidersHorizontal data-icon='inline-start' aria-hidden='true' />
+        <SlidersHorizontal className='size-4' aria-hidden='true' />
         <span>Semua filter</span>
         {activeFilterCount > 0 && (
-          <Badge variant='default' className='ml-0.5 min-h-5 px-2 py-0 text-xs tabular-nums'>
+          <Badge variant='default' className='min-h-5 px-1.5 py-0 text-xs tabular-nums'>
             {activeFilterCount}
           </Badge>
         )}
@@ -163,8 +165,9 @@ export function CatalogToolbar({
             <Button
               type='button'
               variant='outline'
+              size='sm'
               aria-label='Filter cepat komoditas'
-              className={cn(toolbarSelectTriggerClassName, 'cursor-pointer')}
+              className={cn(toolbarControlClassName, 'cursor-pointer')}
             />
           }
         >
@@ -177,7 +180,7 @@ export function CatalogToolbar({
               </Badge>
             )}
           </span>
-          <ChevronDown className='size-4 shrink-0 text-foreground/80' aria-hidden='true' />
+          <ChevronDown className='size-4 shrink-0 text-muted-foreground' aria-hidden='true' />
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align='start'
@@ -273,6 +276,7 @@ export function CatalogToolbar({
       </DropdownMenu>
 
       <Select
+        items={catalogSortOptions}
         value={state.sort}
         onValueChange={(value) => {
           if (
@@ -308,6 +312,7 @@ export function CatalogToolbar({
       </Select>
 
       <Select
+        items={cardLayoutOptions}
         value={state.view}
         onValueChange={(value) => {
           if (value === 'row' || value === 'grid') {

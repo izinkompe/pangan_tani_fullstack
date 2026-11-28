@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapPin } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { addLeafletTiles } from '@/lib/maps/leaflet-tiles'
+import { useOnlineStatus } from '@/lib/maps/use-online-status'
 
 interface FarmCoordinateMapProps {
   latitude: number
@@ -13,25 +16,37 @@ interface FarmCoordinateMapProps {
   onSelectCoordinates: (lat: number, lng: number) => void
 }
 
-function subscribeOnlineStatus(onStoreChange: () => void) {
-  if (typeof window === 'undefined') return () => {}
-  window.addEventListener('online', onStoreChange)
-  window.addEventListener('offline', onStoreChange)
-  return () => {
-    window.removeEventListener('online', onStoreChange)
-    window.removeEventListener('offline', onStoreChange)
+function FarmMapFallback({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <Alert>
+      <MapPin aria-hidden='true' />
+      <AlertTitle>Peta interaktif tidak tersedia</AlertTitle>
+      <AlertDescription>
+        <p>{message}</p>
+        {onRetry && (
+          <Button type='button' variant='outline' size='sm' onClick={onRetry} className='w-fit'>
+            Coba muat peta
+          </Button>
+        )}
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+export function FarmCoordinateMap(props: FarmCoordinateMapProps) {
+  const isOnline = useOnlineStatus()
+  if (!Number.isFinite(props.latitude) || !Number.isFinite(props.longitude)) return null
+
+  if (!isOnline) {
+    return (
+      <FarmMapFallback message='Perangkat sedang luring. Anda tetap dapat mengisi koordinat secara manual.' />
+    )
   }
+
+  return <FarmCoordinateMapCanvas {...props} />
 }
 
-function getOnlineSnapshot() {
-  return typeof navigator === 'undefined' ? true : navigator.onLine
-}
-
-function getServerOnlineSnapshot() {
-  return true
-}
-
-export function FarmCoordinateMap({
+function FarmCoordinateMapCanvas({
   latitude,
   longitude,
   onSelectCoordinates,
@@ -39,115 +54,100 @@ export function FarmCoordinateMap({
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
   const markerRef = useRef<L.CircleMarker | null>(null)
-  const callbackRef = useRef(onSelectCoordinates)
+  const getCoordinates = useEffectEvent((): L.LatLngTuple => [latitude, longitude])
+  const selectCoordinates = useEffectEvent(onSelectCoordinates)
 
-  useEffect(() => {
-    callbackRef.current = onSelectCoordinates
-  }, [onSelectCoordinates])
-
-  const isOnline = useSyncExternalStore(
-    subscribeOnlineStatus,
-    getOnlineSnapshot,
-    getServerOnlineSnapshot
-  )
+  const [attempt, setAttempt] = useState(0)
   const [mapReady, setMapReady] = useState(false)
   const [mapError, setMapError] = useState<string | null>(null)
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container || !isOnline || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      return
+    if (!container) return
+
+    let released = false
+
+    function releaseMap() {
+      released = true
+      const map = mapRef.current
+      mapRef.current = null
+      markerRef.current = null
+      map?.remove()
     }
 
-    let cancelled = false
+    function showError(message: string) {
+      if (released) return
+      releaseMap()
+      setMapReady(false)
+      setMapError(message)
+    }
 
-    async function initMap() {
+    async function initMap(container: HTMLDivElement) {
       try {
-        const leafletModule = await import('leaflet')
-        if (cancelled || !containerRef.current) return
-        const leaflet = leafletModule.default
+        const { default: leaflet } = await import('leaflet')
+        if (released || containerRef.current !== container) return
 
-        if (!mapRef.current) {
-          const map = leaflet.map(containerRef.current, {
-            center: [latitude, longitude],
-            zoom: 14,
-            zoomControl: false,
-            scrollWheelZoom: false,
+        const coordinates = getCoordinates()
+        const map = leaflet.map(container, {
+          center: coordinates,
+          zoom: 14,
+          zoomControl: false,
+          scrollWheelZoom: false,
+        })
+        mapRef.current = map
+
+        leaflet.control.zoom({ position: 'topright' }).addTo(map)
+        addLeafletTiles(leaflet, map, 18, () =>
+          showError(
+            'Peta sedang tidak dapat dijangkau. Isi koordinat secara manual atau gunakan GPS.'
+          )
+        )
+
+        const marker = leaflet
+          .circleMarker(coordinates, {
+            radius: 9,
+            color: '#047857',
+            fillColor: '#10b981',
+            fillOpacity: 0.75,
+            weight: 2,
           })
-          leaflet.control.zoom({ position: 'topright' }).addTo(map)
-          leaflet
-            .tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-              attribution: '&copy; OpenStreetMap',
-              maxZoom: 18,
-            })
-            .addTo(map)
+          .addTo(map)
 
-          const marker = leaflet
-            .circleMarker([latitude, longitude], {
-              radius: 9,
-              color: '#047857',
-              fillColor: '#10b981',
-              fillOpacity: 0.75,
-              weight: 2,
-            })
-            .addTo(map)
+        map.on('click', (event: L.LeafletMouseEvent) => {
+          const nextLat = Number(event.latlng.lat.toFixed(5))
+          const nextLng = Number(event.latlng.lng.toFixed(5))
+          marker.setLatLng([nextLat, nextLng])
+          selectCoordinates(nextLat, nextLng)
+        })
 
-          map.on('click', (event: L.LeafletMouseEvent) => {
-            const nextLat = Number(event.latlng.lat.toFixed(5))
-            const nextLng = Number(event.latlng.lng.toFixed(5))
-            marker.setLatLng([nextLat, nextLng])
-            callbackRef.current(nextLat, nextLng)
-          })
-
-          mapRef.current = map
-          markerRef.current = marker
-          setMapReady(true)
-        }
+        markerRef.current = marker
+        setMapReady(true)
       } catch {
-        if (!cancelled) {
-          setMapError('Peta tidak dapat dimuat. Isi koordinat secara manual atau gunakan GPS.')
-        }
+        showError('Peta gagal dimuat. Isi koordinat secara manual atau gunakan GPS.')
       }
     }
 
-    void initMap()
-
-    return () => {
-      cancelled = true
-    }
-  }, [isOnline, latitude, longitude])
+    void initMap(container)
+    return releaseMap
+  }, [attempt])
 
   useEffect(() => {
-    if (
-      mapRef.current &&
-      markerRef.current &&
-      Number.isFinite(latitude) &&
-      Number.isFinite(longitude)
-    ) {
-      markerRef.current.setLatLng([latitude, longitude])
-      mapRef.current.setView([latitude, longitude], mapRef.current.getZoom())
-    }
+    const map = mapRef.current
+    if (!map) return
+
+    markerRef.current?.setLatLng([latitude, longitude])
+    map.setView([latitude, longitude], map.getZoom())
   }, [latitude, longitude])
 
-  useEffect(() => {
-    return () => {
-      if (mapRef.current) {
-        mapRef.current.remove()
-        mapRef.current = null
-        markerRef.current = null
-      }
-    }
-  }, [])
-
-  if (!isOnline || mapError) {
+  if (mapError) {
     return (
-      <Alert>
-        <MapPin />
-        <AlertTitle>Peta interaktif tidak tersedia</AlertTitle>
-        <AlertDescription>
-          {mapError ?? 'Perangkat sedang luring. Anda tetap dapat mengisi koordinat secara manual.'}
-        </AlertDescription>
-      </Alert>
+      <FarmMapFallback
+        message={mapError}
+        onRetry={() => {
+          setMapError(null)
+          setAttempt((previous) => previous + 1)
+        }}
+      />
     )
   }
 

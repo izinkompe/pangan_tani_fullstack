@@ -171,10 +171,7 @@ export function CatalogSplitView({
                 onRadiusChange={onRadiusChange}
                 onSelectOffer={handleSelectOfferFromMap}
                 onHoverOffer={setHoveredOfferId}
-                onMapFailure={(reason) => {
-                  setMobileMapOpen(false)
-                  onMapFailure(reason)
-                }}
+                onMapFailure={onMapFailure}
               />
             </div>
 

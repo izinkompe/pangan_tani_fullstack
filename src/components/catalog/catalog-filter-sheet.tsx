@@ -52,6 +52,11 @@ import {
 } from '@/lib/data/catalog-params'
 import type { CommodityCondition } from '@/types/api/offers'
 
+const cardLayoutOptions: ReadonlyArray<{ value: CatalogViewMode; label: string }> = [
+  { value: 'row', label: 'Baris penuh' },
+  { value: 'grid', label: 'Grid' },
+]
+
 interface CatalogFilterSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -167,6 +172,7 @@ function FilterSheetBody({
             <Field>
               <FieldLabel htmlFor='filter-sort'>Urutkan penawaran</FieldLabel>
               <Select
+                items={catalogSortOptions}
                 value={draft.sort}
                 onValueChange={(value) => {
                   if (
@@ -198,6 +204,7 @@ function FilterSheetBody({
             <Field className='hidden sm:flex'>
               <FieldLabel htmlFor='filter-view'>Tata letak kartu</FieldLabel>
               <Select
+                items={cardLayoutOptions}
                 value={draft.view}
                 onValueChange={(value) => {
                   if (value === 'row' || value === 'grid') {
@@ -210,8 +217,11 @@ function FilterSheetBody({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    <SelectItem value='row'>Baris penuh</SelectItem>
-                    <SelectItem value='grid'>Grid</SelectItem>
+                    {cardLayoutOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectGroup>
                 </SelectContent>
               </Select>
@@ -221,6 +231,7 @@ function FilterSheetBody({
               <Field>
                 <FieldLabel htmlFor='filter-category'>Kategori komoditas</FieldLabel>
                 <Select
+                  items={categoryFilterOptions}
                   value={draft.category}
                   onValueChange={(value) => {
                     if (
@@ -328,6 +339,7 @@ function FilterSheetBody({
             <Field>
               <FieldLabel htmlFor='filter-min-stock'>Stok minimal tersedia</FieldLabel>
               <Select
+                items={catalogMinStockOptions}
                 value={minStockValue}
                 onValueChange={(value) => {
                   if (!value || value === 'semua') {
@@ -358,6 +370,7 @@ function FilterSheetBody({
             <Field>
               <FieldLabel htmlFor='filter-radius'>Jarak garis lurus dari lokasi acuan</FieldLabel>
               <Select
+                items={catalogRadiusOptions}
                 value={radiusValue}
                 onValueChange={(value) => {
                   if (!value || value === 'semua') {
@@ -387,6 +400,7 @@ function FilterSheetBody({
             <Field>
               <FieldLabel htmlFor='filter-deadline'>Batas waktu pemesanan</FieldLabel>
               <Select
+                items={deadlineOptions}
                 value={draft.deadlineWindow}
                 onValueChange={(value) => {
                   if (value === 'semua' || value === '3h' || value === '6h' || value === 'today') {

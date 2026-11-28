@@ -1,11 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapPin } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { addLeafletTiles } from '@/lib/maps/leaflet-tiles'
+import { useOnlineStatus } from '@/lib/maps/use-online-status'
 
 interface OfferAreaMapProps {
   areaLabel: string
@@ -14,102 +17,125 @@ interface OfferAreaMapProps {
   longitude?: number
 }
 
-function subscribeOnlineStatus(onStoreChange: () => void) {
-  if (typeof window === 'undefined') {
-    return () => {}
-  }
-  window.addEventListener('online', onStoreChange)
-  window.addEventListener('offline', onStoreChange)
-  return () => {
-    window.removeEventListener('online', onStoreChange)
-    window.removeEventListener('offline', onStoreChange)
-  }
+interface OfferAreaMapFallbackProps {
+  areaLabel: string
+  distanceLabel: string | null
+  message: string
+  onRetry?: () => void
 }
 
-function getOnlineSnapshot() {
-  if (typeof navigator === 'undefined') {
-    return true
-  }
-  return navigator.onLine
-}
-
-function getServerOnlineSnapshot() {
-  return true
+function OfferAreaMapFallback({
+  areaLabel,
+  distanceLabel,
+  message,
+  onRetry,
+}: OfferAreaMapFallbackProps) {
+  return (
+    <Alert className='border-border bg-muted/40 text-foreground'>
+      <MapPin aria-hidden='true' />
+      <AlertTitle>Area pengambilan: {areaLabel}</AlertTitle>
+      <AlertDescription>
+        <p>
+          {message}
+          {distanceLabel ? ` Perkiraan jarak garis lurus ${distanceLabel}.` : ''}
+        </p>
+        {onRetry && (
+          <Button type='button' variant='outline' size='sm' onClick={onRetry} className='w-fit'>
+            Coba muat peta
+          </Button>
+        )}
+      </AlertDescription>
+    </Alert>
+  )
 }
 
 export function OfferAreaMap({ areaLabel, distanceLabel, latitude, longitude }: OfferAreaMapProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const mapRef = useRef<L.Map | null>(null)
-  const isOnline = useSyncExternalStore(
-    subscribeOnlineStatus,
-    getOnlineSnapshot,
-    getServerOnlineSnapshot
+  const isOnline = useOnlineStatus()
+  const area = { areaLabel, distanceLabel }
+
+  if (
+    typeof latitude !== 'number' ||
+    typeof longitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return (
+      <OfferAreaMapFallback
+        {...area}
+        message='Titik peta belum tersedia untuk penawaran ini. Alamat lengkap terbuka setelah reservasi.'
+      />
+    )
+  }
+
+  if (!isOnline) {
+    return (
+      <OfferAreaMapFallback
+        {...area}
+        message='Perangkat sedang luring. Gunakan keterangan area yang tertera.'
+      />
+    )
+  }
+
+  return (
+    <OfferAreaMapCanvas
+      key={`${latitude}:${longitude}`}
+      {...area}
+      latitude={latitude}
+      longitude={longitude}
+    />
   )
+}
 
-  const hasCoords = typeof latitude === 'number' && typeof longitude === 'number'
-  const coordKey = hasCoords ? `${latitude}:${longitude}` : ''
-
-  const [readyKey, setReadyKey] = useState('')
-  const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null)
-
-  const mapReady = readyKey === coordKey && coordKey !== ''
-  const mapError = !isOnline
-    ? 'Peta tidak dapat dimuat saat luring. Gunakan keterangan area di samping.'
-    : errorState?.key === coordKey
-      ? errorState.message
-      : null
+function OfferAreaMapCanvas({
+  areaLabel,
+  distanceLabel,
+  latitude,
+  longitude,
+}: Required<OfferAreaMapProps>) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [mapReady, setMapReady] = useState(false)
+  const [mapError, setMapError] = useState<string | null>(null)
 
   useEffect(() => {
     const container = containerRef.current
-    if (!container || !hasCoords || !isOnline) return
+    if (!container) return
 
-    let cancelled = false
+    let released = false
+    let map: L.Map | undefined
 
-    async function initMap() {
+    function releaseMap() {
+      released = true
+      map?.remove()
+      map = undefined
+    }
+
+    function showError(message: string) {
+      if (released) return
+      releaseMap()
+      setMapReady(false)
+      setMapError(message)
+    }
+
+    async function initMap(container: HTMLDivElement) {
       try {
-        const leafletModule = await import('leaflet')
-        if (cancelled || !containerRef.current) return
+        const { default: leaflet } = await import('leaflet')
+        if (released || containerRef.current !== container) return
 
-        const leaflet = leafletModule.default
-        const lat = latitude as number
-        const lng = longitude as number
-
-        const map = leaflet.map(containerRef.current, {
-          center: [lat, lng],
+        map = leaflet.map(container, {
+          center: [latitude, longitude],
           zoom: 12,
           zoomControl: false,
           scrollWheelZoom: false,
         })
 
         leaflet.control.zoom({ position: 'topright' }).addTo(map)
-
-        let hasLoadedTile = false
-        let tileErrorCount = 0
-
-        const tileLayer = leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap',
-          maxZoom: 16,
-        })
-
-        tileLayer.on('tileload', () => {
-          hasLoadedTile = true
-        })
-
-        tileLayer.on('tileerror', () => {
-          tileErrorCount += 1
-          if (!cancelled && !hasLoadedTile && tileErrorCount >= 4) {
-            setErrorState({
-              key: coordKey,
-              message:
-                'Peta area sedang tidak dapat dijangkau. Perkirakan jarak dari area yang tertera.',
-            })
-          }
-        })
-
-        tileLayer.addTo(map)
+        addLeafletTiles(leaflet, map, 16, () =>
+          showError('Peta area sedang tidak dapat dijangkau. Gunakan keterangan area yang tertera.')
+        )
 
         leaflet
-          .circle([lat, lng], {
+          .circle([latitude, longitude], {
             radius: 1500,
             color: '#1b6e4b',
             weight: 2,
@@ -118,40 +144,27 @@ export function OfferAreaMap({ areaLabel, distanceLabel, latitude, longitude }: 
           })
           .addTo(map)
 
-        mapRef.current = map
-        setReadyKey(coordKey)
+        setMapReady(true)
       } catch {
-        if (!cancelled) {
-          setErrorState({
-            key: coordKey,
-            message: 'Peta area gagal dimuat di peramban ini.',
-          })
-        }
+        showError('Peta area gagal dimuat.')
       }
     }
 
-    void initMap()
+    void initMap(container)
+    return releaseMap
+  }, [attempt, latitude, longitude])
 
-    return () => {
-      cancelled = true
-      if (mapRef.current) {
-        mapRef.current.remove()
-        mapRef.current = null
-      }
-    }
-  }, [coordKey, hasCoords, isOnline, latitude, longitude])
-
-  if (!hasCoords || mapError) {
+  if (mapError) {
     return (
-      <Alert className='border-border bg-muted/40 text-foreground'>
-        <MapPin aria-hidden='true' />
-        <AlertTitle>Area pengambilan: {areaLabel}</AlertTitle>
-        <AlertDescription>
-          {mapError ??
-            'Titik peta belum tersedia untuk penawaran ini. Alamat lengkap terbuka setelah reservasi.'}
-          {distanceLabel ? ` Perkiraan jarak garis lurus ${distanceLabel}.` : ''}
-        </AlertDescription>
-      </Alert>
+      <OfferAreaMapFallback
+        areaLabel={areaLabel}
+        distanceLabel={distanceLabel}
+        message={mapError}
+        onRetry={() => {
+          setMapError(null)
+          setAttempt((previous) => previous + 1)
+        }}
+      />
     )
   }
 

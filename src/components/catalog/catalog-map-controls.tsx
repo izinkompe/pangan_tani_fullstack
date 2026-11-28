@@ -44,6 +44,7 @@ export function CatalogMapControls({
       <div className='pointer-events-none absolute inset-x-3 top-3 z-[450] flex flex-col items-start gap-2 pr-14'>
         <div className='pointer-events-auto flex flex-wrap items-center gap-2'>
           <Select
+            items={catalogRadiusOptions}
             value={radiusValue}
             onValueChange={(value) => {
               if (!value || value === 'semua') {
