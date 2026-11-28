@@ -58,6 +58,8 @@ describe('dashboard typography, responsive layout, and unslop-ui', () => {
   test('overview and statistics cards use type-kpi, text-meta, and remove decorative module chrome', () => {
     const adminOverview = readDashboardFile('admin-overview.tsx')
     const farmerOverview = readDashboardFile('farmer-overview.tsx')
+    const orderActionCenter = readFarmerSubFile('order-action-center.tsx')
+    const quickActions = readFarmerSubFile('quick-actions.tsx')
     const adminStatistik = readDashboardFile('admin-statistik-view.tsx')
 
     expect(adminOverview).toContain('type-kpi')
@@ -65,9 +67,10 @@ describe('dashboard typography, responsive layout, and unslop-ui', () => {
     expect(adminOverview).not.toContain('CardDescription>{item.description}')
     expect(adminOverview).not.toContain('Terverifikasi di platform PanganTani')
 
-    expect(farmerOverview).toContain('type-kpi')
-    expect(farmerOverview).toContain('text-meta')
-    expect(farmerOverview).toContain('/dashboard/papan-kebutuhan')
+    expect(farmerOverview).toContain('OrderActionCenter')
+    expect(farmerOverview).toContain('QuickActions')
+    expect(orderActionCenter).toContain('Pusat Aksi Operasional')
+    expect(quickActions).toContain('/dashboard/papan-kebutuhan')
     expect(farmerOverview).not.toContain('CardDescription>{item.description}')
     expect(farmerOverview).not.toContain('Siap dipesan pembeli')
 

@@ -138,7 +138,7 @@ describe('buyer roadmap', () => {
     expect(getNotificationHref('/pesanan/ord-demo-005/bayar')).toBe('/pesanan/ord-demo-005/bayar')
     expect(getNotificationHref('//example.test')).toBeUndefined()
     expect(getNotificationHref('/pesanan/../syarat')).toBeUndefined()
-    expect(Object.values(notificationCategoryByType)).toHaveLength(6)
+    expect(Object.values(notificationCategoryByType)).toHaveLength(9)
   })
 
   test('uses the demo reset code once and accepts the new buyer password', async () => {
