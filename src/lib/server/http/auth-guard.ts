@@ -23,7 +23,9 @@ export const getServerSession = cache(async (): Promise<ServerSession | null> =>
   }
 
   const auth = getNeonAuth()
-  const { data } = await auth.getSession()
+  const { data } = await auth.getSession({
+    query: { disableCookieCache: 'true' },
+  })
   const sessionUser = data?.user
   if (!sessionUser?.id) {
     return null

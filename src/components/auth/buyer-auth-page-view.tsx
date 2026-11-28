@@ -64,6 +64,7 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
       return
     }
     router.push(nextPath)
+    router.refresh()
   }
 
   const loginForm = useForm({
@@ -244,6 +245,13 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
                     {login.isPending && <Spinner className='mr-2 size-4' />}
                     Masuk
                   </Button>
+
+                  <p className='text-center text-sm text-muted-foreground'>
+                    Ingin berjualan hasil panen?{' '}
+                    <Link href='/daftar-petani' className='font-medium text-primary underline'>
+                      Daftar atau aktifkan Mitra Petani
+                    </Link>
+                  </p>
                 </form>
               </TabsContent>
 
@@ -364,7 +372,7 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
                   </Button>
 
                   <p className='text-center text-sm text-muted-foreground'>
-                    Ingin berjualan hasil panen?{' '}
+                    Ingin langsung jualan hasil panen tanpa daftar pembeli dulu?{' '}
                     <Link href='/daftar-petani' className='font-medium text-primary underline'>
                       Daftar sebagai Petani
                     </Link>

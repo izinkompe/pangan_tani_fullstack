@@ -3,21 +3,18 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertCircle } from 'lucide-react'
-import { Alert, AlertDescription } from '@/components/ui/alert'
 import { FarmerAuthShell } from '@/components/auth/farmer/farmer-auth-shell'
 import {
   ONBOARDING_TOTAL_STEPS,
   collectZodErrors,
-  defaultOnboardingStep1,
-  defaultOnboardingStep2,
-  defaultOnboardingStep3,
-  defaultOnboardingStep4,
-  defaultOnboardingStep5,
-  normalizeBankName,
   onboardingStepLabels,
 } from '@/components/auth/farmer/farmer-form-helpers'
-import { StepAccountInfo } from '@/components/auth/farmer/step-account-info'
+import {
+  FarmerAdminBlockedCard,
+  FarmerAlreadyRegisteredCard,
+  FarmerOnboardingNotices,
+} from '@/components/auth/farmer/farmer-onboarding-status-cards'
+import { StepAccountInfo, type FarmerAccountMode } from '@/components/auth/farmer/step-account-info'
 import { StepBankAccount } from '@/components/auth/farmer/step-bank-account'
 import { StepCommodities } from '@/components/auth/farmer/step-commodities'
 import { StepFarmLocation } from '@/components/auth/farmer/step-farm-location'
@@ -27,8 +24,19 @@ import {
   type StepVerificationState,
 } from '@/components/auth/farmer/step-verification'
 import { StepWelcome } from '@/components/auth/farmer/step-welcome'
-import { useCurrentUser, useRegisterFarmer, useRegisterFarmerAccount } from '@/hooks/api/use-auth'
-import { useFarmerOnboardingStore } from '@/stores/use-farmer-onboarding-store'
+import {
+  buildFarmerRegisterPayload,
+  useFarmerOnboardingState,
+} from '@/components/auth/farmer/use-farmer-onboarding-draft'
+import {
+  useCurrentUser,
+  useRegisterFarmer,
+  useRegisterFarmerAccount,
+  useUpdateProfile,
+} from '@/hooks/api/use-auth'
+import { ApiError } from '@/lib/api/errors'
+import { buildVerifyEmailHref, isUserEmailUnverified } from '@/lib/auth/email-verification'
+import { setSessionRoleCookies } from '@/lib/auth/session-cookies'
 import {
   FarmerStep1Schema,
   FarmerStep2Schema,
@@ -36,6 +44,7 @@ import {
   FarmerStep4Schema,
   FarmerStep5Schema,
   FarmerStep6Schema,
+  LoginRequestSchema,
   type FarmerStep1Values,
   type FarmerStep2Values,
   type FarmerStep3Values,
@@ -43,27 +52,41 @@ import {
   type FarmerStep5Values,
 } from '@/types/api/auth'
 
-const defaultStep6: StepVerificationState = {
-  idCardNumber: '',
-  identityDocument: null,
-  farmDocument: null,
-  agreedToTerms: false,
-}
-
-export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: boolean }) {
+export function FarmerOnboardingFlow({
+  resumeNotice = false,
+  upgradeNotice = false,
+}: {
+  resumeNotice?: boolean
+  upgradeNotice?: boolean
+}) {
   const router = useRouter()
   const { data: currentUser } = useCurrentUser()
-  const [currentStep, setCurrentStep] = useState(1)
-  const [highestCompletedStep, setHighestCompletedStep] = useState(0)
+  const [accountMode, setAccountMode] = useState<FarmerAccountMode>('register')
   const [completed, setCompleted] = useState(false)
-  const [draftLoaded, setDraftLoaded] = useState(false)
 
-  const [step1, setStep1] = useState<FarmerStep1Values>(defaultOnboardingStep1)
-  const [step2, setStep2] = useState<FarmerStep2Values>(defaultOnboardingStep2)
-  const [step3, setStep3] = useState<FarmerStep3Values>(defaultOnboardingStep3)
-  const [step4, setStep4] = useState<FarmerStep4Values>(defaultOnboardingStep4)
-  const [step5, setStep5] = useState<FarmerStep5Values>(defaultOnboardingStep5)
-  const [step6, setStep6] = useState<StepVerificationState>(defaultStep6)
+  const {
+    activeStep,
+    activeHighestCompletedStep,
+    draftLoaded,
+    step1,
+    step2,
+    step3,
+    step4,
+    step6,
+    effectiveStep3,
+    effectiveStep5,
+    setStep1,
+    setStep2,
+    setStep3,
+    setStep4,
+    setStep5,
+    setStep6,
+    setCurrentStep,
+    setHighestCompletedStep,
+    setReturnedToStep1,
+    updateDraft,
+    resetDraft,
+  } = useFarmerOnboardingState(currentUser, completed)
 
   const [step1Errors, setStep1Errors] = useState<Partial<Record<keyof FarmerStep1Values, string>>>(
     {}
@@ -86,120 +109,99 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
 
   const registerAccountMutation = useRegisterFarmerAccount()
   const registerMutation = useRegisterFarmer()
-  const updateDraft = useFarmerOnboardingStore((state) => state.updateDraft)
-  const resetDraft = useFarmerOnboardingStore((state) => state.resetDraft)
+  const updateProfileMutation = useUpdateProfile()
 
   useEffect(() => {
-    const applyDraft = () => {
-      const persisted = useFarmerOnboardingStore.getState().draft
-      setStep1((prev) => ({
-        ...prev,
-        farmerType: persisted.farmerType ?? prev.farmerType,
-        farmName: persisted.farmName ?? prev.farmName,
-      }))
-      setStep2((prev) => ({
-        ...prev,
-        primaryCommodities: persisted.primaryCommodities ?? prev.primaryCommodities,
-        customCommodity: persisted.customCommodity ?? prev.customCommodity,
-      }))
-      setStep3((prev) => ({
-        ...prev,
-        name: persisted.name ?? prev.name,
-        email: persisted.email ?? prev.email,
-      }))
-      setStep4((prev) => ({
-        ...prev,
-        provinceId: persisted.provinceId ?? prev.provinceId,
-        areaName: persisted.areaName ?? prev.areaName,
-        pickupNotes: persisted.pickupNotes ?? prev.pickupNotes,
-      }))
-      setStep5((prev) => ({
-        ...prev,
-        bankName: persisted.bankName ?? prev.bankName,
-        accountHolderName: persisted.accountHolderName ?? prev.accountHolderName,
-      }))
-      const safeHighest = Math.max(0, Math.min(persisted.highestCompletedStep ?? 0, 5))
-      setHighestCompletedStep(safeHighest)
-      const requestedStep = typeof persisted.step === 'number' ? persisted.step : safeHighest + 1
-      setCurrentStep(Math.max(1, Math.min(requestedStep, safeHighest + 1, ONBOARDING_TOTAL_STEPS)))
-      setDraftLoaded(true)
-    }
-
-    if (useFarmerOnboardingStore.persist.hasHydrated()) {
-      applyDraft()
+    if (!draftLoaded || completed || !currentUser) return
+    if (isUserEmailUnverified(currentUser)) {
+      router.replace(
+        buildVerifyEmailHref({ email: currentUser.email, next: '/daftar-petani?lanjut=1' })
+      )
       return
     }
-    const unsub = useFarmerOnboardingStore.persist.onFinishHydration(() => {
-      applyDraft()
-    })
-    return () => {
-      unsub()
+    if (currentUser.role === 'farmer' && currentUser.onboardingCompleted !== false) {
+      void setSessionRoleCookies('farmer')
     }
-  }, [])
-
-  const hasValidPhone = Boolean(currentUser && currentUser.phone.trim().length >= 10)
-  const effectiveStep = currentUser && hasValidPhone && currentStep < 2 ? 2 : currentStep
-  const effectiveHighestCompletedStep =
-    currentUser && hasValidPhone ? Math.max(highestCompletedStep, 1) : highestCompletedStep
-  const effectiveStep3: FarmerStep3Values = currentUser
-    ? {
-        ...step3,
-        name: step3.name.trim() ? step3.name : currentUser.name,
-        email: step3.email.trim() ? step3.email : currentUser.email,
-        phone: step3.phone.trim() ? step3.phone : currentUser.phone,
-      }
-    : step3
-  const effectiveStep5: FarmerStep5Values =
-    currentUser && !step5.accountHolderName.trim()
-      ? { ...step5, accountHolderName: currentUser.name }
-      : step5
-
-  useEffect(() => {
-    if (!draftLoaded || completed) return
-    updateDraft({
-      step: effectiveStep,
-      highestCompletedStep: effectiveHighestCompletedStep,
-      farmerType: step1.farmerType,
-      farmName: step1.farmName,
-      primaryCommodities: step2.primaryCommodities,
-      customCommodity: step2.customCommodity,
-      name: effectiveStep3.name,
-      email: effectiveStep3.email,
-      provinceId: step4.provinceId,
-      areaName: step4.areaName,
-      pickupNotes: step4.pickupNotes,
-      bankName: effectiveStep5.bankName,
-      accountHolderName: effectiveStep5.accountHolderName,
-    })
-  }, [
-    completed,
-    draftLoaded,
-    effectiveStep,
-    effectiveHighestCompletedStep,
-    step1,
-    step2,
-    effectiveStep3.email,
-    effectiveStep3.name,
-    step4.areaName,
-    step4.pickupNotes,
-    step4.provinceId,
-    effectiveStep5.accountHolderName,
-    effectiveStep5.bankName,
-    updateDraft,
-  ])
+  }, [completed, currentUser, draftLoaded, router])
 
   function advanceToStep(nextStep: number, completedStep: number) {
-    const nextHighest = Math.max(effectiveHighestCompletedStep, completedStep)
+    const nextHighest = Math.max(activeHighestCompletedStep, completedStep)
+    setReturnedToStep1(false)
     setHighestCompletedStep(nextHighest)
     setCurrentStep(Math.min(nextStep, nextHighest + 1, ONBOARDING_TOTAL_STEPS))
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function handleStep1Next() {
-    const schema = currentUser
-      ? FarmerStep3Schema.pick({ name: true, email: true, phone: true })
-      : FarmerStep3Schema
-    const parsed = schema.safeParse(effectiveStep3)
+    if (currentUser) {
+      const parsed = FarmerStep3Schema.pick({ name: true, email: true, phone: true }).safeParse(
+        effectiveStep3
+      )
+      if (!parsed.success) {
+        setStep3Errors(collectZodErrors(parsed.error.issues))
+        return
+      }
+      setStep3Errors({})
+      if (!effectiveStep5.accountHolderName.trim()) {
+        setStep5((prev) => ({ ...prev, accountHolderName: effectiveStep3.name.trim() }))
+      }
+      await updateProfileMutation
+        .mutateAsync({
+          name: effectiveStep3.name.trim(),
+          phone: effectiveStep3.phone.trim(),
+        })
+        .catch(() => undefined)
+      advanceToStep(2, 1)
+      return
+    }
+
+    if (accountMode === 'existing') {
+      const parsed = LoginRequestSchema.safeParse({
+        email: step3.email,
+        password: step3.password,
+      })
+      if (!parsed.success) {
+        setStep3Errors(collectZodErrors(parsed.error.issues))
+        return
+      }
+      setStep3Errors({})
+      try {
+        const result = await registerAccountMutation.mutateAsync({
+          email: parsed.data.email,
+          password: parsed.data.password,
+          mode: 'existing',
+        })
+        if (result.requiresEmailVerification || isUserEmailUnverified(result.user)) {
+          const targetEmail = result.requiresEmailVerification ? result.email : result.user.email
+          updateDraft({ step: 1, highestCompletedStep: 0, email: targetEmail })
+          router.push(buildVerifyEmailHref({ email: targetEmail, next: '/daftar-petani?lanjut=1' }))
+          return
+        }
+        if (result.user.role === 'farmer' && result.user.onboardingCompleted !== false) {
+          resetDraft()
+          router.push('/dashboard')
+          router.refresh()
+          return
+        }
+        setStep3((prev) => ({
+          ...prev,
+          name: result.user.name,
+          email: result.user.email,
+          phone: result.user.phone,
+        }))
+        if (!effectiveStep5.accountHolderName.trim()) {
+          setStep5((prev) => ({ ...prev, accountHolderName: result.user.name }))
+        }
+        if (result.user.phone.trim().length >= 10) {
+          advanceToStep(2, 1)
+        }
+      } catch {
+        return
+      }
+      return
+    }
+
+    const parsed = FarmerStep3Schema.safeParse(effectiveStep3)
     if (!parsed.success) {
       setStep3Errors(collectZodErrors(parsed.error.issues))
       return
@@ -209,26 +211,15 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
       setStep5((prev) => ({ ...prev, accountHolderName: effectiveStep3.name.trim() }))
     }
 
-    if (
-      currentUser &&
-      currentUser.email.toLowerCase() === effectiveStep3.email.trim().toLowerCase()
-    ) {
-      advanceToStep(2, 1)
-      return
-    }
-
     try {
       const result = await registerAccountMutation.mutateAsync({
         name: effectiveStep3.name.trim(),
         email: effectiveStep3.email.trim(),
         password: effectiveStep3.password,
+        mode: 'register',
       })
 
-      if (
-        result.requiresEmailVerification ||
-        result.user.isEmailVerified === false ||
-        result.user.emailVerifiedAt === null
-      ) {
+      if (result.requiresEmailVerification || isUserEmailUnverified(result.user)) {
         const targetEmail = result.requiresEmailVerification
           ? result.email
           : effectiveStep3.email.trim()
@@ -237,10 +228,16 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
           highestCompletedStep: 1,
           name: effectiveStep3.name.trim(),
           email: targetEmail,
+          phone: effectiveStep3.phone.trim(),
         })
-        router.push(
-          `/verify-email?email=${encodeURIComponent(targetEmail)}&next=${encodeURIComponent('/daftar-petani?lanjut=1')}`
-        )
+        router.push(buildVerifyEmailHref({ email: targetEmail, next: '/daftar-petani?lanjut=1' }))
+        return
+      }
+
+      if (result.user.role === 'farmer' && result.user.onboardingCompleted !== false) {
+        resetDraft()
+        router.push('/dashboard')
+        router.refresh()
         return
       }
     } catch {
@@ -291,6 +288,17 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   }
 
   async function handleFinalSubmit() {
+    const phoneCheck = FarmerStep3Schema.pick({ name: true, email: true, phone: true }).safeParse(
+      effectiveStep3
+    )
+    if (!phoneCheck.success) {
+      setStep3Errors(collectZodErrors(phoneCheck.error.issues))
+      setReturnedToStep1(true)
+      setCurrentStep(1)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+
     const parsed = FarmerStep6Schema.safeParse(step6)
     if (!parsed.success) {
       setStep6Errors(collectZodErrors(parsed.error.issues))
@@ -299,39 +307,24 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
     setStep6Errors({})
 
     try {
-      await registerMutation.mutateAsync({
-        farmerType: step1.farmerType,
-        farmName: step1.farmName.trim(),
-        primaryCommodities: step2.primaryCommodities,
-        customCommodity: step2.primaryCommodities.includes('lainnya')
-          ? step2.customCommodity?.trim()
-          : undefined,
-        name: effectiveStep3.name.trim(),
-        email: effectiveStep3.email.trim(),
-        phone: effectiveStep3.phone.trim(),
-        password: currentUser ? undefined : effectiveStep3.password,
-        provinceId: step4.provinceId,
-        areaName: step4.areaName.trim(),
-        fullAddress: step4.fullAddress.trim(),
-        latitude: step4.latitude,
-        longitude: step4.longitude,
-        pickupNotes: step4.pickupNotes.trim(),
-        bankAccount: {
-          bankName: normalizeBankName(effectiveStep5.bankName),
-          accountNumber: effectiveStep5.accountNumber.trim(),
-          accountHolderName: effectiveStep5.accountHolderName.trim(),
-        },
-        idCardNumber: parsed.data.idCardNumber,
-        identityDocument: parsed.data.identityDocument,
-        farmDocument: parsed.data.farmDocument,
-        agreedToTerms: parsed.data.agreedToTerms,
-      })
+      await registerMutation.mutateAsync(
+        buildFarmerRegisterPayload({
+          step1,
+          step2,
+          effectiveStep3,
+          step4,
+          effectiveStep5,
+          step6: parsed.data,
+          hasExistingSession: Boolean(currentUser),
+        })
+      )
     } catch {
       return
     }
 
     resetDraft()
     setCompleted(true)
+    router.refresh()
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -343,32 +336,47 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
     )
   }
 
+  if (currentUser?.role === 'farmer' && currentUser.onboardingCompleted !== false) {
+    return <FarmerAlreadyRegisteredCard email={currentUser.email} />
+  }
+
+  if (currentUser?.role === 'admin') {
+    return <FarmerAdminBlockedCard />
+  }
+
+  const registerAccountError = registerAccountMutation.isError
+    ? registerAccountMutation.error
+    : undefined
+  const registerAccountErrorCode =
+    registerAccountError instanceof ApiError ? registerAccountError.code : undefined
+
   return (
     <FarmerAuthShell
-      step={effectiveStep}
+      step={activeStep}
       totalSteps={ONBOARDING_TOTAL_STEPS}
-      stepLabel={onboardingStepLabels[effectiveStep]}
-      width={effectiveStep === 2 || effectiveStep === 3 ? 'wide' : 'narrow'}
+      stepLabel={onboardingStepLabels[activeStep]}
+      width={activeStep === 2 || activeStep === 3 ? 'wide' : 'narrow'}
     >
-      {resumeNotice && (
-        <Alert>
-          <AlertCircle />
-          <AlertDescription>
-            Pendaftaran akun petani Anda belum selesai. Lengkapi langkah usaha dan verifikasi
-            berikut sebelum masuk ke Dasbor Petani.
-          </AlertDescription>
-        </Alert>
-      )}
+      <FarmerOnboardingNotices
+        resumeNotice={resumeNotice}
+        upgradeNotice={upgradeNotice || currentUser?.role === 'buyer'}
+        buyerEmail={currentUser?.role === 'buyer' ? currentUser.email : undefined}
+      />
 
-      {effectiveStep === 1 && (
+      {activeStep === 1 && (
         <StepAccountInfo
+          accountMode={accountMode}
+          onAccountModeChange={(nextMode) => {
+            setAccountMode(nextMode)
+            setStep3Errors({})
+            registerAccountMutation.reset()
+          }}
           values={effectiveStep3}
           errors={step3Errors}
           hasExistingSession={Boolean(currentUser)}
-          submitError={
-            registerAccountMutation.isError ? registerAccountMutation.error.message : undefined
-          }
-          isSubmitting={registerAccountMutation.isPending}
+          submitError={registerAccountError?.message}
+          submitErrorCode={registerAccountErrorCode}
+          isSubmitting={registerAccountMutation.isPending || updateProfileMutation.isPending}
           onChange={(next) => {
             setStep3((prev) => ({ ...prev, ...next }))
             setStep3Errors({})
@@ -379,7 +387,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
         />
       )}
 
-      {effectiveStep === 2 && (
+      {activeStep === 2 && (
         <StepFarmProfile
           values={step1}
           errors={step1Errors}
@@ -387,12 +395,15 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
             setStep1((prev) => ({ ...prev, ...next }))
             setStep1Errors({})
           }}
-          onBack={currentUser ? undefined : () => setCurrentStep(1)}
+          onBack={() => {
+            setReturnedToStep1(true)
+            setCurrentStep(1)
+          }}
           onNext={handleStep2Next}
         />
       )}
 
-      {effectiveStep === 3 && (
+      {activeStep === 3 && (
         <StepCommodities
           values={step2}
           errors={step2Errors}
@@ -405,7 +416,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
         />
       )}
 
-      {effectiveStep === 4 && (
+      {activeStep === 4 && (
         <StepFarmLocation
           values={step4}
           errors={step4Errors}
@@ -418,7 +429,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
         />
       )}
 
-      {effectiveStep === 5 && (
+      {activeStep === 5 && (
         <StepBankAccount
           values={effectiveStep5}
           errors={step5Errors}
@@ -431,7 +442,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
         />
       )}
 
-      {effectiveStep === 6 && (
+      {activeStep === 6 && (
         <StepVerification
           values={step6}
           errors={step6Errors}

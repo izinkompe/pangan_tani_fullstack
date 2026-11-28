@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, Eye, EyeOff } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
@@ -18,9 +19,10 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { FarmerAuthShell } from '@/components/auth/farmer/farmer-auth-shell'
 import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
-import { useCurrentUser, useLoginFarmer } from '@/hooks/api/use-auth'
+import { useCurrentUser, useLoginFarmer, useLogout } from '@/hooks/api/use-auth'
 import { buildVerifyEmailHref, isUserEmailUnverified } from '@/lib/auth/email-verification'
 import { sanitizeCallbackUrl } from '@/lib/auth/rbac'
+import { setSessionRoleCookies } from '@/lib/auth/session-cookies'
 import { LoginRequestSchema } from '@/types/api/auth'
 
 export function FarmerLoginForm() {
@@ -29,13 +31,29 @@ export function FarmerLoginForm() {
   const searchParams = useSearchParams()
   const { data: currentUser } = useCurrentUser()
   const loginMutation = useLoginFarmer()
+  const logoutMutation = useLogout()
   const nextPath = sanitizeCallbackUrl(searchParams.get('next'), '/dashboard')
 
   useEffect(() => {
-    if (!currentUser || !isUserEmailUnverified(currentUser)) return
-    const postVerifyTarget =
-      currentUser.onboardingCompleted === false ? '/daftar-petani?lanjut=1' : nextPath
-    router.replace(buildVerifyEmailHref({ email: currentUser.email, next: postVerifyTarget }))
+    if (!currentUser) return
+    if (isUserEmailUnverified(currentUser)) {
+      const postVerifyTarget =
+        currentUser.role === 'buyer'
+          ? '/daftar-petani?upgrade=1'
+          : currentUser.onboardingCompleted === false
+            ? '/daftar-petani?lanjut=1'
+            : nextPath
+      router.replace(buildVerifyEmailHref({ email: currentUser.email, next: postVerifyTarget }))
+      return
+    }
+    if (currentUser.role === 'farmer') {
+      void setSessionRoleCookies('farmer').then(() => {
+        const target =
+          currentUser.onboardingCompleted === false ? '/daftar-petani?lanjut=1' : nextPath
+        router.replace(target)
+        router.refresh()
+      })
+    }
   }, [currentUser, nextPath, router])
 
   const form = useForm({
@@ -54,14 +72,24 @@ export function FarmerLoginForm() {
           return
         }
         const postVerifyTarget =
-          response.user.onboardingCompleted === false ? '/daftar-petani?lanjut=1' : nextPath
+          response.user.role === 'buyer'
+            ? '/daftar-petani?upgrade=1'
+            : response.user.onboardingCompleted === false
+              ? '/daftar-petani?lanjut=1'
+              : nextPath
 
         if (isUserEmailUnverified(response.user)) {
           router.push(buildVerifyEmailHref({ email: response.user.email, next: postVerifyTarget }))
           return
         }
+        if (response.user.role === 'buyer') {
+          router.push('/daftar-petani?upgrade=1')
+          router.refresh()
+          return
+        }
         if (response.user.onboardingCompleted === false) {
           router.push('/daftar-petani?lanjut=1')
+          router.refresh()
           return
         }
         router.push(nextPath)
@@ -72,13 +100,68 @@ export function FarmerLoginForm() {
     },
   })
 
+  if (currentUser && !isUserEmailUnverified(currentUser) && currentUser.role === 'buyer') {
+    return (
+      <FarmerAuthShell width='narrow'>
+        <Card className='w-full'>
+          <CardHeader className='text-center'>
+            <div className='mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary'>
+              <CheckCircle2 className='size-6' aria-hidden='true' />
+            </div>
+            <CardTitle className='type-h2 font-semibold'>
+              Anda sudah masuk sebagai Pembeli
+            </CardTitle>
+            <CardDescription className='text-base leading-relaxed'>
+              Akun <span className='font-medium text-foreground'>{currentUser.email}</span> sudah
+              aktif. Email dan kata sandi akun Pembeli dan Petani sama — lengkapi profil usaha tani
+              untuk membuka Dasbor Petani.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className='flex flex-col gap-3'>
+            <Button
+              type='button'
+              size='lg'
+              className='w-full rounded-full'
+              onClick={() => {
+                router.push('/daftar-petani?upgrade=1')
+              }}
+            >
+              Lanjutkan Daftar Jadi Petani
+            </Button>
+            <Button
+              variant='outline'
+              size='lg'
+              className='w-full rounded-full'
+              nativeButton={false}
+              render={<Link href='/' />}
+            >
+              Kembali ke Pasar Panen
+            </Button>
+            <Button
+              type='button'
+              variant='ghost'
+              className='w-full rounded-full text-muted-foreground'
+              disabled={logoutMutation.isPending}
+              onClick={() => {
+                logoutMutation.mutate()
+              }}
+            >
+              {logoutMutation.isPending ? 'Keluar...' : 'Keluar untuk masuk akun lain'}
+            </Button>
+          </CardContent>
+        </Card>
+      </FarmerAuthShell>
+    )
+  }
+
   return (
     <FarmerAuthShell width='narrow'>
       <div className='flex flex-col gap-6 pt-2'>
         <div className='flex flex-col gap-2 text-center'>
-          <h1 className='type-h1 font-semibold text-foreground'>Masuk ke Akun Petani</h1>
+          <h1 className='type-h1 font-semibold text-foreground'>Masuk ke Akun Mitra Petani</h1>
           <p className='text-base leading-relaxed text-muted-foreground'>
-            Masukkan email dan kata sandi akun petani Anda untuk mengelola hasil panen dan pesanan.
+            Gunakan email dan kata sandi akun PanganTani Anda (termasuk akun pembeli yang sudah
+            terdaftar) untuk mengelola hasil panen dan pesanan.
           </p>
         </div>
 
@@ -110,7 +193,11 @@ export function FarmerLoginForm() {
                       id='farmer-login-email'
                       name={field.name}
                       type='email'
-                      autoComplete='email'
+                      autoComplete='username'
+                      spellCheck={false}
+                      autoCorrect='off'
+                      autoCapitalize='none'
+                      enterKeyHint='next'
                       placeholder='Contoh: joko@suburmakmur.id'
                       value={field.state.value}
                       onBlur={field.handleBlur}
@@ -144,6 +231,7 @@ export function FarmerLoginForm() {
                         name={field.name}
                         type={showPassword ? 'text' : 'password'}
                         autoComplete='current-password'
+                        enterKeyHint='done'
                         placeholder='Masukkan kata sandi Anda'
                         value={field.state.value}
                         onBlur={field.handleBlur}
@@ -152,6 +240,7 @@ export function FarmerLoginForm() {
                       />
                       <InputGroupAddon align='inline-end'>
                         <InputGroupButton
+                          type='button'
                           size='icon-sm'
                           aria-pressed={showPassword}
                           aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}

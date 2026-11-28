@@ -144,4 +144,33 @@ describe('auth response schemas', () => {
     expect(parsed?.updatedAt).toBe(mePayload.updatedAt)
     expect(parsed?.addresses?.[0]?.notes).toBeUndefined()
   })
+
+  it('normalizes the full register-farmer session response with onboardingCompleted and farmerType', () => {
+    const registerFarmerPayload = {
+      user: {
+        id: '550e8400-e29b-41d4-a716-446655440001',
+        role: 'farmer',
+        name: 'Pak Budi',
+        email: 'budi.petani@example.com',
+        phone: '081234567890',
+        isEmailVerified: true,
+        emailVerifiedAt: '2026-11-28T04:00:00.000Z',
+        isPhoneVerified: false,
+        organization: 'Kelompok Tani Harapan',
+        isVerifiedFarmer: false,
+        verificationStatus: 'pending',
+        onboardingCompleted: true,
+        farmerType: 'poktan',
+        createdAt: '2026-11-28T04:00:00.000Z',
+        updatedAt: '2026-11-28T04:00:00.000Z',
+      },
+    }
+
+    const parsed = AuthSessionResponseSchema.parse(registerFarmerPayload)
+    expect(parsed.user.role).toBe('farmer')
+    expect(parsed.user.isEmailVerified).toBe(true)
+    expect(parsed.user.onboardingCompleted).toBe(true)
+    expect(parsed.user.verificationStatus).toBe('pending')
+    expect(parsed.user.farmerType).toBe('poktan')
+  })
 })

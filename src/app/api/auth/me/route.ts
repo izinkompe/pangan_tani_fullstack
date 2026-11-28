@@ -8,6 +8,11 @@ import {
   userPreferences,
   userProfiles,
 } from '@/lib/db/schema'
+import { isAuthRelaxed } from '@/lib/auth/rbac'
+import {
+  applySessionRoleCookiesToResponse,
+  clearSessionRoleCookiesOnResponse,
+} from '@/lib/auth/session-cookies-server'
 import { getServerSession } from '@/lib/server/http/auth-guard'
 import { handleRouteError } from '@/lib/server/http/error-handler'
 
@@ -15,7 +20,11 @@ export async function GET() {
   try {
     const session = await getServerSession()
     if (!session) {
-      return NextResponse.json(null, { status: 200 })
+      const response = NextResponse.json(null, { status: 200 })
+      if (!isAuthRelaxed()) {
+        clearSessionRoleCookiesOnResponse(response)
+      }
+      return response
     }
 
     const db = getDb()
@@ -97,7 +106,7 @@ export async function GET() {
     const verificationStatus =
       farmerVerificationRows[0]?.status ?? (profile.role === 'farmer' ? 'draft' : undefined)
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ...profile,
       isEmailVerified: session.emailVerified,
       emailVerifiedAt: session.emailVerified ? profile.updatedAt.toISOString() : null,
@@ -111,6 +120,8 @@ export async function GET() {
       })),
       preferences: prefRows[0] ?? null,
     })
+    applySessionRoleCookiesToResponse(response, profile.role)
+    return response
   } catch (error) {
     return handleRouteError(error)
   }

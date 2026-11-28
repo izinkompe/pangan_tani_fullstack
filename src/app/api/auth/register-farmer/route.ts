@@ -12,6 +12,7 @@ import {
 } from '@/lib/db/schema'
 import { requireSession } from '@/lib/server/http/auth-guard'
 import { ApiError } from '@/lib/api/errors'
+import { applySessionRoleCookiesToResponse } from '@/lib/auth/session-cookies-server'
 import { handleRouteError } from '@/lib/server/http/error-handler'
 import { enforceRateLimit } from '@/lib/server/http/rate-limit'
 import { parseBody } from '@/lib/server/http/validate'
@@ -21,6 +22,7 @@ const FarmerTypeInputSchema = z
   .transform((value) => (value === 'poktan' ? 'farmer_group' : value))
 
 const RegisterFarmerBodySchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
   farmerType: FarmerTypeInputSchema,
   farmName: z.string().trim().min(2).max(120),
   commodities: z.array(z.string().trim().min(1)).min(1),
@@ -65,24 +67,28 @@ export async function POST(request: Request) {
     const db = getDb()
 
     const result = await db.transaction(async (tx) => {
+      const resolvedName = body.name ?? session.name
+      const preservedVerifiedFarmer = session.role === 'farmer' ? session.isVerifiedFarmer : false
+
       const [savedProfile] = await tx
         .insert(userProfiles)
         .values({
           userId: session.userId,
           role: 'farmer',
-          name: session.name,
+          name: resolvedName,
           email: session.email,
           phone: body.phone,
           organization: body.farmName,
-          isVerifiedFarmer: false,
+          isVerifiedFarmer: preservedVerifiedFarmer,
         })
         .onConflictDoUpdate({
           target: userProfiles.userId,
           set: {
             role: 'farmer',
+            name: resolvedName,
             phone: body.phone,
             organization: body.farmName,
-            isVerifiedFarmer: false,
+            isVerifiedFarmer: preservedVerifiedFarmer,
             updatedAt: new Date(),
           },
         })
@@ -109,7 +115,16 @@ export async function POST(request: Request) {
           commodities: body.commodities,
           pickupNotes: body.pickupNotes,
         })
-        .onConflictDoNothing()
+        .onConflictDoUpdate({
+          target: farmerProfiles.farmerId,
+          set: {
+            farmerType: body.farmerType,
+            farmName: body.farmName,
+            commodities: body.commodities,
+            pickupNotes: body.pickupNotes,
+            updatedAt: new Date(),
+          },
+        })
 
       await tx
         .insert(farmerStores)
@@ -118,9 +133,19 @@ export async function POST(request: Request) {
           storeName: body.farmName,
           areaName: body.areaName,
           pickupInstructions: body.pickupNotes,
+          primaryCommodities: body.commodities,
           isOpen: true,
         })
-        .onConflictDoNothing()
+        .onConflictDoUpdate({
+          target: farmerStores.farmerId,
+          set: {
+            storeName: body.farmName,
+            areaName: body.areaName,
+            pickupInstructions: body.pickupNotes,
+            primaryCommodities: body.commodities,
+            updatedAt: new Date(),
+          },
+        })
 
       await tx
         .insert(farmerBankAccounts)
@@ -131,7 +156,16 @@ export async function POST(request: Request) {
           accountHolderName: body.accountHolderName,
           isVerified: false,
         })
-        .onConflictDoNothing()
+        .onConflictDoUpdate({
+          target: farmerBankAccounts.farmerId,
+          set: {
+            bankName: body.bankName,
+            accountNumber: body.accountNumber,
+            accountHolderName: body.accountHolderName,
+            isVerified: false,
+            updatedAt: new Date(),
+          },
+        })
 
       const [existingPrimaryFarm] = await tx
         .select({ id: farmerFarms.id })
@@ -198,23 +232,37 @@ export async function POST(request: Request) {
       }
 
       const nowIso = new Date().toISOString()
+      const updatedAtIso = savedProfile ? savedProfile.updatedAt.toISOString() : nowIso
+      const mappedFarmerType =
+        body.farmerType === 'farmer_group'
+          ? ('poktan' as const)
+          : body.farmerType === 'cooperative'
+            ? ('cooperative' as const)
+            : ('individual' as const)
 
       return {
         id: savedProfile?.userId ?? session.userId,
         role: 'farmer' as const,
-        name: savedProfile?.name ?? session.name,
+        name: savedProfile?.name ?? resolvedName,
         email: savedProfile?.email ?? session.email,
         phone: savedProfile?.phone ?? body.phone,
+        isEmailVerified: session.emailVerified,
+        emailVerifiedAt: session.emailVerified ? updatedAtIso : null,
         isPhoneVerified: savedProfile?.phoneVerified ?? false,
         organization: savedProfile?.organization ?? body.farmName,
         avatarUrl: savedProfile?.avatarUrl ?? undefined,
         isVerifiedFarmer: savedProfile?.isVerifiedFarmer ?? false,
+        verificationStatus: existingVerification?.status ?? ('pending' as const),
+        onboardingCompleted: true,
+        farmerType: mappedFarmerType,
         createdAt: savedProfile ? savedProfile.createdAt.toISOString() : nowIso,
-        updatedAt: savedProfile ? savedProfile.updatedAt.toISOString() : nowIso,
+        updatedAt: updatedAtIso,
       }
     })
 
-    return NextResponse.json({ user: result }, { status: 201 })
+    const response = NextResponse.json({ user: result }, { status: 201 })
+    applySessionRoleCookiesToResponse(response, 'farmer')
+    return response
   } catch (error) {
     return handleRouteError(error)
   }
