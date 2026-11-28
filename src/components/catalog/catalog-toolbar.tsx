@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import type { BuyerCategoryFilter } from '@/components/home/hero-search-params'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -141,25 +142,27 @@ export function CatalogToolbar({
 
   return (
     <div className='scroll-strip min-w-0 flex-nowrap items-center gap-2'>
-      <button
+      <Button
         type='button'
+        variant='outline'
         onClick={onOpenFilterSheet}
         className={cn(controlSurfaceClassName, 'shrink-0 cursor-pointer')}
       >
-        <SlidersHorizontal className='icon-sm' aria-hidden='true' />
+        <SlidersHorizontal data-icon='inline-start' aria-hidden='true' />
         <span>Semua filter</span>
         {activeFilterCount > 0 && (
           <Badge variant='default' className='ml-0.5 min-h-5 px-2 py-0 text-xs tabular-nums'>
             {activeFilterCount}
           </Badge>
         )}
-      </button>
+      </Button>
 
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <button
+            <Button
               type='button'
+              variant='outline'
               aria-label='Filter cepat komoditas'
               className={cn(toolbarSelectTriggerClassName, 'cursor-pointer')}
             />

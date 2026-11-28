@@ -6,6 +6,7 @@ import {
   formatWeightKg,
   getCommodityConditionMeta,
 } from '@/components/home/offer-card-helpers'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { CatalogMapCluster, ClusterPopupPlacement } from '@/lib/data/catalog-map-helpers'
 import { cn } from '@/lib/utils'
@@ -49,9 +50,12 @@ export function CatalogMapClusterPopover({
         <div className='flex min-w-0 items-center gap-1.5'>
           <MapPin className='size-3.5 shrink-0 text-primary' aria-hidden='true' />
           <p className='truncate text-sm font-semibold text-foreground'>{cluster.primaryArea}</p>
-          <span className='shrink-0 rounded-full bg-primary/12 px-1.5 py-0.5 text-xs font-semibold text-primary tabular-nums'>
+          <Badge
+            variant='secondary'
+            className='min-h-0 shrink-0 bg-primary/12 px-1.5 py-0.5 text-xs font-semibold text-primary tabular-nums'
+          >
             {cluster.items.length} panen
-          </span>
+          </Badge>
         </div>
         <Button
           type='button'
@@ -75,15 +79,16 @@ export function CatalogMapClusterPopover({
 
           return (
             <li key={item.offer.id} className='py-0.5 first:pt-0 last:pb-0'>
-              <button
+              <Button
                 type='button'
+                variant='ghost'
                 onClick={() => onPickOffer(item.offer.id)}
                 onMouseEnter={() => onHoverOffer(item.offer.id)}
                 onMouseLeave={() => onHoverOffer(null)}
                 onFocus={() => onHoverOffer(item.offer.id)}
                 onBlur={() => onHoverOffer(null)}
                 className={cn(
-                  'group flex w-full flex-col gap-1 rounded-lg px-2.5 py-2 text-left transition-colors outline-none hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.99]',
+                  'group h-auto w-full flex-col items-stretch justify-start gap-1 rounded-lg px-2.5 py-2 text-left font-normal whitespace-normal',
                   isSelected && 'bg-primary/8 ring-1 ring-primary/35'
                 )}
               >
@@ -107,7 +112,7 @@ export function CatalogMapClusterPopover({
                   </span>
                   {isSelected && <span className='font-semibold text-primary'>Dipilih</span>}
                 </div>
-              </button>
+              </Button>
             </li>
           )
         })}

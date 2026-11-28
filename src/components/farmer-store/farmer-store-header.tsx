@@ -162,10 +162,11 @@ export function FarmerStoreHeader({
           </div>
 
           <div className='flex flex-wrap items-center gap-6 border-t border-border pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6'>
-            <button
+            <Button
               type='button'
+              variant='ghost'
               onClick={onSelectReviewsTab}
-              className='flex min-h-11 flex-col items-start rounded-lg px-2 py-1 text-left transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+              className='h-auto min-h-11 flex-col items-start gap-0 rounded-lg px-2 py-1 text-left font-normal hover:bg-muted/60'
             >
               <span className='inline-flex items-center gap-1.5 text-lg font-bold text-foreground tabular-nums'>
                 <Star className='size-5 fill-chart-2 text-chart-2' aria-hidden='true' />
@@ -183,7 +184,7 @@ export function FarmerStoreHeader({
               <span className='text-xs text-muted-foreground underline underline-offset-4'>
                 Rating dan ulasan
               </span>
-            </button>
+            </Button>
 
             <div className='flex flex-col gap-0.5 px-1'>
               <span className='text-lg font-bold text-foreground tabular-nums'>

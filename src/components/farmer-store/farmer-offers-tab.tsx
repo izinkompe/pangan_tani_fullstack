@@ -84,20 +84,21 @@ function ShowcaseList({
         const isSelected = item.id === selectedShowcase
         return (
           <li key={item.id}>
-            <button
+            <Button
               type='button'
+              variant='ghost'
               aria-current={isSelected ? 'true' : undefined}
               onClick={() => onSelect(item.id)}
               className={cn(
-                'flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'h-auto min-h-10 w-full justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal',
                 isSelected
-                  ? 'bg-secondary font-semibold text-foreground'
+                  ? 'bg-secondary font-semibold text-foreground hover:bg-secondary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               )}
             >
               <span className='truncate'>{item.label}</span>
               <span className='shrink-0 text-xs tabular-nums'>{item.count}</span>
-            </button>
+            </Button>
           </li>
         )
       })}

@@ -312,15 +312,16 @@ export function GlobalHeader({
                   <Popover open={categoryMenuOpen} onOpenChange={setCategoryMenuOpen}>
                     <PopoverTrigger
                       render={
-                        <button
+                        <Button
                           type='button'
+                          variant='ghost'
                           className={cn(
-                            'inline-flex min-h-9 items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2',
+                            'h-auto min-h-9 gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap hover:bg-transparent',
                             isTransparent
                               ? 'text-white/95 hover:text-white aria-expanded:text-white focus-visible:ring-white/60'
                               : isCategoryActive
-                                ? 'text-foreground focus-visible:ring-ring'
-                                : 'text-foreground/85 hover:text-foreground aria-expanded:text-foreground focus-visible:ring-ring'
+                                ? 'text-foreground'
+                                : 'text-foreground/85 hover:text-foreground aria-expanded:text-foreground'
                           )}
                         />
                       }
@@ -380,15 +381,16 @@ export function GlobalHeader({
                   <Popover open={moreMenuOpen} onOpenChange={setMoreMenuOpen}>
                     <PopoverTrigger
                       render={
-                        <button
+                        <Button
                           type='button'
+                          variant='ghost'
                           className={cn(
-                            'inline-flex min-h-9 items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2',
+                            'h-auto min-h-9 gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap hover:bg-transparent',
                             isTransparent
                               ? 'text-white/95 hover:text-white aria-expanded:text-white focus-visible:ring-white/60'
                               : isMoreActive
-                                ? 'text-foreground focus-visible:ring-ring'
-                                : 'text-foreground/85 hover:text-foreground aria-expanded:text-foreground focus-visible:ring-ring'
+                                ? 'text-foreground'
+                                : 'text-foreground/85 hover:text-foreground aria-expanded:text-foreground'
                           )}
                         />
                       }
