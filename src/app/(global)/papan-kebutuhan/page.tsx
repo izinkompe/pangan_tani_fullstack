@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { NeedsBoardView } from '@/components/needs-board/needs-board-view'
 import { JsonLd } from '@/components/seo/json-ld'
+import { DynamicSuspenseContent } from '@/components/shared/dynamic-suspense-content'
 import { Skeleton } from '@/components/ui/skeleton'
 import { buildBreadcrumbJsonLd, buildPublicMetadata, buildWebPageJsonLd } from '@/lib/seo'
 
@@ -33,7 +34,9 @@ export default function NeedsBoardPage() {
         ])}
       />
       <Suspense fallback={<Skeleton className='mx-auto my-8 h-64 w-full max-w-7xl' />}>
-        <NeedsBoardView />
+        <DynamicSuspenseContent>
+          <NeedsBoardView />
+        </DynamicSuspenseContent>
       </Suspense>
     </>
   )

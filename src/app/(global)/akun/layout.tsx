@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { AccountShell } from '@/components/account/account-shell'
 import { isNeonAuthConfigured } from '@/lib/auth/auth'
 import { isAuthRelaxed } from '@/lib/auth/rbac'
@@ -13,6 +14,7 @@ export const metadata: Metadata = buildNoIndexMetadata({
 })
 
 async function AccountSessionGuard({ children }: { children: ReactNode }) {
+  await connection()
   if (isNeonAuthConfigured() && !isAuthRelaxed()) {
     const session = await getServerSession()
     if (!session) {
