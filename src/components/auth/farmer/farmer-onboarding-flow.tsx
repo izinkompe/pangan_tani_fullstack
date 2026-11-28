@@ -8,7 +8,14 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { FarmerAuthShell } from '@/components/auth/farmer/farmer-auth-shell'
 import {
   ONBOARDING_TOTAL_STEPS,
+  collectZodErrors,
+  defaultOnboardingStep1,
+  defaultOnboardingStep2,
+  defaultOnboardingStep3,
+  defaultOnboardingStep4,
+  defaultOnboardingStep5,
   normalizeBankName,
+  onboardingStepLabels,
 } from '@/components/auth/farmer/farmer-form-helpers'
 import { StepAccountInfo } from '@/components/auth/farmer/step-account-info'
 import { StepBankAccount } from '@/components/auth/farmer/step-bank-account'
@@ -21,7 +28,6 @@ import {
 } from '@/components/auth/farmer/step-verification'
 import { StepWelcome } from '@/components/auth/farmer/step-welcome'
 import { useCurrentUser, useRegisterFarmer, useRegisterFarmerAccount } from '@/hooks/api/use-auth'
-import { defaultLocation, provinceGroups } from '@/lib/data/regions'
 import { useFarmerOnboardingStore } from '@/stores/use-farmer-onboarding-store'
 import {
   FarmerStep1Schema,
@@ -37,68 +43,11 @@ import {
   type FarmerStep5Values,
 } from '@/types/api/auth'
 
-const stepLabels: Record<number, string> = {
-  1: 'Data Akun',
-  2: 'Usaha Tani',
-  3: 'Kategori Hasil Panen',
-  4: 'Lokasi Pengambilan',
-  5: 'Rekening Bank',
-  6: 'Verifikasi Identitas',
-}
-
-const initialRegion = provinceGroups[0].regions[0]
-
-const defaultStep1: FarmerStep1Values = {
-  farmerType: 'individual',
-  farmName: '',
-}
-
-const defaultStep2: FarmerStep2Values = {
-  primaryCommodities: [],
-  customCommodity: '',
-}
-
-const defaultStep3: FarmerStep3Values = {
-  name: '',
-  email: '',
-  phone: '',
-  password: '',
-  confirmPassword: '',
-}
-
-const defaultStep4: FarmerStep4Values = {
-  provinceId: defaultLocation.provinceId,
-  areaName: initialRegion.name,
-  fullAddress: '',
-  latitude: initialRegion.lat,
-  longitude: initialRegion.lng,
-  pickupNotes: '',
-}
-
-const defaultStep5: FarmerStep5Values = {
-  bankName: '',
-  accountNumber: '',
-  accountHolderName: '',
-}
-
 const defaultStep6: StepVerificationState = {
   idCardNumber: '',
   identityDocument: null,
   farmDocument: null,
   agreedToTerms: false,
-}
-
-function collectZodErrors<T extends object>(
-  issues: Array<{ path: PropertyKey[]; message: string }>
-): Partial<Record<keyof T, string>> {
-  const result: Partial<Record<keyof T, string>> = {}
-  for (const issue of issues) {
-    const field = issue.path[0]
-    if (typeof field === 'string' && !result[field as keyof T]) {
-      result[field as keyof T] = issue.message
-    }
-  }
-  return result
 }
 
 export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: boolean }) {
@@ -109,11 +58,11 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   const [completed, setCompleted] = useState(false)
   const [draftLoaded, setDraftLoaded] = useState(false)
 
-  const [step1, setStep1] = useState<FarmerStep1Values>(defaultStep1)
-  const [step2, setStep2] = useState<FarmerStep2Values>(defaultStep2)
-  const [step3, setStep3] = useState<FarmerStep3Values>(defaultStep3)
-  const [step4, setStep4] = useState<FarmerStep4Values>(defaultStep4)
-  const [step5, setStep5] = useState<FarmerStep5Values>(defaultStep5)
+  const [step1, setStep1] = useState<FarmerStep1Values>(defaultOnboardingStep1)
+  const [step2, setStep2] = useState<FarmerStep2Values>(defaultOnboardingStep2)
+  const [step3, setStep3] = useState<FarmerStep3Values>(defaultOnboardingStep3)
+  const [step4, setStep4] = useState<FarmerStep4Values>(defaultOnboardingStep4)
+  const [step5, setStep5] = useState<FarmerStep5Values>(defaultOnboardingStep5)
   const [step6, setStep6] = useState<StepVerificationState>(defaultStep6)
 
   const [step1Errors, setStep1Errors] = useState<Partial<Record<keyof FarmerStep1Values, string>>>(
@@ -157,15 +106,11 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
         ...prev,
         name: persisted.name ?? prev.name,
         email: persisted.email ?? prev.email,
-        phone: persisted.phone ?? prev.phone,
       }))
       setStep4((prev) => ({
         ...prev,
         provinceId: persisted.provinceId ?? prev.provinceId,
         areaName: persisted.areaName ?? prev.areaName,
-        fullAddress: persisted.fullAddress ?? prev.fullAddress,
-        latitude: persisted.latitude ?? prev.latitude,
-        longitude: persisted.longitude ?? prev.longitude,
         pickupNotes: persisted.pickupNotes ?? prev.pickupNotes,
       }))
       setStep5((prev) => ({
@@ -176,7 +121,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
       const safeHighest = Math.max(0, Math.min(persisted.highestCompletedStep ?? 0, 5))
       setHighestCompletedStep(safeHighest)
       const requestedStep = typeof persisted.step === 'number' ? persisted.step : safeHighest + 1
-      setCurrentStep(Math.max(1, Math.min(requestedStep, safeHighest + 1, 3)))
+      setCurrentStep(Math.max(1, Math.min(requestedStep, safeHighest + 1, ONBOARDING_TOTAL_STEPS)))
       setDraftLoaded(true)
     }
 
@@ -220,12 +165,8 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
       customCommodity: step2.customCommodity,
       name: effectiveStep3.name,
       email: effectiveStep3.email,
-      phone: effectiveStep3.phone,
       provinceId: step4.provinceId,
       areaName: step4.areaName,
-      fullAddress: step4.fullAddress,
-      latitude: step4.latitude,
-      longitude: step4.longitude,
       pickupNotes: step4.pickupNotes,
       bankName: effectiveStep5.bankName,
       accountHolderName: effectiveStep5.accountHolderName,
@@ -239,8 +180,9 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
     step2,
     effectiveStep3.email,
     effectiveStep3.name,
-    effectiveStep3.phone,
-    step4,
+    step4.areaName,
+    step4.pickupNotes,
+    step4.provinceId,
     effectiveStep5.accountHolderName,
     effectiveStep5.bankName,
     updateDraft,
@@ -256,7 +198,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   async function handleStep1Next() {
     const parsed = FarmerStep3Schema.safeParse(effectiveStep3)
     if (!parsed.success) {
-      setStep3Errors(collectZodErrors<FarmerStep3Values>(parsed.error.issues))
+      setStep3Errors(collectZodErrors(parsed.error.issues))
       return
     }
     setStep3Errors({})
@@ -292,7 +234,6 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
           highestCompletedStep: 1,
           name: effectiveStep3.name.trim(),
           email: targetEmail,
-          phone: effectiveStep3.phone.trim(),
         })
         router.push(
           `/verify-email?email=${encodeURIComponent(targetEmail)}&next=${encodeURIComponent('/daftar-petani?lanjut=1')}`
@@ -309,7 +250,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   function handleStep2Next() {
     const parsed = FarmerStep1Schema.safeParse(step1)
     if (!parsed.success) {
-      setStep1Errors(collectZodErrors<FarmerStep1Values>(parsed.error.issues))
+      setStep1Errors(collectZodErrors(parsed.error.issues))
       return
     }
     setStep1Errors({})
@@ -319,7 +260,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   function handleStep3Next() {
     const parsed = FarmerStep2Schema.safeParse(step2)
     if (!parsed.success) {
-      setStep2Errors(collectZodErrors<FarmerStep2Values>(parsed.error.issues))
+      setStep2Errors(collectZodErrors(parsed.error.issues))
       return
     }
     setStep2Errors({})
@@ -329,7 +270,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   function handleStep4Next() {
     const parsed = FarmerStep4Schema.safeParse(step4)
     if (!parsed.success) {
-      setStep4Errors(collectZodErrors<FarmerStep4Values>(parsed.error.issues))
+      setStep4Errors(collectZodErrors(parsed.error.issues))
       return
     }
     setStep4Errors({})
@@ -339,7 +280,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   function handleStep5Next() {
     const parsed = FarmerStep5Schema.safeParse(effectiveStep5)
     if (!parsed.success) {
-      setStep5Errors(collectZodErrors<FarmerStep5Values>(parsed.error.issues))
+      setStep5Errors(collectZodErrors(parsed.error.issues))
       return
     }
     setStep5Errors({})
@@ -349,7 +290,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
   async function handleFinalSubmit() {
     const parsed = FarmerStep6Schema.safeParse(step6)
     if (!parsed.success) {
-      setStep6Errors(collectZodErrors<StepVerificationState>(parsed.error.issues))
+      setStep6Errors(collectZodErrors(parsed.error.issues))
       return
     }
     setStep6Errors({})
@@ -365,7 +306,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
         name: effectiveStep3.name.trim(),
         email: effectiveStep3.email.trim(),
         phone: effectiveStep3.phone.trim(),
-        password: effectiveStep3.password || 'ExistingSession1',
+        password: currentUser ? undefined : effectiveStep3.password,
         provinceId: step4.provinceId,
         areaName: step4.areaName.trim(),
         fullAddress: step4.fullAddress.trim(),
@@ -403,7 +344,7 @@ export function FarmerOnboardingFlow({ resumeNotice = false }: { resumeNotice?: 
     <FarmerAuthShell
       step={effectiveStep}
       totalSteps={ONBOARDING_TOTAL_STEPS}
-      stepLabel={stepLabels[effectiveStep]}
+      stepLabel={onboardingStepLabels[effectiveStep]}
       width={effectiveStep === 2 || effectiveStep === 3 ? 'wide' : 'narrow'}
     >
       {resumeNotice && (

@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/upload'
 import {
   ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+  formatFileSize,
   MAX_IMAGE_UPLOAD_BYTES,
   MAX_IMAGE_UPLOAD_MB,
   validateImageFile,
@@ -56,13 +57,6 @@ interface StepVerificationProps {
   onChange: (next: Partial<StepVerificationState>) => void
   onBack: () => void
   onSubmit: () => void
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024 * 1024) {
-    return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 function DocumentUploadBox({

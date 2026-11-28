@@ -265,6 +265,9 @@ export function useRegisterFarmer() {
         existingUser && existingUser.email.toLowerCase() === payload.email.toLowerCase()
 
       if (!isSameSessionUser) {
+        if (!payload.password) {
+          throw new Error('Kata sandi wajib diisi untuk pendaftaran akun baru')
+        }
         const signUpResult = await authClient.signUp.email({
           name: payload.name,
           email: payload.email,

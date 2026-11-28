@@ -1,15 +1,25 @@
-import type { CommodityCategory, FarmerType } from '@/types/api/auth'
+import type {
+  CommodityCategory,
+  FarmerStep1Values,
+  FarmerStep2Values,
+  FarmerStep3Values,
+  FarmerStep4Values,
+  FarmerStep5Values,
+  FarmerType,
+} from '@/types/api/auth'
+import { defaultLocation, provinceGroups } from '@/lib/data/regions'
 
-export function getFieldErrorMessages(errors: unknown[]): Array<{ message: string }> {
+export { getFieldErrorMessages } from '@/lib/form-errors'
+
+export function collectZodErrors(issues: { path: PropertyKey[]; message: string }[]) {
+  const errors: { [field: string]: string | undefined } = {}
+  for (const { path, message } of issues) {
+    const field = path[0]
+    if (typeof field === 'string' && !errors[field]) {
+      errors[field] = message
+    }
+  }
   return errors
-    .map((error) => {
-      if (typeof error === 'string') return { message: error }
-      if (error && typeof error === 'object' && 'message' in error) {
-        return { message: String((error as { message?: unknown }).message) }
-      }
-      return undefined
-    })
-    .filter((item): item is { message: string } => Boolean(item?.message))
 }
 
 export interface FarmerTypeOption {
@@ -130,3 +140,47 @@ export function normalizeBankName(value: string): string {
 
 export const ONBOARDING_TOTAL_STEPS = 6
 export const ONBOARDING_STORAGE_KEY = 'pangantani.farmer.onboarding.v2'
+
+export const onboardingStepLabels: Record<number, string> = {
+  1: 'Data Akun',
+  2: 'Usaha Tani',
+  3: 'Kategori Hasil Panen',
+  4: 'Lokasi Pengambilan',
+  5: 'Rekening Bank',
+  6: 'Verifikasi Identitas',
+}
+
+const initialRegion = provinceGroups[0].regions[0]
+
+export const defaultOnboardingStep1: FarmerStep1Values = {
+  farmerType: 'individual',
+  farmName: '',
+}
+
+export const defaultOnboardingStep2: FarmerStep2Values = {
+  primaryCommodities: [],
+  customCommodity: '',
+}
+
+export const defaultOnboardingStep3: FarmerStep3Values = {
+  name: '',
+  email: '',
+  phone: '',
+  password: '',
+  confirmPassword: '',
+}
+
+export const defaultOnboardingStep4: FarmerStep4Values = {
+  provinceId: defaultLocation.provinceId,
+  areaName: initialRegion.name,
+  fullAddress: '',
+  latitude: initialRegion.lat,
+  longitude: initialRegion.lng,
+  pickupNotes: '',
+}
+
+export const defaultOnboardingStep5: FarmerStep5Values = {
+  bankName: '',
+  accountNumber: '',
+  accountHolderName: '',
+}

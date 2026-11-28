@@ -13,12 +13,8 @@ export interface FarmerOnboardingDraft {
   customCommodity?: string
   name?: string
   email?: string
-  phone?: string
   provinceId?: string
   areaName?: string
-  fullAddress?: string
-  latitude?: number
-  longitude?: number
   pickupNotes?: string
   bankName?: string
   accountHolderName?: string
