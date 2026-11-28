@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 
 interface CheckoutProgressProps {
@@ -46,10 +47,7 @@ export function CheckoutProgress({ currentStep, completedAll = false }: Checkout
                 {step.label}
               </span>
               {index < STEPS.length - 1 && (
-                <span
-                  className='ml-1 hidden h-px w-8 bg-border sm:inline-block'
-                  aria-hidden='true'
-                />
+                <Separator className='ml-1 hidden w-8 sm:inline-block' />
               )}
             </li>
           )

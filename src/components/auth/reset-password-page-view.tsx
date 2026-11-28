@@ -7,8 +7,8 @@ import { BuyerPasswordResetForm } from '@/components/auth/buyer-password-reset-f
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { useConfirmPasswordReset } from '@/hooks/api/use-auth'
 import { ResetPasswordRequestSchema } from '@/types/api/auth'
 
@@ -75,7 +75,7 @@ export function ResetPasswordPageView() {
             <Alert>
               <CheckCircle2 className='size-4' />
               <AlertTitle>Kata sandi diperbarui</AlertTitle>
-              <AlertDescription className='space-y-3'>
+              <AlertDescription className='flex flex-col gap-3'>
                 <p>Silakan masuk kembali menggunakan kata sandi baru Anda.</p>
                 <Button type='button' className='w-full' onClick={() => router.push('/')}>
                   Kembali ke Beranda
@@ -83,31 +83,31 @@ export function ResetPasswordPageView() {
               </AlertDescription>
             </Alert>
           ) : (
-            <form onSubmit={handleSubmit} className='space-y-4'>
-              <div className='space-y-2'>
-                <Label htmlFor='new-password'>Kata Sandi Baru</Label>
-                <Input
-                  id='new-password'
-                  type='password'
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder='Minimal 8 karakter (huruf & angka)'
-                />
-              </div>
-              <div className='space-y-2'>
-                <Label htmlFor='confirm-password'>Ulangi Kata Sandi Baru</Label>
-                <Input
-                  id='confirm-password'
-                  type='password'
-                  value={passwordConfirmation}
-                  onChange={(e) => setPasswordConfirmation(e.target.value)}
-                  placeholder='Ulangi kata sandi baru'
-                />
-              </div>
+            <form onSubmit={handleSubmit} className='flex flex-col gap-4'>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor='new-password'>Kata Sandi Baru</FieldLabel>
+                  <Input
+                    id='new-password'
+                    type='password'
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder='Minimal 8 karakter (huruf & angka)'
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor='confirm-password'>Ulangi Kata Sandi Baru</FieldLabel>
+                  <Input
+                    id='confirm-password'
+                    type='password'
+                    value={passwordConfirmation}
+                    onChange={(e) => setPasswordConfirmation(e.target.value)}
+                    placeholder='Ulangi kata sandi baru'
+                  />
+                </Field>
+              </FieldGroup>
               {(validationError || reset.isError) && (
-                <p className='text-sm text-destructive'>
-                  {validationError ?? reset.error?.message}
-                </p>
+                <FieldError>{validationError ?? reset.error?.message}</FieldError>
               )}
               <Button type='submit' className='w-full' disabled={reset.isPending}>
                 {reset.isPending ? 'Menyimpan...' : 'Simpan Kata Sandi Baru'}

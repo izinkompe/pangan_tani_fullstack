@@ -168,11 +168,12 @@ export function ComplaintPhotos({ photos }: { photos?: string[] }) {
     <>
       <div className='grid grid-cols-2 gap-2 sm:grid-cols-3'>
         {safePhotos.map((photo, index) => (
-          <button
+          <Button
             key={index}
             type='button'
+            variant='ghost'
             onClick={() => setSelectedIndex(index)}
-            className='group relative aspect-[4/3] overflow-hidden rounded-md border border-border bg-muted/40 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+            className='group relative aspect-[4/3] h-auto overflow-hidden rounded-md border border-border bg-muted/40 p-0 text-left hover:bg-muted/40'
             aria-label={`Perbesar foto bukti ${index + 1}`}
           >
             <Image
@@ -185,7 +186,7 @@ export function ComplaintPhotos({ photos }: { photos?: string[] }) {
             <span className='absolute right-1.5 bottom-1.5 inline-flex size-6 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm'>
               <ZoomIn className='size-3.5' aria-hidden='true' />
             </span>
-          </button>
+          </Button>
         ))}
       </div>
 

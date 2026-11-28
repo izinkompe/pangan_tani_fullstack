@@ -215,7 +215,7 @@ export function VerifyEmailView() {
             akun PanganTani.
           </CardDescription>
         </CardHeader>
-        <CardContent className='space-y-4'>
+        <CardContent className='flex flex-col gap-4'>
           {verifyUrl.isPending && (
             <div className='flex items-center gap-2 text-sm text-muted-foreground'>
               <Spinner className='size-4' />
@@ -227,7 +227,7 @@ export function VerifyEmailView() {
             <Alert>
               <CheckCircle2 className='size-4' />
               <AlertTitle>Email berhasil diverifikasi</AlertTitle>
-              <AlertDescription className='space-y-3'>
+              <AlertDescription className='flex flex-col gap-3'>
                 <p>Akun Anda kini aktif dan siap digunakan.</p>
                 <Button type='button' className='w-full' onClick={() => router.replace(nextTarget)}>
                   Lanjutkan
@@ -260,7 +260,7 @@ export function VerifyEmailView() {
                     }
                   )
                 }}
-                className='space-y-3'
+                className='flex flex-col gap-3'
               >
                 <Label htmlFor='email-otp-code'>Kode OTP 6 Digit</Label>
                 <p id='email-otp-hint' className='text-sm text-muted-foreground'>

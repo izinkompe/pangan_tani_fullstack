@@ -175,7 +175,7 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
                     e.preventDefault()
                     loginForm.handleSubmit()
                   }}
-                  className='space-y-4'
+                  className='flex flex-col gap-4'
                 >
                   {login.isError && (
                     <Alert variant='destructive'>
@@ -264,7 +264,7 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
                     e.preventDefault()
                     registerForm.handleSubmit()
                   }}
-                  className='space-y-4'
+                  className='flex flex-col gap-4'
                 >
                   {register.isError && (
                     <Alert variant='destructive'>

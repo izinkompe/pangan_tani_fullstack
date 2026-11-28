@@ -325,13 +325,14 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
               <FieldDescription id='profile-email-note'>
                 Status verifikasi kontak dapat dicek di{' '}
                 {onVerificationClick ? (
-                  <button
+                  <Button
                     type='button'
+                    variant='link'
                     onClick={onVerificationClick}
-                    className='underline underline-offset-4'
+                    className='h-auto min-h-0 p-0 text-inherit underline underline-offset-4'
                   >
                     Kontak &amp; Verifikasi
-                  </button>
+                  </Button>
                 ) : (
                   <Link href='/akun/verifikasi' className='underline underline-offset-4'>
                     Kontak &amp; Verifikasi

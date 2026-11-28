@@ -7,6 +7,7 @@ import { BuyerAuthDialog } from '@/components/auth/buyer-auth-dialog'
 import { BrandLogo } from '@/components/shared/brand-logo'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/hooks/api/use-auth'
 import { useHydrated } from '@/hooks/use-hydrated'
@@ -44,7 +45,7 @@ export function CheckoutHeader({ backHref, backLabel }: CheckoutHeaderProps) {
             <span className='sm:hidden'>Kembali</span>
           </Button>
 
-          <span className='h-5 w-px bg-border' aria-hidden='true' />
+          <Separator orientation='vertical' className='h-5 self-auto' />
 
           <BrandLogo size='sm' wordmarkClassName='hidden sm:inline' />
         </div>

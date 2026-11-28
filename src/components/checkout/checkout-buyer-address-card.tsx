@@ -213,9 +213,9 @@ export function CheckoutBuyerAddressCard({
                   className='flex flex-col gap-2 rounded-lg border border-border p-3.5 transition-colors has-data-checked:border-primary/40 has-data-checked:bg-primary/5'
                 >
                   <div className='flex items-start justify-between gap-2'>
-                    <label
+                    <FieldLabel
                       htmlFor={radioId}
-                      className='flex min-w-0 flex-1 cursor-pointer items-start gap-3'
+                      className='flex min-w-0 flex-1 cursor-pointer items-start gap-3 font-normal'
                     >
                       <RadioGroupItem id={radioId} value={address.id} className='mt-0.5 shrink-0' />
                       <span className='flex min-w-0 flex-1 flex-col gap-1'>
@@ -226,7 +226,7 @@ export function CheckoutBuyerAddressCard({
                         <span className='text-sm text-foreground'>{address.fullAddress}</span>
                         <span className='text-xs text-muted-foreground'>{address.areaName}</span>
                       </span>
-                    </label>
+                    </FieldLabel>
 
                     <Button
                       type='button'
