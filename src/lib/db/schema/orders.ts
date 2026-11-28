@@ -11,7 +11,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { orderStatusEnum, scheduleProposalStatusEnum } from './enums'
+import { orderStatusEnum, restockDecisionEnum, scheduleProposalStatusEnum } from './enums'
 import { offers } from './offers'
 import { userProfiles } from './user-profiles'
 
@@ -59,6 +59,11 @@ export const orders = pgTable(
     scheduleProposalStatus: scheduleProposalStatusEnum('schedule_proposal_status')
       .notNull()
       .default('none'),
+    scheduleProposalNote: text('schedule_proposal_note'),
+    receiptConfirmedAt: timestamp('receipt_confirmed_at', { withTimezone: true }),
+    restockDecision: restockDecisionEnum('restock_decision'),
+    restockDecidedAt: timestamp('restock_decided_at', { withTimezone: true }),
+    restockNote: text('restock_note'),
     bankAccountSnapshot: jsonb('bank_account_snapshot').$type<OrderSnapshotBankAccount>().notNull(),
     pickupAddressSnapshot: text('pickup_address_snapshot').notNull(),
     buyerAddressSnapshot: jsonb('buyer_address_snapshot').$type<OrderSnapshotBuyerAddress | null>(),

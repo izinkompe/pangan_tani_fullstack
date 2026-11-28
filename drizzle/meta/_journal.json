@@ -15,6 +15,27 @@
       "when": 1795800467283,
       "tag": "0001_nostalgic_silver_surfer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795831006856,
+      "tag": "0002_farmer_contract_alignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795832303716,
+      "tag": "0003_harvest_lots_and_offer_allocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795832747826,
+      "tag": "0004_farmer_verification_and_notifications",
+      "breakpoints": true
     }
   ]
 }

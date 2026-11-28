@@ -1,5 +1,6 @@
 import { timestamps } from './timestamps'
 import { boolean, doublePrecision, index, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core'
+import { farmStatusEnum } from './enums'
 import { userProfiles } from './user-profiles'
 
 export const farmerFarms = pgTable(
@@ -16,6 +17,7 @@ export const farmerFarms = pgTable(
     longitude: doublePrecision('longitude').notNull(),
     commodities: jsonb('commodities').$type<string[]>().notNull().default([]),
     pickupNotes: text('pickup_notes'),
+    status: farmStatusEnum('status').notNull().default('active'),
     isPrimary: boolean('is_primary').notNull().default(false),
     ...timestamps,
   },

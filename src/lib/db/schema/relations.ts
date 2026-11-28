@@ -12,6 +12,7 @@ import { farmerProfiles } from './farmer-profiles'
 import { farmerReviews } from './farmer-reviews'
 import { farmerStores } from './farmer-stores'
 import { farmerVerifications } from './farmer-verifications'
+import { harvestLots } from './harvest-lots'
 import { idempotencyKeys } from './idempotency-keys'
 import { needRequests } from './need-requests'
 import { needResponses } from './need-responses'
@@ -47,6 +48,7 @@ export const userProfilesRelations = relations(userProfiles, ({ one, many }) => 
     references: [farmerBankAccounts.farmerId],
   }),
   farms: many(farmerFarms),
+  harvestLots: many(harvestLots),
   verifications: many(farmerVerifications),
   offers: many(offers),
   notifications: many(notifications),
@@ -61,11 +63,27 @@ export const offersRelations = relations(offers, ({ one, many }) => ({
     fields: [offers.farmId],
     references: [farmerFarms.id],
   }),
+  harvestLot: one(harvestLots, {
+    fields: [offers.harvestLotId],
+    references: [harvestLots.id],
+  }),
   scheduleSlots: many(offerScheduleSlots),
   photos: many(offerPhotos),
   orders: many(orders),
   featuredBy: many(farmerFeaturedOffers),
   favoritedBy: many(userFavoriteOffers),
+}))
+
+export const harvestLotsRelations = relations(harvestLots, ({ one, many }) => ({
+  farmer: one(userProfiles, {
+    fields: [harvestLots.farmerId],
+    references: [userProfiles.userId],
+  }),
+  farm: one(farmerFarms, {
+    fields: [harvestLots.farmId],
+    references: [farmerFarms.id],
+  }),
+  offers: many(offers),
 }))
 
 export const ordersRelations = relations(orders, ({ one, many }) => ({

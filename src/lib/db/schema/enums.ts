@@ -11,6 +11,8 @@ export const farmerTypeEnum = pgEnum('farmer_type', [
 
 export const verificationStatusEnum = pgEnum('verification_status', [
   'pending',
+  'under_review',
+  'revision_needed',
   'approved',
   'rejected',
 ])
@@ -18,16 +20,20 @@ export const verificationStatusEnum = pgEnum('verification_status', [
 export const offerStatusEnum = pgEnum('offer_status', ['draft', 'active', 'closed', 'expired'])
 
 export const commodityConditionEnum = pgEnum('commodity_condition', [
-  'fresh_surplus',
+  'surplus',
   'ripe_urgent',
   'grade_b',
-  'cosmetic_imperfect',
+  'imperfect_shape',
 ])
+
+export const farmStatusEnum = pgEnum('farm_status', ['active', 'archived'])
+
+export const restockDecisionEnum = pgEnum('restock_decision', ['restocked', 'discarded'])
 
 export const orderStatusEnum = pgEnum('order_status', [
   'pending_payment',
   'payment_submitted',
-  'payment_verified',
+  'processing',
   'ready_for_pickup',
   'completed',
   'cancelled',
@@ -55,6 +61,7 @@ export const stockMovementTypeEnum = pgEnum('stock_movement_type', [
   'sold',
   'adjustment',
   'restock',
+  'discarded',
 ])
 
 export const needStatusEnum = pgEnum('need_status', ['open', 'fulfilled', 'closed'])
@@ -79,6 +86,9 @@ export const notificationTypeEnum = pgEnum('notification_type', [
   'payment_reminder',
   'payment_verified',
   'schedule_proposal',
+  'schedule_response',
   'matched_offer',
+  'farmer_verification_update',
+  'complaint_update',
   'system_alert',
 ])

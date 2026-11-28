@@ -139,7 +139,7 @@ async function seedOffersAndOrders(db: ReturnType<typeof drizzle<typeof schema>>
       farmId: SEED_IDS.farm,
       commodityName: 'Tomat Ceri Hidroponik',
       category: 'sayuran',
-      condition: 'fresh_surplus',
+      condition: 'surplus',
       status: 'active',
       description: 'Surplus panen tomat ceri segar pagi ini, siap diambil di lokasi kebun.',
       pricePerKg: 14000,
