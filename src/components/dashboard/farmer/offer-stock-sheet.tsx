@@ -20,9 +20,11 @@ import {
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from '@/components/ui/toast'
 import { useAdjustFarmerOfferStock } from '@/hooks/api/use-farmer-management'
 import { AdjustOfferStockRequestSchema } from '@/types/api/farmer-management'
 import type { CommodityCondition, Offer } from '@/types/api/offers'
+import { StockBreakdown } from './stock-breakdown'
 
 const CONDITION_OPTIONS: ReadonlyArray<{ value: CommodityCondition; label: string }> = [
   { value: 'surplus', label: 'Surplus panen' },
@@ -51,6 +53,7 @@ function OfferStockForm({
   const form = useForm({
     defaultValues: {
       availableStockKg: String(offer.availableStockKg),
+      unfitDeltaKg: '0',
       condition: offer.condition,
       conditionNote: offer.conditionNote ?? '',
       closeOffer: false,
@@ -58,8 +61,10 @@ function OfferStockForm({
     validators: {
       onSubmit: ({ value }) => {
         const parsedStock = Number(value.availableStockKg.replace(',', '.'))
+        const parsedUnfit = Number(value.unfitDeltaKg.replace(',', '.'))
         const result = AdjustOfferStockRequestSchema.safeParse({
           availableStockKg: Number.isFinite(parsedStock) ? parsedStock : -1,
+          unfitDeltaKg: Number.isFinite(parsedUnfit) ? parsedUnfit : 0,
           condition: value.condition,
           conditionNote: value.conditionNote.trim() || undefined,
           closeOffer: value.closeOffer,
@@ -78,12 +83,15 @@ function OfferStockForm({
     },
     onSubmit: async ({ value }) => {
       const parsedStock = Math.round(Number(value.availableStockKg.replace(',', '.')) * 1000) / 1000
+      const parsedUnfit = Math.round(Number(value.unfitDeltaKg.replace(',', '.')) * 1000) / 1000
       await adjustStock.mutateAsync({
         availableStockKg: parsedStock,
+        unfitDeltaKg: Number.isFinite(parsedUnfit) && parsedUnfit > 0 ? parsedUnfit : 0,
         condition: value.condition,
         conditionNote: value.conditionNote.trim() || undefined,
         closeOffer: value.closeOffer,
       })
+      toast.success('Stok penawaran berhasil diperbarui')
       onSaved()
     },
   })
@@ -100,12 +108,15 @@ function OfferStockForm({
     >
       <div className='flex flex-col gap-4'>
         <Card size='sm' className='bg-muted/40'>
-          <CardContent className='flex flex-col gap-1'>
+          <CardContent className='flex flex-col gap-2'>
             <p className='text-sm font-semibold text-foreground'>{offer.commodityName}</p>
-            <p className='font-mono text-meta text-muted-foreground tabular-nums'>
-              Direservasi: {offer.reservedStockKg.toLocaleString('id-ID')} kg · Terjual:{' '}
-              {offer.soldStockKg.toLocaleString('id-ID')} kg
-            </p>
+            <StockBreakdown
+              availableStockKg={offer.availableStockKg}
+              reservedStockKg={offer.reservedStockKg}
+              soldStockKg={offer.soldStockKg}
+              unfitStockKg={offer.unfitStockKg}
+              variant='compact'
+            />
           </CardContent>
         </Card>
 
@@ -150,6 +161,38 @@ function OfferStockForm({
                 </Field>
               )
             }}
+          </form.Field>
+
+          <form.Field name='unfitDeltaKg'>
+            {(field) => (
+              <Field>
+                <FieldLabel htmlFor='adjust-unfit-kg'>Tandai tidak layak jual (kg)</FieldLabel>
+                <Input
+                  id='adjust-unfit-kg'
+                  name={field.name}
+                  type='number'
+                  step='0.001'
+                  min='0'
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => {
+                    const nextVal = event.target.value
+                    field.handleChange(nextVal)
+                    const parsedUnfit = Number(nextVal.replace(',', '.'))
+                    if (Number.isFinite(parsedUnfit) && parsedUnfit >= 0) {
+                      const nextAvail = Math.max(
+                        0,
+                        Math.round((offer.availableStockKg - parsedUnfit) * 1000) / 1000
+                      )
+                      form.setFieldValue('availableStockKg', String(nextAvail))
+                    }
+                  }}
+                />
+                <FieldDescription>
+                  Stok rusak/layu dicatat terpisah dan otomatis mengurangi stok tersedia.
+                </FieldDescription>
+              </Field>
+            )}
           </form.Field>
 
           <form.Field name='condition'>

@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, LocateFixed } from 'lucide-react'
-import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,12 +19,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from '@/components/ui/toast'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useCreateFarmerFarm, useUpdateFarmerFarm } from '@/hooks/api/use-farmer-management'
-import { getGeolocationErrorMessage, requestCurrentPosition } from '@/lib/geolocation'
 import { findNearestLocation, findRegionCoordinates, provinceGroups } from '@/lib/data/regions'
+import { getFieldErrorMessages } from '@/lib/form-errors'
+import { getGeolocationErrorMessage, requestCurrentPosition } from '@/lib/geolocation'
 import type { CommodityCategory } from '@/types/api/auth'
 import {
   CreateFarmerFarmRequestSchema,
@@ -32,6 +35,14 @@ import {
   type FarmerFarm,
   type FarmerFarmStatus,
 } from '@/types/api/farmer-management'
+
+const FarmCoordinateMap = dynamic(
+  () => import('./farm-coordinate-map').then((mod) => mod.FarmCoordinateMap),
+  {
+    ssr: false,
+    loading: () => <Skeleton className='h-56 w-full rounded-lg' />,
+  }
+)
 
 const COMMODITY_OPTIONS: ReadonlyArray<{ value: CommodityCategory; label: string }> = [
   { value: 'sayuran', label: 'Sayuran' },
@@ -109,8 +120,10 @@ export function FarmFormContent({ farm }: { farm?: FarmerFarm }) {
       }
       if (isEdit) {
         await updateFarm.mutateAsync({ ...basePayload, status: value.status })
+        toast.success('Perubahan kebun berhasil disimpan.')
       } else {
         await createFarm.mutateAsync(basePayload)
+        toast.success('Kebun baru berhasil ditambahkan.')
       }
       router.push('/dashboard/kebun')
     },
@@ -352,6 +365,36 @@ export function FarmFormContent({ farm }: { farm?: FarmerFarm }) {
                     }}
                   </form.Field>
                 </div>
+                <form.Subscribe
+                  selector={(state) => ({
+                    latitude: state.values.latitude,
+                    longitude: state.values.longitude,
+                  })}
+                >
+                  {(coords) => {
+                    const lat = Number(coords.latitude)
+                    const lng = Number(coords.longitude)
+                    const valid =
+                      coords.latitude.trim() !== '' &&
+                      coords.longitude.trim() !== '' &&
+                      Number.isFinite(lat) &&
+                      Number.isFinite(lng)
+                    if (!valid) return null
+                    return (
+                      <FarmCoordinateMap
+                        latitude={lat}
+                        longitude={lng}
+                        onSelectCoordinates={(nextLat, nextLng) => {
+                          form.setFieldValue('latitude', String(nextLat))
+                          form.setFieldValue('longitude', String(nextLng))
+                        }}
+                      />
+                    )
+                  }}
+                </form.Subscribe>
+                <p className='text-meta text-muted-foreground'>
+                  Koordinat presisi tidak ditampilkan di katalog publik.
+                </p>
               </CardContent>
             </Card>
 

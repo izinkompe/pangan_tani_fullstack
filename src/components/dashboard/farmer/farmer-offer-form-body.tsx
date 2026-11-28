@@ -1,13 +1,10 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle } from 'lucide-react'
-import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -19,29 +16,38 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
+import { toast } from '@/components/ui/toast'
 import { useCreateFarmerOffer, useUpdateFarmerOffer } from '@/hooks/api/use-farmer-management'
 import { mainCategories } from '@/lib/data/categories'
+import { getFieldErrorMessages } from '@/lib/form-errors'
 import { createUniqueId } from '@/lib/utils'
 import type { FarmerFarm } from '@/types/api/farmer-management'
 import { SaveFarmerOfferRequestSchema } from '@/types/api/farmer-management'
+import type { HarvestLot } from '@/types/api/harvest-lots'
 import type { CommodityCondition, Offer, ScheduleSlot } from '@/types/api/offers'
 import {
   DynamicPriceSection,
+  HarvestLotSelector,
   OFFER_CONDITION_OPTIONS,
+  OfferFormActions,
   ScheduleSlotsEditor,
+  buildOfferFormDefaults,
   toOfferDateInputValue,
-  toOfferDateTimeLocalValue,
 } from './offer-form-sections'
+import { OfferPhotosField } from './offer-photos-field'
 
 export function OfferFormBody({
   activeFarms,
+  harvestLots = [],
+  initialLotId,
   existingOffer,
   copySource,
   isVerified,
 }: {
   activeFarms: FarmerFarm[]
+  harvestLots?: HarvestLot[]
+  initialLotId?: string
   existingOffer?: Offer
   copySource?: Offer
   isVerified: boolean
@@ -54,11 +60,17 @@ export function OfferFormBody({
   const activeMutation = isEdit ? updateOffer : createOffer
   const submitStatusRef = useRef<'draft' | 'active'>('draft')
   const [slotError, setSlotError] = useState<string | null>(null)
+  const initialLot =
+    !existingOffer && !copySource && initialLotId
+      ? harvestLots.find((lot) => lot.id === initialLotId)
+      : undefined
 
   const defaultFarmId =
     source?.farmId && activeFarms.some((farm) => farm.id === source.farmId)
       ? source.farmId
-      : (activeFarms[0]?.id ?? '')
+      : initialLot?.farmId && activeFarms.some((farm) => farm.id === initialLot.farmId)
+        ? initialLot.farmId
+        : (activeFarms[0]?.id ?? '')
 
   const defaultSlots: ScheduleSlot[] = existingOffer?.pickupScheduleSlots?.length
     ? existingOffer.pickupScheduleSlots
@@ -73,29 +85,13 @@ export function OfferFormBody({
       ]
 
   const form = useForm({
-    defaultValues: {
-      farmId: defaultFarmId,
-      commodityName: copySource
-        ? `${copySource.commodityName} (Salinan)`
-        : (existingOffer?.commodityName ?? ''),
-      category: source?.category ?? mainCategories[0].label,
-      condition: (existingOffer?.condition ?? 'surplus') as CommodityCondition,
-      conditionNote: existingOffer?.conditionNote ?? '',
-      surplusReason: source?.surplusReason ?? '',
-      estimatedPortionNote: source?.estimatedPortionNote ?? '',
-      harvestDate: existingOffer ? toOfferDateInputValue(existingOffer.harvestDate) : '',
-      availableStockKg: existingOffer ? String(existingOffer.availableStockKg) : '',
-      pricePerKg: source ? String(source.pricePerKg) : '',
-      dynamicEnabled: Boolean(source?.dynamicPriceRule),
-      startPrice: source?.dynamicPriceRule ? String(source.dynamicPriceRule.startPrice) : '',
-      minPrice: source?.dynamicPriceRule ? String(source.dynamicPriceRule.minPrice) : '',
-      dropIntervalHours: source?.dynamicPriceRule
-        ? String(source.dynamicPriceRule.dropIntervalHours)
-        : '4',
-      dropAmount: source?.dynamicPriceRule ? String(source.dynamicPriceRule.dropAmount) : '1000',
-      orderDeadline: existingOffer ? toOfferDateTimeLocalValue(existingOffer.orderDeadline) : '',
-      pickupScheduleSlots: defaultSlots,
-    },
+    defaultValues: buildOfferFormDefaults({
+      existingOffer,
+      copySource,
+      initialLot,
+      defaultFarmId,
+      defaultSlots,
+    }),
     onSubmit: async ({ value }) => {
       setSlotError(null)
       const parsedStock = Math.round(Number(value.availableStockKg.replace(',', '.')) * 1000) / 1000
@@ -124,6 +120,7 @@ export function OfferFormBody({
 
       const validated = SaveFarmerOfferRequestSchema.safeParse({
         farmId: value.farmId,
+        harvestLotId: value.harvestLotId || undefined,
         commodityName: value.commodityName.trim(),
         category: value.category,
         condition: value.condition,
@@ -136,7 +133,7 @@ export function OfferFormBody({
         dynamicPriceRule,
         orderDeadline: deadlineIso,
         pickupScheduleSlots: validSlots,
-        photos: source?.photos,
+        photos: value.photos,
         status: submitStatusRef.current,
       })
 
@@ -149,8 +146,10 @@ export function OfferFormBody({
 
       if (isEdit) {
         await updateOffer.mutateAsync(validated.data)
+        toast.success('Penawaran berhasil diperbarui')
       } else {
         await createOffer.mutateAsync(validated.data)
+        toast.success('Penawaran baru berhasil disimpan')
       }
       router.push('/dashboard/penawaran')
     },
@@ -204,6 +203,30 @@ export function OfferFormBody({
           )}
 
           <FieldGroup>
+            <form.Field name='harvestLotId'>
+              {(field) => (
+                <HarvestLotSelector
+                  lots={harvestLots}
+                  selectedLotId={field.state.value}
+                  onSelectLot={(lotId) => {
+                    field.handleChange(lotId)
+                    const lot = harvestLots.find((item) => item.id === lotId)
+                    if (!lot) return
+                    if (lot.farmId && activeFarms.some((farm) => farm.id === lot.farmId)) {
+                      form.setFieldValue('farmId', lot.farmId)
+                    }
+                    form.setFieldValue('commodityName', lot.commodityName)
+                    form.setFieldValue('category', lot.category)
+                    form.setFieldValue('condition', lot.condition)
+                    form.setFieldValue('harvestDate', toOfferDateInputValue(lot.harvestDate))
+                    if (!isEdit) {
+                      form.setFieldValue('availableStockKg', String(lot.remainingKg))
+                    }
+                  }}
+                />
+              )}
+            </form.Field>
+
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <form.Field name='farmId'>
                 {(field) => (
@@ -440,6 +463,12 @@ export function OfferFormBody({
               )}
             </form.Subscribe>
 
+            <form.Field name='photos'>
+              {(field) => (
+                <OfferPhotosField photos={field.state.value} onChange={field.handleChange} />
+              )}
+            </form.Field>
+
             <form.Field name='pickupScheduleSlots'>
               {(field) => (
                 <ScheduleSlotsEditor
@@ -451,44 +480,18 @@ export function OfferFormBody({
             </form.Field>
           </FieldGroup>
 
-          <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
-            <Button
-              type='button'
-              variant='outline'
-              nativeButton={false}
-              render={<Link href='/dashboard/penawaran' />}
-            >
-              Batal
-            </Button>
-            <form.Subscribe selector={(state) => state.isSubmitting}>
-              {(isSubmitting) => (
-                <>
-                  <Button
-                    type='submit'
-                    variant='outline'
-                    disabled={isSubmitting || activeMutation.isPending}
-                    onClick={() => {
-                      submitStatusRef.current = 'draft'
-                    }}
-                  >
-                    <span>Simpan sebagai draf</span>
-                  </Button>
-                  <Button
-                    type='submit'
-                    disabled={!isVerified || isSubmitting || activeMutation.isPending}
-                    onClick={() => {
-                      submitStatusRef.current = 'active'
-                    }}
-                  >
-                    {(isSubmitting || activeMutation.isPending) && (
-                      <Spinner data-icon='inline-start' />
-                    )}
-                    <span>Terbitkan penawaran</span>
-                  </Button>
-                </>
-              )}
-            </form.Subscribe>
-          </div>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <OfferFormActions
+                isSubmitting={isSubmitting}
+                isPending={activeMutation.isPending}
+                isVerified={isVerified}
+                onSelectStatus={(status) => {
+                  submitStatusRef.current = status
+                }}
+              />
+            )}
+          </form.Subscribe>
         </form>
       </CardContent>
     </Card>

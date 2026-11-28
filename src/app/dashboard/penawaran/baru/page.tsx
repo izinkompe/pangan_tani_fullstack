@@ -12,16 +12,16 @@ export const metadata: Metadata = buildNoIndexMetadata({
 async function NewFarmerOfferContent({
   searchParams,
 }: {
-  searchParams: Promise<{ copyFrom?: string }>
+  searchParams: Promise<{ copyFrom?: string; lotId?: string }>
 }) {
-  const { copyFrom } = await searchParams
-  return <FarmerOfferFormView copyFromOfferId={copyFrom} />
+  const { copyFrom, lotId } = await searchParams
+  return <FarmerOfferFormView copyFromOfferId={copyFrom} lotId={lotId} />
 }
 
 export default function NewFarmerOfferPage({
   searchParams,
 }: {
-  searchParams: Promise<{ copyFrom?: string }>
+  searchParams: Promise<{ copyFrom?: string; lotId?: string }>
 }) {
   return (
     <Suspense fallback={<Skeleton className='h-96 max-w-4xl' />}>

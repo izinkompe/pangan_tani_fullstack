@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
+import { toast } from '@/components/ui/toast'
 import { DashboardFilterSelect } from './dashboard-filter-select'
 import { DashboardPageHeader } from './dashboard-page-header'
 import {
@@ -107,7 +108,6 @@ export function FarmerFarmsView() {
   const { data: offers = [] } = useFarmerOffers()
   const [statusFilter, setStatusFilter] = useState<'all' | FarmerFarmStatus>('all')
   const [archiveTarget, setArchiveTarget] = useState<FarmerFarm | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
 
   const filteredFarms = useMemo(
     () => (statusFilter === 'all' ? farms : farms.filter((farm) => farm.status === statusFilter)),
@@ -115,14 +115,24 @@ export function FarmerFarmsView() {
   )
 
   const activeOfferCountByFarm = useMemo(() => {
+    const countByFarmId = new Map<string, number>()
+    const countByArea = new Map<string, number>()
+
+    for (const offer of offers) {
+      if (offer.status !== 'active') continue
+      if (offer.farmId) {
+        countByFarmId.set(offer.farmId, (countByFarmId.get(offer.farmId) ?? 0) + 1)
+      } else {
+        countByArea.set(
+          offer.pickupAddressArea,
+          (countByArea.get(offer.pickupAddressArea) ?? 0) + 1
+        )
+      }
+    }
+
     const counts = new Map<string, number>()
     for (const farm of farms) {
-      const count = offers.filter(
-        (offer) =>
-          offer.status === 'active' &&
-          (offer.farmId === farm.id || (!offer.farmId && offer.pickupAddressArea === farm.areaName))
-      ).length
-      counts.set(farm.id, count)
+      counts.set(farm.id, (countByFarmId.get(farm.id) ?? 0) + (countByArea.get(farm.areaName) ?? 0))
     }
     return counts
   }, [farms, offers])
@@ -233,7 +243,6 @@ export function FarmerFarmsView() {
                 title={isArchived ? 'Aktifkan' : 'Arsipkan'}
                 className={!isArchived ? 'text-destructive hover:text-destructive' : undefined}
                 onClick={() => {
-                  setNotice(null)
                   setArchiveTarget(farm)
                 }}
               >
@@ -258,12 +267,6 @@ export function FarmerFarmsView() {
           </Button>
         }
       />
-
-      {notice && (
-        <Alert>
-          <AlertDescription>{notice}</AlertDescription>
-        </Alert>
-      )}
 
       {isError && (
         <Alert variant='destructive'>
@@ -310,7 +313,7 @@ export function FarmerFarmsView() {
         onOpenChange={(open) => {
           if (!open) setArchiveTarget(null)
         }}
-        onSuccess={() => setNotice('Status kebun berhasil diperbarui.')}
+        onSuccess={() => toast.success('Status kebun berhasil diperbarui.')}
       />
     </div>
   )

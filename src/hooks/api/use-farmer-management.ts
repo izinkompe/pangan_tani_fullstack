@@ -69,6 +69,7 @@ export function useCreateFarmerOffer() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.farmerManagement.offers(user?.id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.farmerManagement.harvestLots(user?.id) })
       queryClient.invalidateQueries({ queryKey: queryKeys.offers.all })
     },
   })
@@ -87,6 +88,7 @@ export function useUpdateFarmerOffer(offerId: string) {
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKeys.farmerManagement.offer(offerId, user?.id), updated)
       queryClient.invalidateQueries({ queryKey: queryKeys.farmerManagement.offers(user?.id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.farmerManagement.harvestLots(user?.id) })
       queryClient.invalidateQueries({ queryKey: queryKeys.offers.all })
     },
   })
@@ -107,6 +109,7 @@ export function useCloseFarmerOffer() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.farmerManagement.offers(user?.id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.farmerManagement.harvestLots(user?.id) })
       queryClient.invalidateQueries({ queryKey: queryKeys.offers.all })
     },
   })
@@ -146,6 +149,7 @@ export function useAdjustFarmerOfferStock(offerId: string) {
     onSuccess: (updated) => {
       queryClient.setQueryData(queryKeys.farmerManagement.offer(offerId, user?.id), updated)
       queryClient.invalidateQueries({ queryKey: queryKeys.farmerManagement.offers(user?.id) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.farmerManagement.harvestLots(user?.id) })
       queryClient.invalidateQueries({ queryKey: queryKeys.offers.all })
     },
   })
