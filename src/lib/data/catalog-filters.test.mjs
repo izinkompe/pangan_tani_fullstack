@@ -1,17 +1,19 @@
 import { describe, expect, test } from 'bun:test'
 import { mockOffersData } from '@/lib/api/db/fixtures/offers.fixture'
 import {
+  filterAndSortCatalogOffers,
+  sliceCatalogBatch,
+  summarizeCatalogResults,
+} from './catalog-filters'
+import {
   buildCatalogHref,
   clearAllCatalogFilters,
   countActiveCatalogFilters,
   createDefaultCatalogState,
-  filterAndSortCatalogOffers,
   getActiveFilterChips,
   parseCatalogSearchParams,
   resolveSelectedLocationFromParams,
-  sliceCatalogBatch,
-  summarizeCatalogResults,
-} from './catalog-filters'
+} from './catalog-params'
 
 const bandungBaratCoords = { lat: -6.8167, lng: 107.6167 }
 

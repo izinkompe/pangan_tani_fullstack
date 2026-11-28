@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { Suspense, createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { FavoritesSidebar } from './favorites-sidebar'
 
 interface FavoritesSidebarContextValue {
@@ -28,7 +28,9 @@ export function FavoritesSidebarProvider({ children }: { children: ReactNode }) 
   return (
     <FavoritesSidebarContext.Provider value={value}>
       {children}
-      <FavoritesSidebar open={open} onOpenChange={setOpen} />
+      <Suspense fallback={null}>
+        <FavoritesSidebar open={open} onOpenChange={setOpen} />
+      </Suspense>
     </FavoritesSidebarContext.Provider>
   )
 }

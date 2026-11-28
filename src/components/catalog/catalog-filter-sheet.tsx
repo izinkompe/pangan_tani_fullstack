@@ -43,11 +43,9 @@ import {
   catalogConditionOptions,
   catalogMinStockOptions,
   catalogRadiusOptions,
+  catalogSortOptions,
   clearAllCatalogFilters,
   type CatalogFilterState,
-} from '@/lib/data/catalog-filters'
-import {
-  catalogSortOptions,
   type CatalogSortOption,
   type CatalogViewMode,
 } from '@/lib/data/catalog-params'

@@ -1,20 +1,25 @@
 import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
-import { apiClient } from '../../client'
+import { tanstackDbAdapter } from '../adapter'
 import { ordersCollection } from './orders'
 import { offersCollection } from './offers'
 import { OrderSchema } from '../../../../types/api/orders'
 import { PaymentDetailSchema } from '../../../../types/api/payments'
 
+async function dispatch(endpoint, schema, options = {}) {
+  const data = await tanstackDbAdapter.dispatch(endpoint, options)
+  return schema ? schema.parse(data) : data
+}
+
 describe('TanStack DB Atomic Orders & Stock Mutation', () => {
   beforeAll(async () => {
-    await apiClient('/api/auth/login', undefined, {
+    await dispatch('/api/auth/login', undefined, {
       method: 'POST',
       body: JSON.stringify({ email: 'ratna@dapurkasih.org', password: 'password123' }),
     })
   })
 
   afterAll(async () => {
-    await apiClient('/api/auth/logout', undefined, { method: 'POST' })
+    await dispatch('/api/auth/logout', undefined, { method: 'POST' })
   })
 
   it('deducts available stock and reserves stock atomically upon order creation', async () => {
@@ -24,7 +29,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
     const initialReserved = initialOffer.reservedStockKg
 
     const orderQuantity = 10
-    const newOrder = await apiClient('/api/orders', OrderSchema, {
+    const newOrder = await dispatch('/api/orders', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({
         offerId: 'off-002',
@@ -39,7 +44,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
     expect(newOrder.status).toBe('pending_payment')
     expect(newOrder.bankAccount?.accountNumber).toBeDefined()
 
-    const paymentDetail = await apiClient(
+    const paymentDetail = await dispatch(
       '/api/orders/' + newOrder.id + '/payment',
       PaymentDetailSchema
     )
@@ -57,7 +62,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
 
     let thrownError = null
     try {
-      await apiClient('/api/orders', OrderSchema, {
+      await dispatch('/api/orders', OrderSchema, {
         method: 'POST',
         body: JSON.stringify({
           offerId: 'off-002',
@@ -76,7 +81,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
   })
 
   it('submits payment proof and updates payment detail status to under_review', async () => {
-    const order = await apiClient('/api/orders', OrderSchema, {
+    const order = await dispatch('/api/orders', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({
         offerId: 'off-002',
@@ -85,7 +90,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
       }),
     })
 
-    const submittedOrder = await apiClient('/api/orders/' + order.id + '/payments', OrderSchema, {
+    const submittedOrder = await dispatch('/api/orders/' + order.id + '/payments', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({
         proofUrl: 'data:image/png;base64,iVBORw0KGgo=',
@@ -96,7 +101,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
     expect(submittedOrder.status).toBe('payment_submitted')
     expect(submittedOrder.paymentProofUrl).toBe('data:image/png;base64,iVBORw0KGgo=')
 
-    const paymentDetail = await apiClient(
+    const paymentDetail = await dispatch(
       '/api/orders/' + order.id + '/payment',
       PaymentDetailSchema
     )
@@ -108,7 +113,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
     const availableBefore = offerBefore.availableStockKg
     const reservedBefore = offerBefore.reservedStockKg
 
-    const testOrder = await apiClient('/api/orders', OrderSchema, {
+    const testOrder = await dispatch('/api/orders', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({
         offerId: 'off-002',
@@ -117,7 +122,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
       }),
     })
 
-    const cancelledOrder = await apiClient('/api/orders/' + testOrder.id + '/cancel', OrderSchema, {
+    const cancelledOrder = await dispatch('/api/orders/' + testOrder.id + '/cancel', OrderSchema, {
       method: 'POST',
     })
 
@@ -128,13 +133,13 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
   })
 
   it('saves buyer address and attaches custom buyerAddress to created orders', async () => {
-    const loginResult = await apiClient('/api/auth/login', undefined, {
+    const loginResult = await dispatch('/api/auth/login', undefined, {
       method: 'POST',
       body: JSON.stringify({ email: 'ratna@dapurkasih.org', password: 'password123' }),
     })
     expect(loginResult.user.id).toBe('usr-pb-01')
 
-    const updatedUser = await apiClient('/api/auth/addresses', undefined, {
+    const updatedUser = await dispatch('/api/auth/addresses', undefined, {
       method: 'POST',
       body: JSON.stringify({
         label: 'Gudang Selatan',
@@ -145,7 +150,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
     })
     expect(updatedUser.addresses.some((addr) => addr.label === 'Gudang Selatan')).toBe(true)
 
-    const orderWithAddress = await apiClient('/api/orders', OrderSchema, {
+    const orderWithAddress = await dispatch('/api/orders', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({
         offerId: 'off-002',
@@ -163,7 +168,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
   })
 
   it('allows receipt confirmation and updates order status to completed', async () => {
-    const testOrder = await apiClient('/api/orders', OrderSchema, {
+    const testOrder = await dispatch('/api/orders', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({
         offerId: 'off-002',
@@ -176,7 +181,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
       draft.status = 'ready_for_pickup'
     })
 
-    const completedOrder = await apiClient(
+    const completedOrder = await dispatch(
       '/api/orders/' + testOrder.id + '/confirm-receipt',
       OrderSchema,
       {
@@ -191,7 +196,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
 
   it('marks order as disputed when confirmed actual weight is less than ordered weight', async () => {
     const offerBefore = offersCollection.get('off-002')
-    const testOrder = await apiClient('/api/orders', OrderSchema, {
+    const testOrder = await dispatch('/api/orders', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({
         offerId: 'off-002',
@@ -204,7 +209,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
       draft.status = 'ready_for_pickup'
     })
 
-    const disputedOrder = await apiClient(
+    const disputedOrder = await dispatch(
       '/api/orders/' + testOrder.id + '/confirm-receipt',
       OrderSchema,
       {
@@ -225,7 +230,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
 
   it('completes order directly when confirmed actual weight exceeds ordered weight', async () => {
     const offerBefore = offersCollection.get('off-002')
-    const testOrder = await apiClient('/api/orders', OrderSchema, {
+    const testOrder = await dispatch('/api/orders', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({
         offerId: 'off-002',
@@ -238,7 +243,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
       draft.status = 'ready_for_pickup'
     })
 
-    const surplusOrder = await apiClient(
+    const surplusOrder = await dispatch(
       '/api/orders/' + testOrder.id + '/confirm-receipt',
       OrderSchema,
       {
@@ -257,7 +262,7 @@ describe('TanStack DB Atomic Orders & Stock Mutation', () => {
   })
 
   it('accepts or rejects proposed pickup schedules on seeded orders', async () => {
-    const accepted = await apiClient('/api/orders/ord-demo-002/schedule-proposal', OrderSchema, {
+    const accepted = await dispatch('/api/orders/ord-demo-002/schedule-proposal', OrderSchema, {
       method: 'POST',
       body: JSON.stringify({ action: 'accept' }),
     })

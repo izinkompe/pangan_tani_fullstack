@@ -18,17 +18,19 @@ import { getCategoryMeta, type BuyerCategorySlug } from '@/lib/data/categories'
 import {
   CATALOG_BATCH_STEP,
   INITIAL_CATALOG_BATCH_SIZE,
+  filterAndSortCatalogOffers,
+  sliceCatalogBatch,
+  summarizeCatalogResults,
+} from '@/lib/data/catalog-filters'
+import {
   buildCatalogHref,
   clearAllCatalogFilters,
   countActiveCatalogFilters,
-  filterAndSortCatalogOffers,
   getActiveFilterChips,
   parseCatalogSearchParams,
   resolveSelectedLocationFromParams,
-  sliceCatalogBatch,
-  summarizeCatalogResults,
   type CatalogFilterState,
-} from '@/lib/data/catalog-filters'
+} from '@/lib/data/catalog-params'
 import type { Offer } from '@/types/api/offers'
 import { CatalogFilterSheet } from './catalog-filter-sheet'
 import { CatalogScrollTopButton } from './catalog-scroll-top-button'
