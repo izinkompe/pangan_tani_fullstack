@@ -61,6 +61,11 @@ export function DashboardAccessDenied({
             <Button variant='outline' nativeButton={false} render={<Link href={homeHref} />}>
               Kembali ke Pasar Panen
             </Button>
+            {roleLabel === 'Pembeli' && (
+              <Button nativeButton={false} render={<Link href='/daftar-petani?upgrade=1' />}>
+                Daftar Jadi Petani
+              </Button>
+            )}
             {(roleLabel === 'Petani' || roleLabel === 'Admin') && (
               <Button nativeButton={false} render={<Link href='/dashboard' />}>
                 Buka Ringkasan

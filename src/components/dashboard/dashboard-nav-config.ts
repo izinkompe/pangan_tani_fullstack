@@ -2,9 +2,11 @@ import {
   BarChart3,
   ClipboardCheck,
   ClipboardList,
+  CreditCard,
   LayoutDashboard,
   MessageSquareWarning,
   Package,
+  ScrollText,
   ShieldCheck,
   ShoppingBasket,
   Sprout,
@@ -106,6 +108,24 @@ const ADMIN_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     permission: 'admin:farmers:verify',
   },
   {
+    title: 'Monitoring Pembayaran',
+    href: '/dashboard/admin/pembayaran',
+    icon: CreditCard,
+    permission: 'admin:payments:monitor',
+  },
+  {
+    title: 'Monitoring Pesanan',
+    href: '/dashboard/admin/pesanan',
+    icon: ShoppingBasket,
+    permission: 'admin:orders:view',
+  },
+  {
+    title: 'Pusat Pengaduan',
+    href: '/dashboard/admin/pengaduan',
+    icon: MessageSquareWarning,
+    permission: 'admin:complaints:resolve',
+  },
+  {
     title: 'Moderasi Penawaran',
     href: '/dashboard/admin/moderasi',
     icon: ClipboardCheck,
@@ -122,6 +142,12 @@ const ADMIN_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     href: '/dashboard/admin/pengguna',
     icon: Users,
     permission: 'admin:users:manage',
+  },
+  {
+    title: 'Log Audit',
+    href: '/dashboard/admin/audit-log',
+    icon: ScrollText,
+    permission: 'admin:audit:view',
   },
 ]
 

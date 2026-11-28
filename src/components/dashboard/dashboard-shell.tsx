@@ -117,23 +117,28 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             role={activeRole}
             userName={userName}
             userEmail={userEmail}
+            userId={currentUser?.id}
             avatarUrl={currentUser?.avatarUrl}
             isAuthenticatedSession={Boolean(currentUser)}
           />
           <div
             data-dashboard-content='true'
-            className='flex min-w-0 flex-1 flex-col gap-5 p-3 sm:gap-6 sm:p-6'
+            className='flex w-full min-w-0 flex-1 flex-col gap-5 p-3 sm:gap-6 sm:p-6'
           >
             <RelaxedAuthBanner
               activeRole={activeRole}
               onPreviewRoleChange={(next) => setPreviewRoleOverride(next)}
             />
             {isPathAllowed ? (
-              <main id='konten-utama' tabIndex={-1} className='flex min-w-0 flex-1 flex-col gap-6'>
+              <main
+                id='konten-utama'
+                tabIndex={-1}
+                className='flex w-full min-w-0 flex-1 flex-col gap-6'
+              >
                 {children}
               </main>
             ) : (
-              <main id='konten-utama' tabIndex={-1} className='flex min-w-0 flex-1 flex-col'>
+              <main id='konten-utama' tabIndex={-1} className='flex w-full min-w-0 flex-1 flex-col'>
                 <DashboardAccessDenied roleLabel={getRoleLabel(activeRole)} homeHref='/' />
               </main>
             )}
