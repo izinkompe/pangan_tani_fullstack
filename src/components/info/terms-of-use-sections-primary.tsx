@@ -52,7 +52,7 @@ export function TermsIntroAndUsageSections() {
           individu, pelaku usaha, badan hukum, pembeli, maupun petani mitra yang membuat akun dan
           menggunakan Layanan. Layanan disediakan secara berkelanjutan untuk:
         </p>
-        <ol className='list-outside list-upper-alpha space-y-2 pl-6'>
+        <ol className='list-outside list-upper-alpha flex flex-col gap-2 pl-6'>
           <li>
             Membantu pembeli mencari, membandingkan, dan melakukan reservasi hasil panen langsung
             dari petani mitra berdasarkan lokasi, harga, dan jadwal pengambilan; dan
@@ -152,6 +152,7 @@ export function TermsIntroAndUsageSections() {
             Ringkasan Batasan dan Ketentuan Transaksi
           </h3>
           <Table
+            responsiveLayout='scroll'
             aria-labelledby='tabel-ketentuan-transaksi'
             containerClassName='table-scroll-region bg-card'
             className='min-w-[600px]'
@@ -229,7 +230,7 @@ export function TermsIntroAndUsageSections() {
           untuk tidak memodifikasi, menyalin, mendistribusikan, menjual, atau mengeksploitasi bagian
           mana pun dari Layanan. Secara khusus, Anda dilarang melakukan tindakan berikut:
         </p>
-        <ul className='list-disc space-y-2 pl-6'>
+        <ul className='list-disc flex flex-col gap-2 pl-6'>
           {PROHIBITED_ACTIVITIES.map((item) => (
             <li key={item}>{item}</li>
           ))}
@@ -272,7 +273,7 @@ export function TermsIntroAndUsageSections() {
         <div id='batasan-konten-pengguna' className='flex scroll-mt-24 flex-col gap-2.5'>
           <h3 className='text-base font-semibold text-foreground'>Batasan Konten yang Diunggah</h3>
           <p>Anda secara tegas menyetujui untuk tidak mengunggah atau mengirimkan Konten yang:</p>
-          <ol className='list-outside list-lower-alpha space-y-2 pl-6'>
+          <ol className='list-outside list-lower-alpha flex flex-col gap-2 pl-6'>
             {PROHIBITED_CONTENT_RULES.map((rule) => (
               <li key={rule}>{rule}</li>
             ))}

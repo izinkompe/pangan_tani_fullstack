@@ -1,3 +1,4 @@
+import { Card, CardContent } from '@/components/ui/card'
 import { formatWeightKg } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -21,26 +22,34 @@ export function StockBreakdown({
   if (variant === 'detailed') {
     return (
       <div className={cn('grid grid-cols-2 gap-2 sm:grid-cols-4', className)}>
-        <div className='rounded-lg border bg-card p-2.5'>
-          <p className='text-meta text-muted-foreground'>Tersedia</p>
-          <p className='text-sm font-semibold text-foreground'>
-            {formatWeightKg(availableStockKg)}
-          </p>
-        </div>
-        <div className='rounded-lg border bg-card p-2.5'>
-          <p className='text-meta text-muted-foreground'>Dipesan</p>
-          <p className='text-sm font-semibold text-amber-700 dark:text-amber-400'>
-            {formatWeightKg(reservedStockKg)}
-          </p>
-        </div>
-        <div className='rounded-lg border bg-card p-2.5'>
-          <p className='text-meta text-muted-foreground'>Terjual</p>
-          <p className='text-sm font-semibold text-primary'>{formatWeightKg(soldStockKg)}</p>
-        </div>
-        <div className='rounded-lg border bg-card p-2.5'>
-          <p className='text-meta text-muted-foreground'>Tidak Layak</p>
-          <p className='text-sm font-semibold text-destructive'>{formatWeightKg(unfitStockKg)}</p>
-        </div>
+        <Card size='sm'>
+          <CardContent className='flex flex-col gap-0.5'>
+            <p className='text-meta text-muted-foreground'>Tersedia</p>
+            <p className='text-sm font-semibold text-foreground'>
+              {formatWeightKg(availableStockKg)}
+            </p>
+          </CardContent>
+        </Card>
+        <Card size='sm'>
+          <CardContent className='flex flex-col gap-0.5'>
+            <p className='text-meta text-muted-foreground'>Dipesan</p>
+            <p className='text-sm font-semibold text-foreground'>
+              {formatWeightKg(reservedStockKg)}
+            </p>
+          </CardContent>
+        </Card>
+        <Card size='sm'>
+          <CardContent className='flex flex-col gap-0.5'>
+            <p className='text-meta text-muted-foreground'>Terjual</p>
+            <p className='text-sm font-semibold text-primary'>{formatWeightKg(soldStockKg)}</p>
+          </CardContent>
+        </Card>
+        <Card size='sm'>
+          <CardContent className='flex flex-col gap-0.5'>
+            <p className='text-meta text-muted-foreground'>Tidak Layak</p>
+            <p className='text-sm font-semibold text-destructive'>{formatWeightKg(unfitStockKg)}</p>
+          </CardContent>
+        </Card>
       </div>
     )
   }

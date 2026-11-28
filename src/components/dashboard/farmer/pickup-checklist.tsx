@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 
+import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 
 const CHECKLIST_ITEMS = [
   { id: 'condition', label: 'Kondisi komoditas sesuai deskripsi penawaran' },
@@ -19,42 +21,43 @@ export function PickupChecklist({ orderId }: { orderId: string }) {
 
   return (
     <Card size='sm'>
-      <CardHeader className='pb-2'>
+      <CardHeader>
         <div className='flex items-center justify-between gap-2'>
           <CardTitle className='flex items-center gap-2 text-sm font-semibold'>
-            <ClipboardCheck className='size-4 text-primary' aria-hidden='true' />
+            <ClipboardCheck className='icon-sm text-primary' aria-hidden='true' />
             <span>Daftar Periksa Persiapan</span>
           </CardTitle>
-          <span className='text-meta text-muted-foreground'>
+          <Badge variant='secondary'>
             {doneCount}/{CHECKLIST_ITEMS.length} siap
-          </span>
+          </Badge>
         </div>
         <CardDescription>
           Alat bantu internal sebelum menandai pesanan siap diambil.
         </CardDescription>
       </CardHeader>
-      <CardContent className='space-y-2.5'>
-        {CHECKLIST_ITEMS.map((item) => {
-          const inputId = `${orderId}-check-${item.id}`
-          return (
-            <label
-              key={item.id}
-              htmlFor={inputId}
-              className='flex cursor-pointer items-start gap-2.5 text-sm'
-            >
-              <Checkbox
-                id={inputId}
-                checked={Boolean(checked[item.id])}
-                onCheckedChange={(value) =>
-                  setChecked((prev) => ({ ...prev, [item.id]: Boolean(value) }))
-                }
-              />
-              <span className={checked[item.id] ? 'text-muted-foreground line-through' : ''}>
-                {item.label}
-              </span>
-            </label>
-          )
-        })}
+      <CardContent>
+        <FieldGroup className='gap-2.5'>
+          {CHECKLIST_ITEMS.map((item) => {
+            const inputId = `${orderId}-check-${item.id}`
+            return (
+              <Field key={item.id} orientation='horizontal'>
+                <Checkbox
+                  id={inputId}
+                  checked={Boolean(checked[item.id])}
+                  onCheckedChange={(value) =>
+                    setChecked((prev) => ({ ...prev, [item.id]: Boolean(value) }))
+                  }
+                />
+                <FieldLabel
+                  htmlFor={inputId}
+                  className={checked[item.id] ? 'text-muted-foreground line-through' : undefined}
+                >
+                  {item.label}
+                </FieldLabel>
+              </Field>
+            )
+          })}
+        </FieldGroup>
       </CardContent>
     </Card>
   )

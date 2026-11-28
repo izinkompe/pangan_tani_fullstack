@@ -1,5 +1,6 @@
 import { TrendingDown } from 'lucide-react'
 
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getDynamicPriceScheduleSteps } from '@/lib/data/offer-detail-helpers'
 import type { DynamicPriceRule } from '@/types/api/offers'
 
@@ -27,12 +28,14 @@ export function DynamicPricePreview({ rule }: DynamicPricePreviewProps) {
   const steps = getDynamicPriceScheduleSteps(rule.startPrice, rule)
 
   return (
-    <div className='space-y-2 rounded-lg border bg-muted/30 p-3'>
-      <div className='flex items-center gap-2 text-sm font-medium'>
-        <TrendingDown className='size-4 text-primary' />
-        <span>Simulasi Penurunan Harga Otomatis</span>
-      </div>
-      <div className='space-y-1.5'>
+    <Card size='sm' className='bg-muted/30'>
+      <CardHeader>
+        <CardTitle className='flex items-center gap-2 text-sm font-medium'>
+          <TrendingDown className='icon-sm text-primary' aria-hidden='true' />
+          <span>Simulasi Penurunan Harga Otomatis</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className='flex flex-col gap-1.5'>
         {steps.map((step, index) => (
           <div
             key={`${step.stepNumber}-${step.hoursFromStart}`}
@@ -44,7 +47,7 @@ export function DynamicPricePreview({ rule }: DynamicPricePreviewProps) {
             <span className='font-medium text-foreground'>{step.priceFormatted}/kg</span>
           </div>
         ))}
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   )
 }

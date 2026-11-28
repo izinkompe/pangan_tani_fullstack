@@ -6,11 +6,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from '@/components/ui/toast'
 import { useFarmerOrderComplaints, useMarkOrderReady } from '@/hooks/api/use-farmer'
 import { analyzeWeightDiscrepancy } from '@/lib/data/order-pickup-helpers'
+import { formatDate } from '@/lib/format'
 import type { Order, OrderStatus } from '@/types/api/orders'
 import { ComplaintClarificationCard } from './complaint-clarification-card'
 import { ScheduleProposalForm } from './order-action-forms'
@@ -27,11 +29,19 @@ const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   disputed: 'Dalam Tinjauan',
 }
 
+const SCHEDULE_PROPOSAL_STATUS_LABELS: Record<'pending' | 'accepted' | 'rejected', string> = {
+  pending: 'Menunggu persetujuan',
+  accepted: 'Disetujui',
+  rejected: 'Ditolak',
+}
+
 export function OrderDetailSheet({
   order,
+  farmName,
   onOpenChange,
 }: {
   order: Order | null
+  farmName?: string
   onOpenChange: (open: boolean) => void
 }) {
   const [notice, setNotice] = useState<string | null>(null)
@@ -67,7 +77,9 @@ export function OrderDetailSheet({
           )}
 
           <div className='flex flex-wrap items-center justify-between gap-2'>
-            <span className='font-mono text-meta text-muted-foreground'>{order.id}</span>
+            <span className='text-meta text-muted-foreground'>
+              {farmName ?? order.pickupLocation.address} · {formatDate(order.createdAt)}
+            </span>
             <Badge variant={order.status === 'processing' ? 'default' : 'secondary'}>
               {ORDER_STATUS_LABELS[order.status]}
             </Badge>
@@ -120,7 +132,7 @@ export function OrderDetailSheet({
               <AlertDescription>
                 Usulan jadwal baru: {order.proposedScheduleSlot.date} (
                 {order.proposedScheduleSlot.startTime}–{order.proposedScheduleSlot.endTime}) ·
-                Status: {order.scheduleProposalStatus ?? 'pending'}
+                Status: {SCHEDULE_PROPOSAL_STATUS_LABELS[order.scheduleProposalStatus ?? 'pending']}
               </AlertDescription>
             </Alert>
           )}
@@ -170,15 +182,17 @@ export function OrderDetailSheet({
           )}
 
           {['processing', 'ready_for_pickup'].includes(order.status) && (
-            <div className='pt-2'>
+            <>
+              <Separator />
               <ScheduleProposalForm key={order.id} order={order} onSuccess={setNotice} />
-            </div>
+            </>
           )}
 
           {order.status === 'cancelled' && !order.restockDecision && (
-            <div className='pt-2'>
+            <>
+              <Separator />
               <RestockDecisionCard key={order.id} order={order} onSuccess={setNotice} />
-            </div>
+            </>
           )}
 
           {order.status === 'cancelled' && order.restockDecision && (
@@ -193,7 +207,8 @@ export function OrderDetailSheet({
           )}
 
           {complaints.map((complaint) => (
-            <div key={complaint.id} className='flex flex-col gap-3 pt-2'>
+            <div key={complaint.id} className='flex flex-col gap-3'>
+              <Separator />
               <ComplaintClarificationCard complaint={complaint} onSuccess={setNotice} />
             </div>
           ))}

@@ -83,6 +83,18 @@ export function GlobalHeader({
   const hideMobileSearch = !isSticky && (isHeroPage || isCatalogPage)
   const isCategoryActive = categoryNavItems.some((item) => pathname === item.href)
   const isMoreActive = moreNavItems.some((item) => pathname === item.href)
+  const farmerCtaHref =
+    isHydrated && currentUser?.role === 'farmer'
+      ? '/dashboard'
+      : isHydrated && currentUser?.role === 'admin'
+        ? '/dashboard/admin'
+        : '/daftar-petani'
+  const farmerCtaLabel =
+    isHydrated && currentUser?.role === 'farmer'
+      ? 'Dasbor Petani'
+      : isHydrated && currentUser?.role === 'admin'
+        ? 'Dasbor Admin'
+        : 'Daftar Jadi Petani'
 
   useEffect(() => {
     function clearHideTimer() {
@@ -232,7 +244,7 @@ export function GlobalHeader({
             </div>
 
             <Link
-              href='/daftar-petani'
+              href={farmerCtaHref}
               className={cn(
                 'inline-flex min-h-9 shrink-0 items-center rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 sm:px-2.5 sm:py-1.5 sm:text-sm',
                 isTransparent
@@ -240,7 +252,7 @@ export function GlobalHeader({
                   : 'text-secondary-foreground/90 hover:text-secondary-foreground focus-visible:ring-ring'
               )}
             >
-              Daftar Jadi Petani
+              {farmerCtaLabel}
             </Link>
           </div>
         </div>
@@ -555,11 +567,11 @@ export function GlobalHeader({
                 ))}
 
                 <Link
-                  href='/daftar-petani'
+                  href={farmerCtaHref}
                   onClick={() => setMobileMenuOpen(false)}
                   className='mt-1 flex min-h-12 items-center justify-between rounded-md border-t border-border px-3.5 py-3 text-base font-medium text-primary transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sidebar-primary'
                 >
-                  <span>Daftar Jadi Petani</span>
+                  <span>{farmerCtaLabel}</span>
                   <ChevronRight
                     className='size-4.5 text-primary dark:text-sidebar-primary'
                     aria-hidden='true'

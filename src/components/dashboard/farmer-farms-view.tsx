@@ -26,6 +26,7 @@ import {
   useFarmerOffers,
   useUpdateFarmerFarm,
 } from '@/hooks/api/use-farmer-management'
+import { getCommodityCategoryLabel } from '@/lib/data/farmer-store-helpers'
 import type { FarmerFarm, FarmerFarmStatus } from '@/types/api/farmer-management'
 import { createFarmerColumnHelper, FarmerDataTable } from './farmer/farmer-data-table'
 
@@ -181,7 +182,7 @@ export function FarmerFarmsView() {
           <div className='flex flex-wrap gap-1'>
             {info.row.original.primaryCommodities.map((item) => (
               <Badge key={item} variant='outline'>
-                {item}
+                {getCommodityCategoryLabel(item)}
               </Badge>
             ))}
           </div>

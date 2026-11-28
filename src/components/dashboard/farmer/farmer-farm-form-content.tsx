@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, LocateFixed } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { toast } from '@/components/ui/toast'
@@ -35,14 +33,7 @@ import {
   type FarmerFarm,
   type FarmerFarmStatus,
 } from '@/types/api/farmer-management'
-
-const FarmCoordinateMap = dynamic(
-  () => import('./farm-coordinate-map').then((mod) => mod.FarmCoordinateMap),
-  {
-    ssr: false,
-    loading: () => <Skeleton className='h-56 w-full rounded-lg' />,
-  }
-)
+import { FarmCoordinatesCard } from './farm-coordinates-card'
 
 const COMMODITY_OPTIONS: ReadonlyArray<{ value: CommodityCategory; label: string }> = [
   { value: 'sayuran', label: 'Sayuran' },
@@ -209,6 +200,10 @@ export function FarmFormContent({ farm }: { farm?: FarmerFarm }) {
               <Field>
                 <FieldLabel htmlFor='farm-province-select'>Bantuan isi provinsi</FieldLabel>
                 <Select
+                  items={provinceGroups.map((province) => ({
+                    value: province.id,
+                    label: province.name,
+                  }))}
                   value={selectedProvinceId}
                   onValueChange={(value) => {
                     if (value) setSelectedProvinceId(value)
@@ -231,7 +226,13 @@ export function FarmFormContent({ farm }: { farm?: FarmerFarm }) {
 
               <Field>
                 <FieldLabel htmlFor='farm-region-preset'>Pilih wilayah sentra</FieldLabel>
-                <Select onValueChange={handleRegionFill}>
+                <Select
+                  items={selectedProvince.regions.map((region) => ({
+                    value: region.name,
+                    label: region.name,
+                  }))}
+                  onValueChange={handleRegionFill}
+                >
                   <SelectTrigger id='farm-region-preset'>
                     <SelectValue placeholder='Pilih kabupaten atau kota' />
                   </SelectTrigger>
@@ -297,106 +298,12 @@ export function FarmFormContent({ farm }: { farm?: FarmerFarm }) {
               }}
             </form.Field>
 
-            <Card size='sm' className='bg-muted/30'>
-              <CardContent className='flex flex-col gap-3'>
-                <div className='flex flex-wrap items-center justify-between gap-2'>
-                  <span className='text-sm font-medium text-foreground'>Koordinat titik ambil</span>
-                  <Button
-                    type='button'
-                    variant='outline'
-                    size='sm'
-                    disabled={locating}
-                    onClick={handleDetectGps}
-                  >
-                    {locating ? (
-                      <Spinner data-icon='inline-start' />
-                    ) : (
-                      <LocateFixed data-icon='inline-start' aria-hidden='true' />
-                    )}
-                    <span>Gunakan lokasi perangkat</span>
-                  </Button>
-                </div>
-                {gpsStatus && <p className='text-meta text-muted-foreground'>{gpsStatus}</p>}
-                <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-                  <form.Field name='latitude'>
-                    {(field) => {
-                      const errors = getFieldErrorMessages(field.state.meta.errors)
-                      const isInvalid = field.state.meta.isTouched && errors.length > 0
-                      return (
-                        <Field data-invalid={isInvalid || undefined}>
-                          <FieldLabel htmlFor='farm-form-lat'>Latitude</FieldLabel>
-                          <Input
-                            id='farm-form-lat'
-                            name={field.name}
-                            type='number'
-                            step='0.00001'
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(event) => field.handleChange(event.target.value)}
-                            placeholder='Contoh: -6.8167'
-                            aria-invalid={isInvalid || undefined}
-                          />
-                          {isInvalid && <FieldError errors={errors} />}
-                        </Field>
-                      )
-                    }}
-                  </form.Field>
-                  <form.Field name='longitude'>
-                    {(field) => {
-                      const errors = getFieldErrorMessages(field.state.meta.errors)
-                      const isInvalid = field.state.meta.isTouched && errors.length > 0
-                      return (
-                        <Field data-invalid={isInvalid || undefined}>
-                          <FieldLabel htmlFor='farm-form-lng'>Longitude</FieldLabel>
-                          <Input
-                            id='farm-form-lng'
-                            name={field.name}
-                            type='number'
-                            step='0.00001'
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(event) => field.handleChange(event.target.value)}
-                            placeholder='Contoh: 107.6167'
-                            aria-invalid={isInvalid || undefined}
-                          />
-                          {isInvalid && <FieldError errors={errors} />}
-                        </Field>
-                      )
-                    }}
-                  </form.Field>
-                </div>
-                <form.Subscribe
-                  selector={(state) => ({
-                    latitude: state.values.latitude,
-                    longitude: state.values.longitude,
-                  })}
-                >
-                  {(coords) => {
-                    const lat = Number(coords.latitude)
-                    const lng = Number(coords.longitude)
-                    const valid =
-                      coords.latitude.trim() !== '' &&
-                      coords.longitude.trim() !== '' &&
-                      Number.isFinite(lat) &&
-                      Number.isFinite(lng)
-                    if (!valid) return null
-                    return (
-                      <FarmCoordinateMap
-                        latitude={lat}
-                        longitude={lng}
-                        onSelectCoordinates={(nextLat, nextLng) => {
-                          form.setFieldValue('latitude', String(nextLat))
-                          form.setFieldValue('longitude', String(nextLng))
-                        }}
-                      />
-                    )
-                  }}
-                </form.Subscribe>
-                <p className='text-meta text-muted-foreground'>
-                  Koordinat presisi tidak ditampilkan di katalog publik.
-                </p>
-              </CardContent>
-            </Card>
+            <FarmCoordinatesCard
+              form={form}
+              gpsStatus={gpsStatus}
+              locating={locating}
+              onDetectGps={handleDetectGps}
+            />
 
             <form.Field name='primaryCommodities'>
               {(field) => {
@@ -456,6 +363,10 @@ export function FarmFormContent({ farm }: { farm?: FarmerFarm }) {
                   <Field>
                     <FieldLabel htmlFor='farm-form-status'>Status penggunaan kebun</FieldLabel>
                     <Select
+                      items={[
+                        { value: 'active', label: 'Aktif' },
+                        { value: 'archived', label: 'Diarsipkan' },
+                      ]}
                       value={field.state.value}
                       onValueChange={(value) => {
                         if (value === 'active' || value === 'archived') {

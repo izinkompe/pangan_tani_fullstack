@@ -4,11 +4,12 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { AlertCircle, CheckCircle2, MessageSquarePlus, Pencil } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DatePickerField } from '@/components/ui/date-picker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Toggle } from '@/components/ui/toggle'
 import { useCurrentUser } from '@/hooks/api/use-auth'
 import { useFarmerStoreSettings } from '@/hooks/api/use-farmer-management'
 import { useNeedsBoard } from '@/hooks/api/use-needs-board'
@@ -393,28 +394,22 @@ export function FarmerNeedsBoardView() {
                     className='min-w-0 flex-1 sm:w-44 sm:flex-none'
                     options={areaOptions}
                   />
-                  <Input
-                    type='date'
-                    aria-label='Filter batas tanggal kebutuhan'
+                  <DatePickerField
+                    ariaLabel='Filter batas tanggal kebutuhan'
                     value={dateFilter}
-                    onChange={(e) => setDateFilter(e.target.value)}
-                    className='h-9 w-auto'
+                    onValueChange={setDateFilter}
+                    triggerClassName='h-9 w-auto'
                   />
                   {storeCommodities.length > 0 && (
-                    <Button
-                      type='button'
+                    <Toggle
                       variant='outline'
                       size='sm'
-                      aria-pressed={matchStoreOnly}
-                      className={
-                        matchStoreOnly
-                          ? 'shrink-0 border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-                          : 'shrink-0'
-                      }
-                      onClick={() => setMatchStoreOnly((prev) => !prev)}
+                      pressed={matchStoreOnly}
+                      onPressedChange={setMatchStoreOnly}
+                      className='shrink-0'
                     >
                       Sesuai komoditas toko
-                    </Button>
+                    </Toggle>
                   )}
                 </div>
               }

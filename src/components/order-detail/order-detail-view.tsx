@@ -18,6 +18,7 @@ import {
 import { OrderComplaints } from '@/components/complaints/order-complaints'
 import { CheckoutHeader } from '@/components/checkout/checkout-header'
 import { CheckoutSkeleton } from '@/components/checkout/checkout-skeleton'
+import { PaymentReceipt } from '@/components/checkout/payment-receipt'
 import { formatWeightKg } from '@/components/home/offer-card-helpers'
 import { GlobalFooter } from '@/components/layout/global-footer'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -65,7 +66,13 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
   const cancelOrderMutation = useCancelOrder()
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [printMode, setPrintMode] = useState<OrderPrintMode | null>(null)
+  const [nowMs, setNowMs] = useState<number>(() => Date.now())
   const printTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    const intervalId = setInterval(() => setNowMs(Date.now()), 30_000)
+    return () => clearInterval(intervalId)
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -137,6 +144,8 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
   const isCancelled = order.status === 'cancelled'
   const isDisputed = order.status === 'disputed'
   const isPendingPayment = order.status === 'pending_payment'
+  const isPaymentDeadlinePassed = Date.parse(order.paymentDeadline) <= nowMs
+  const canContinuePayment = isPendingPayment && !isPaymentDeadlinePassed
   const isPaymentSubmitted = order.status === 'payment_submitted'
   const isApprovedOrBeyond =
     order.status === 'processing' ||
@@ -176,17 +185,19 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
 
             <dl className='grid grid-cols-1 gap-3 text-sm sm:grid-cols-3'>
               <div className='flex flex-col gap-0.5'>
-                <dt className='text-xs text-muted-foreground'>No. pesanan</dt>
-                <dd className='font-mono font-semibold text-foreground'>{order.id}</dd>
+                <dt className='text-meta text-muted-foreground'>No. pesanan</dt>
+                <dd className='font-mono font-semibold text-foreground'>
+                  #{order.id.slice(0, 8).toUpperCase()}
+                </dd>
               </div>
               <div className='flex flex-col gap-0.5'>
-                <dt className='text-xs text-muted-foreground'>Tanggal pesan</dt>
+                <dt className='text-meta text-muted-foreground'>Tanggal pesan</dt>
                 <dd className='font-medium text-foreground tabular-nums'>
                   {formatDateTimeId(order.createdAt)}
                 </dd>
               </div>
               <div className='flex flex-col gap-0.5'>
-                <dt className='text-xs text-muted-foreground'>Metode pengambilan</dt>
+                <dt className='text-meta text-muted-foreground'>Metode pengambilan</dt>
                 <dd className='font-medium text-foreground'>Ambil mandiri</dd>
               </div>
             </dl>
@@ -227,23 +238,25 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
                 <Clock aria-hidden='true' />
                 <AlertTitle>
                   {order.rejectionReason
-                    ? 'Bukti transfer ditolak, unggah ulang sebelum tenggat'
-                    : 'Menunggu pembayaran transfer manual'}
+                    ? 'Pembayaran perlu diperbaiki sebelum tenggat'
+                    : 'Menunggu pembayaran Midtrans Snap'}
                 </AlertTitle>
                 <AlertDescription className='flex flex-col gap-3'>
                   <span>
                     {order.rejectionReason
                       ? `Alasan: ${order.rejectionReason}. Batas bayar hingga ${formatDateTimeId(order.paymentDeadline)}.`
-                      : `Selesaikan transfer dan unggah bukti sebelum ${formatDateTimeId(order.paymentDeadline)}.`}
+                      : `Selesaikan pembayaran sebelum ${formatDateTimeId(order.paymentDeadline)}.`}
                   </span>
                   <div className='flex flex-wrap gap-2'>
-                    <Button
-                      size='sm'
-                      nativeButton={false}
-                      render={<Link href={`/pesanan/${order.id}/bayar`} />}
-                    >
-                      Lanjut bayar
-                    </Button>
+                    {canContinuePayment && (
+                      <Button
+                        size='sm'
+                        nativeButton={false}
+                        render={<Link href={`/pesanan/${order.id}/bayar`} />}
+                      >
+                        Lanjut bayar
+                      </Button>
+                    )}
 
                     <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
                       <AlertDialogTrigger
@@ -415,52 +428,65 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Pembayaran</CardTitle>
-              </CardHeader>
-              <CardContent className='flex flex-col gap-4 text-sm'>
-                <div className='flex items-start gap-2.5'>
-                  <CreditCard
-                    className='mt-0.5 size-4 shrink-0 text-muted-foreground'
-                    aria-hidden='true'
-                  />
-                  <div className='flex flex-col gap-0.5'>
-                    <span className='font-semibold text-foreground'>
-                      Transfer Bank Manual ({bankInfo.bankName})
-                    </span>
-                    <span className='font-mono text-foreground tabular-nums'>
-                      {bankInfo.accountNumber} · {bankInfo.accountHolderName}
-                    </span>
-                  </div>
-                </div>
+            {(paymentDetail?.attemptStatus === 'paid' || isApprovedOrBeyond) && (
+              <PaymentReceipt
+                orderId={order.id}
+                amount={order.totalPrice}
+                providerOrderId={paymentDetail?.providerOrderId}
+                providerTransactionId={paymentDetail?.providerTransactionId}
+                method={paymentDetail?.method}
+                paidAt={paymentDetail?.paidAt ?? paymentDetail?.verifiedAt}
+              />
+            )}
 
-                {order.paymentSubmittedAt && (
-                  <p className='text-xs text-muted-foreground tabular-nums'>
-                    Bukti dikirim pada {formatDateTimeId(order.paymentSubmittedAt)}
-                  </p>
-                )}
-
-                {order.paymentNotes && (
-                  <p className='rounded-lg bg-muted/40 px-3 py-2 text-foreground'>
-                    Catatan: {order.paymentNotes}
-                  </p>
-                )}
-
-                {safeProofUrl && (
-                  <div className='overflow-hidden rounded-lg border border-border bg-muted/20 p-2'>
-                    <Image
-                      src={safeProofUrl}
-                      alt='Bukti transfer pesanan'
-                      width={640}
-                      height={360}
-                      unoptimized
-                      className='max-h-64 w-full object-contain'
+            {(safeProofUrl || order.paymentSubmittedAt || order.paymentNotes) && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Pembayaran historis</CardTitle>
+                </CardHeader>
+                <CardContent className='flex flex-col gap-4 text-sm'>
+                  <div className='flex items-start gap-2.5'>
+                    <CreditCard
+                      className='mt-0.5 size-4 shrink-0 text-muted-foreground'
+                      aria-hidden='true'
                     />
+                    <div className='flex flex-col gap-0.5'>
+                      <span className='font-semibold text-foreground'>
+                        Transfer Bank Manual ({bankInfo.bankName})
+                      </span>
+                      <span className='font-mono text-foreground tabular-nums'>
+                        {bankInfo.accountNumber} · {bankInfo.accountHolderName}
+                      </span>
+                    </div>
                   </div>
-                )}
-              </CardContent>
-            </Card>
+
+                  {order.paymentSubmittedAt && (
+                    <p className='text-xs text-muted-foreground tabular-nums'>
+                      Bukti dikirim pada {formatDateTimeId(order.paymentSubmittedAt)}
+                    </p>
+                  )}
+
+                  {order.paymentNotes && (
+                    <p className='rounded-lg bg-muted/40 px-3 py-2 text-foreground'>
+                      Catatan: {order.paymentNotes}
+                    </p>
+                  )}
+
+                  {safeProofUrl && (
+                    <div className='overflow-hidden rounded-lg border border-border bg-muted/20 p-2'>
+                      <Image
+                        src={safeProofUrl}
+                        alt='Bukti transfer pesanan'
+                        width={640}
+                        height={360}
+                        unoptimized
+                        className='max-h-64 w-full object-contain'
+                      />
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           <div className='flex flex-col gap-6'>

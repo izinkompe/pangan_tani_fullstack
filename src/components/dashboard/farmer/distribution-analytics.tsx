@@ -1,4 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
+import { Progress, ProgressLabel, ProgressValue } from '@/components/ui/progress'
 import {
   Table,
   TableBody,
@@ -14,12 +16,12 @@ export function DistributionAnalytics({ report }: { report: DistributionReport }
   const maxKg = Math.max(1, ...report.byCommodity.map((item) => item.distributedKg))
 
   return (
-    <div className='space-y-6'>
+    <div className='flex flex-col gap-6'>
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
-        <Card>
-          <CardHeader className='pb-2'>
+        <Card size='sm'>
+          <CardHeader>
             <CardDescription>Pangan Tersalurkan</CardDescription>
-            <CardTitle className='text-2xl font-bold text-primary'>
+            <CardTitle className='type-kpi text-primary tabular-nums'>
               {formatWeightKg(report.totalDistributedKg)}
             </CardTitle>
           </CardHeader>
@@ -27,10 +29,10 @@ export function DistributionAnalytics({ report }: { report: DistributionReport }
             Dari {report.completedOrdersCount} pesanan selesai terkonfirmasi
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className='pb-2'>
+        <Card size='sm'>
+          <CardHeader>
             <CardDescription>Stok Aktif Saat Ini</CardDescription>
-            <CardTitle className='text-2xl font-bold'>
+            <CardTitle className='type-kpi tabular-nums'>
               {formatWeightKg(report.activeStockKg)}
             </CardTitle>
           </CardHeader>
@@ -38,10 +40,10 @@ export function DistributionAnalytics({ report }: { report: DistributionReport }
             Siap dipesan pada penawaran aktif
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className='pb-2'>
+        <Card size='sm'>
+          <CardHeader>
             <CardDescription>Stok Tidak Layak</CardDescription>
-            <CardTitle className='text-2xl font-bold text-destructive'>
+            <CardTitle className='type-kpi text-destructive tabular-nums'>
               {formatWeightKg(report.unfitStockKg)}
             </CardTitle>
           </CardHeader>
@@ -53,74 +55,66 @@ export function DistributionAnalytics({ report }: { report: DistributionReport }
 
       <Card>
         <CardHeader>
-          <CardTitle className='text-base font-semibold'>
-            Distribusi Tersalurkan per Komoditas
-          </CardTitle>
+          <CardTitle>Distribusi Tersalurkan per Komoditas</CardTitle>
           <CardDescription>
             Dihitung dari berat aktual yang dikonfirmasi pembeli pada pesanan selesai.
           </CardDescription>
         </CardHeader>
-        <CardContent className='space-y-6'>
+        <CardContent className='flex flex-col gap-6'>
           {report.byCommodity.length === 0 ? (
-            <p className='text-sm text-muted-foreground'>
-              Belum ada data pesanan selesai atau penawaran pada periode ini.
-            </p>
+            <Empty className='border border-dashed'>
+              <EmptyHeader>
+                <EmptyTitle>Belum ada data distribusi</EmptyTitle>
+                <EmptyDescription>
+                  Belum ada data pesanan selesai atau penawaran pada periode ini.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <>
-              <div className='space-y-3' aria-hidden='true'>
+              <div className='flex flex-col gap-3' aria-hidden='true'>
                 {report.byCommodity.map((item) => {
                   const pct = Math.round((item.distributedKg / maxKg) * 100)
+                  const barValue = item.distributedKg > 0 ? Math.max(pct, 4) : 0
                   return (
-                    <div key={item.commodityName} className='space-y-1'>
-                      <div className='flex items-center justify-between text-sm'>
-                        <span className='font-medium'>{item.commodityName}</span>
-                        <span className='font-mono font-semibold tabular-nums'>
-                          {formatWeightKg(item.distributedKg)}
-                        </span>
-                      </div>
-                      <div className='h-2.5 w-full overflow-hidden rounded-full bg-muted'>
-                        <div
-                          className='h-full rounded-full bg-primary transition-all'
-                          style={{ width: `${Math.max(pct, item.distributedKg > 0 ? 4 : 0)}%` }}
-                        />
-                      </div>
-                    </div>
+                    <Progress key={item.commodityName} value={barValue} className='gap-1.5'>
+                      <ProgressLabel>{item.commodityName}</ProgressLabel>
+                      <ProgressValue>{() => formatWeightKg(item.distributedKg)}</ProgressValue>
+                    </Progress>
                   )
                 })}
               </div>
 
-              <div className='overflow-x-auto'>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Komoditas</TableHead>
-                      <TableHead className='text-right'>Pesanan Selesai</TableHead>
-                      <TableHead className='text-right'>Tersalurkan</TableHead>
-                      <TableHead className='text-right'>Stok Aktif</TableHead>
-                      <TableHead className='text-right'>Tidak Layak</TableHead>
+              <Table responsiveLayout='scroll'>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Komoditas</TableHead>
+                    <TableHead className='text-right'>Pesanan Selesai</TableHead>
+                    <TableHead className='text-right'>Tersalurkan</TableHead>
+                    <TableHead className='text-right'>Stok Aktif</TableHead>
+                    <TableHead className='text-right'>Tidak Layak</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {report.byCommodity.map((item) => (
+                    <TableRow key={item.commodityName}>
+                      <TableCell className='font-medium'>{item.commodityName}</TableCell>
+                      <TableCell className='text-right tabular-nums'>
+                        {item.completedOrdersCount}
+                      </TableCell>
+                      <TableCell className='text-right font-medium text-primary tabular-nums'>
+                        {formatWeightKg(item.distributedKg)}
+                      </TableCell>
+                      <TableCell className='text-right tabular-nums'>
+                        {formatWeightKg(item.activeStockKg)}
+                      </TableCell>
+                      <TableCell className='text-right text-destructive tabular-nums'>
+                        {formatWeightKg(item.unfitStockKg)}
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {report.byCommodity.map((item) => (
-                      <TableRow key={item.commodityName}>
-                        <TableCell className='font-medium'>{item.commodityName}</TableCell>
-                        <TableCell className='text-right tabular-nums'>
-                          {item.completedOrdersCount}
-                        </TableCell>
-                        <TableCell className='text-right font-medium text-primary tabular-nums'>
-                          {formatWeightKg(item.distributedKg)}
-                        </TableCell>
-                        <TableCell className='text-right tabular-nums'>
-                          {formatWeightKg(item.activeStockKg)}
-                        </TableCell>
-                        <TableCell className='text-right text-destructive tabular-nums'>
-                          {formatWeightKg(item.unfitStockKg)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                  ))}
+                </TableBody>
+              </Table>
             </>
           )}
         </CardContent>

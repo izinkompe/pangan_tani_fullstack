@@ -44,7 +44,7 @@ export function OfferPhotosField({ photos, onChange }: OfferPhotosFieldProps) {
           continue
         }
         const result = await uploadImageToR2(file, 'offer_photo')
-        const photoUrl = result.publicUrl ?? result.objectKey
+        const photoUrl = result.publicUrl ?? `/api/uploads/${encodeURIComponent(result.objectKey)}`
         if (isSafeOfferPhotoUrl(photoUrl)) {
           uploadedUrls.push(photoUrl)
         }
@@ -93,23 +93,24 @@ export function OfferPhotosField({ photos, onChange }: OfferPhotosFieldProps) {
               variant='destructive'
               aria-label={`Hapus foto ${index + 1}`}
               onClick={() => handleRemove(index)}
-              className='absolute right-1.5 top-1.5'
+              className='absolute top-1.5 right-1.5'
             >
-              <Trash2 className='size-3.5' />
+              <Trash2 aria-hidden='true' />
             </Button>
           </div>
         ))}
 
         {photos.length < MAX_OFFER_PHOTOS && (
-          <button
+          <Button
             type='button'
+            variant='outline'
             disabled={isUploading}
             onClick={() => inputRef.current?.click()}
-            className='flex aspect-square flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50'
+            className='h-auto aspect-square w-full flex-col gap-1.5 border-dashed text-muted-foreground hover:border-primary hover:text-primary'
           >
-            {isUploading ? <Spinner className='size-5' /> : <ImagePlus className='size-5' />}
+            {isUploading ? <Spinner /> : <ImagePlus aria-hidden='true' />}
             <span>{isUploading ? 'Mengunggah...' : 'Tambah Foto'}</span>
-          </button>
+          </Button>
         )}
       </div>
       <input

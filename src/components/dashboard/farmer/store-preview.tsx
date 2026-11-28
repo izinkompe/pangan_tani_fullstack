@@ -5,6 +5,7 @@ import { BadgeCheck, MapPin } from 'lucide-react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 import { getCommodityCategoryLabel } from '@/lib/data/farmer-store-helpers'
 import { getInitials, isSafeAvatarUrl } from '@/lib/data/profile-helpers'
 import type { CommodityCategory } from '@/types/api/auth'
@@ -101,7 +102,8 @@ export function StorePreview({
           </div>
         )}
 
-        <p className='border-t border-border pt-3 text-meta text-muted-foreground text-pretty'>
+        <Separator />
+        <p className='text-meta text-muted-foreground text-pretty'>
           Hanya nama wilayah umum yang tampil di halaman publik. Alamat lengkap dan titik koordinat
           kebun tetap privat hingga pesanan dibuat.
         </p>

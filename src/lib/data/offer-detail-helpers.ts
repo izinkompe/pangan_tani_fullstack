@@ -45,12 +45,17 @@ export function isSafeOfferPhotoUrl(candidate: string): string | null {
     return trimmed
   }
 
+  if (/^\/api\/uploads\/[a-zA-Z0-9._~%-]+$/.test(trimmed) && !trimmed.includes('..')) {
+    return trimmed
+  }
+
   try {
     const parsed = new URL(trimmed)
     if (
       parsed.protocol === 'https:' &&
-      parsed.hostname === 'images.unsplash.com' &&
-      parsed.pathname.startsWith('/photo-')
+      ((parsed.hostname === 'images.unsplash.com' && parsed.pathname.startsWith('/photo-')) ||
+        parsed.hostname.endsWith('.r2.dev') ||
+        parsed.hostname === 'media.pangantani.id')
     ) {
       return parsed.toString()
     }

@@ -37,7 +37,7 @@ export function OrderPrintSheet({ order, mode, showOrganization }: OrderPrintShe
             </h1>
           </div>
           <div className='text-right text-xs'>
-            <p className='font-mono font-semibold'>{order.id}</p>
+            <p className='font-mono font-semibold'>#{order.id.slice(0, 8).toUpperCase()}</p>
             <p>{formatOrderStatusLabel(order.status, order.rejectionReason)}</p>
           </div>
         </div>

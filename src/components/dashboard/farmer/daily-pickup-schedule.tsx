@@ -5,8 +5,10 @@ import { Calendar, CheckCircle2, Clock, Eye, MapPin } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { DatePickerField } from '@/components/ui/date-picker'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Field, FieldGroup } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from '@/components/ui/toast'
 import { useMarkOrderReady } from '@/hooks/api/use-farmer'
@@ -104,80 +106,85 @@ export function DailyPickupSchedule({
   )
 
   return (
-    <div className='space-y-4'>
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
-        <div className='flex items-center gap-2'>
-          <Calendar className='size-4 text-muted-foreground' aria-hidden='true' />
-          <Input
-            type='date'
-            aria-label='Filter tanggal pickup'
+    <div className='flex flex-col gap-4'>
+      <FieldGroup className='flex-col gap-3 sm:flex-row sm:items-center'>
+        <Field className='w-auto'>
+          <DatePickerField
+            ariaLabel='Filter tanggal pickup'
             value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className='h-10 w-auto'
+            onValueChange={setSelectedDate}
+            triggerClassName='h-10 w-auto'
           />
-        </div>
-        <DashboardFilterSelect
-          ariaLabel='Filter kebun pickup'
-          value={farmFilter}
-          onValueChange={setFarmFilter}
-          options={farmOptions}
-        />
-      </div>
+        </Field>
+        <Field className='w-auto'>
+          <DashboardFilterSelect
+            ariaLabel='Filter kebun pickup'
+            value={farmFilter}
+            onValueChange={setFarmFilter}
+            options={farmOptions}
+          />
+        </Field>
+      </FieldGroup>
 
       {groups.length === 0 ? (
-        <Card>
-          <CardContent className='py-10 text-center text-sm text-muted-foreground'>
-            Tidak ada jadwal pengambilan aktif untuk tanggal {selectedDate}.
-          </CardContent>
-        </Card>
+        <Empty className='border border-dashed'>
+          <EmptyHeader>
+            <EmptyMedia variant='icon'>
+              <Calendar />
+            </EmptyMedia>
+            <EmptyTitle>Belum ada jadwal pengambilan</EmptyTitle>
+            <EmptyDescription>
+              Tidak ada jadwal pengambilan aktif untuk tanggal {selectedDate}.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
-        <div className='space-y-4'>
+        <div className='flex flex-col gap-4'>
           {groups.map((group) => (
             <Card key={group.key}>
-              <CardHeader className='pb-3'>
+              <CardHeader>
                 <div className='flex flex-wrap items-center justify-between gap-2'>
                   <CardTitle className='flex items-center gap-2 text-base'>
-                    <Clock className='size-4 text-primary' aria-hidden='true' />
+                    <Clock className='icon-sm text-primary' aria-hidden='true' />
                     <span>{group.timeRange}</span>
                   </CardTitle>
                   <Badge variant='outline'>{group.orders.length} pesanan</Badge>
                 </div>
-                <p className='flex items-center gap-1.5 text-sm text-muted-foreground'>
-                  <MapPin className='size-3.5 shrink-0' aria-hidden='true' />
+                <CardDescription className='flex items-center gap-1.5'>
+                  <MapPin className='icon-xs shrink-0' aria-hidden='true' />
                   <span>{group.address}</span>
-                </p>
+                </CardDescription>
               </CardHeader>
-              <CardContent className='space-y-2.5'>
+              <CardContent className='flex flex-col gap-2.5'>
                 {group.orders.map((order) => (
-                  <div
-                    key={order.id}
-                    className='flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between'
-                  >
-                    <div className='space-y-0.5'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <span className='font-medium'>{order.commodityName}</span>
-                        <Badge variant={order.status === 'processing' ? 'default' : 'secondary'}>
-                          {order.status === 'processing' ? 'Perlu Disiapkan' : 'Siap Diambil'}
-                        </Badge>
+                  <Card key={order.id} size='sm'>
+                    <CardContent className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+                      <div className='flex flex-col gap-0.5'>
+                        <div className='flex flex-wrap items-center gap-2'>
+                          <span className='font-medium'>{order.commodityName}</span>
+                          <Badge variant={order.status === 'processing' ? 'default' : 'secondary'}>
+                            {order.status === 'processing' ? 'Perlu Disiapkan' : 'Siap Diambil'}
+                          </Badge>
+                        </div>
+                        <p className='text-sm text-muted-foreground'>
+                          {formatWeightKg(order.quantityKg)} · {order.buyerContactName || 'Pembeli'}
+                          {order.buyerContactPhone ? ` (${order.buyerContactPhone})` : ''}
+                        </p>
                       </div>
-                      <p className='text-sm text-muted-foreground'>
-                        {formatWeightKg(order.quantityKg)} · {order.buyerContactName || 'Pembeli'}
-                        {order.buyerContactPhone ? ` (${order.buyerContactPhone})` : ''}
-                      </p>
-                    </div>
-                    <div className='flex flex-wrap items-center gap-2'>
-                      {order.status === 'processing' && <ReadyToggleButton orderId={order.id} />}
-                      <Button
-                        type='button'
-                        size='sm'
-                        variant='outline'
-                        onClick={() => onSelectOrder(order.id)}
-                      >
-                        <Eye data-icon='inline-start' aria-hidden='true' />
-                        <span>Detail</span>
-                      </Button>
-                    </div>
-                  </div>
+                      <div className='flex flex-wrap items-center gap-2'>
+                        {order.status === 'processing' && <ReadyToggleButton orderId={order.id} />}
+                        <Button
+                          type='button'
+                          size='sm'
+                          variant='outline'
+                          onClick={() => onSelectOrder(order.id)}
+                        >
+                          <Eye data-icon='inline-start' aria-hidden='true' />
+                          <span>Detail</span>
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
                 ))}
               </CardContent>
             </Card>

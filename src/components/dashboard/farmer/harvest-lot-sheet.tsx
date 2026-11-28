@@ -4,6 +4,7 @@ import { useForm } from '@tanstack/react-form'
 import { AlertCircle } from 'lucide-react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DatePickerField } from '@/components/ui/date-picker'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -108,35 +109,44 @@ function HarvestLotForm({
     >
       {activeMutation.error && (
         <Alert variant='destructive'>
-          <AlertCircle className='size-4' />
+          <AlertCircle />
           <AlertDescription>{activeMutation.error.message}</AlertDescription>
         </Alert>
       )}
 
       <FieldGroup>
         <form.Field name='farmId'>
-          {(field) => (
-            <Field>
-              <FieldLabel>Kebun Asal (Opsional)</FieldLabel>
-              <Select
-                value={field.state.value}
-                onValueChange={(value) => field.handleChange(value ?? '')}
-              >
-                <SelectTrigger className='h-11 w-full'>
-                  <SelectValue placeholder='Pilih kebun asal' />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {activeFarms.map((farm) => (
-                      <SelectItem key={farm.id} value={farm.id}>
-                        {farm.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </Field>
-          )}
+          {(field) => {
+            const farmItems = [
+              { value: '__none__', label: 'Tidak ditautkan ke kebun' },
+              ...activeFarms.map((farm) => ({ value: farm.id, label: farm.name })),
+            ]
+            return (
+              <Field>
+                <FieldLabel>Kebun Asal (Opsional)</FieldLabel>
+                <Select
+                  items={farmItems}
+                  value={field.state.value || '__none__'}
+                  onValueChange={(value) =>
+                    field.handleChange(value === '__none__' || !value ? '' : value)
+                  }
+                >
+                  <SelectTrigger className='h-11 w-full'>
+                    <SelectValue placeholder='Pilih kebun asal' />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {farmItems.map((farm) => (
+                        <SelectItem key={farm.value} value={farm.value}>
+                          {farm.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            )
+          }}
         </form.Field>
 
         <form.Field
@@ -167,30 +177,37 @@ function HarvestLotForm({
 
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
           <form.Field name='category'>
-            {(field) => (
-              <Field>
-                <FieldLabel>Kategori</FieldLabel>
-                <Select
-                  value={field.state.value}
-                  onValueChange={(value) => {
-                    if (value) field.handleChange(value)
-                  }}
-                >
-                  <SelectTrigger className='h-11 w-full'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {mainCategories.map((cat) => (
-                        <SelectItem key={cat.slug} value={cat.label}>
-                          {cat.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-            )}
+            {(field) => {
+              const categoryItems = mainCategories.map((cat) => ({
+                value: cat.label,
+                label: cat.label,
+              }))
+              return (
+                <Field>
+                  <FieldLabel>Kategori</FieldLabel>
+                  <Select
+                    items={categoryItems}
+                    value={field.state.value}
+                    onValueChange={(value) => {
+                      if (value) field.handleChange(value)
+                    }}
+                  >
+                    <SelectTrigger className='h-11 w-full'>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        {categoryItems.map((cat) => (
+                          <SelectItem key={cat.value} value={cat.value}>
+                            {cat.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )
+            }}
           </form.Field>
 
           <form.Field name='condition'>
@@ -198,6 +215,7 @@ function HarvestLotForm({
               <Field>
                 <FieldLabel>Kondisi</FieldLabel>
                 <Select
+                  items={OFFER_CONDITION_OPTIONS}
                   value={field.state.value}
                   onValueChange={(value) => {
                     if (value) field.handleChange(value as CommodityCondition)
@@ -226,13 +244,12 @@ function HarvestLotForm({
             {(field) => (
               <Field>
                 <FieldLabel htmlFor={field.name}>Tanggal Panen</FieldLabel>
-                <Input
+                <DatePickerField
                   id={field.name}
-                  type='date'
                   value={field.state.value}
                   onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  className='h-11'
+                  onValueChange={field.handleChange}
+                  triggerClassName='h-11'
                 />
               </Field>
             )}
@@ -303,7 +320,7 @@ function HarvestLotForm({
           Batal
         </Button>
         <Button type='submit' disabled={activeMutation.isPending} className='min-h-11'>
-          {activeMutation.isPending && <Spinner className='mr-2 size-4' />}
+          {activeMutation.isPending && <Spinner data-icon='inline-start' />}
           {isEdit ? 'Simpan Perubahan' : 'Simpan Catatan'}
         </Button>
       </SheetFooter>

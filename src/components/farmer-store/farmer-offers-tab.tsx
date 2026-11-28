@@ -69,6 +69,13 @@ const sortLabels: Record<FarmerOfferSort, string> = {
   terbaru: 'Terbaru',
 }
 
+const sortOptions: ReadonlyArray<{ value: FarmerOfferSort; label: string }> = [
+  { value: 'terdekat', label: sortLabels.terdekat },
+  { value: 'expiring', label: sortLabels.expiring },
+  { value: 'termurah', label: sortLabels.termurah },
+  { value: 'terbaru', label: sortLabels.terbaru },
+]
+
 function ShowcaseList({
   showcases,
   selectedShowcase,
@@ -201,6 +208,7 @@ export function FarmerOffersTab({
             </InputGroup>
 
             <Select
+              items={sortOptions}
               value={sort}
               onValueChange={(value) => {
                 if (value) {
@@ -213,10 +221,11 @@ export function FarmerOffersTab({
               </SelectTrigger>
               <SelectContent align='end'>
                 <SelectGroup>
-                  <SelectItem value='terdekat'>{sortLabels.terdekat}</SelectItem>
-                  <SelectItem value='expiring'>{sortLabels.expiring}</SelectItem>
-                  <SelectItem value='termurah'>{sortLabels.termurah}</SelectItem>
-                  <SelectItem value='terbaru'>{sortLabels.terbaru}</SelectItem>
+                  {sortOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>

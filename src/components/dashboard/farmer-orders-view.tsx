@@ -77,18 +77,23 @@ export function FarmerOrdersView() {
     [orders, today]
   )
 
+  const farmNameById = useMemo(() => new Map(farms.map((farm) => [farm.id, farm.name])), [farms])
+
   const columns = useMemo(
     () => [
       columnHelper.accessor('commodityName', {
         id: 'commodityName',
-        header: 'Komoditas & ID',
-        meta: { label: 'Komoditas & ID' },
+        header: 'Komoditas & Kebun',
+        meta: { label: 'Komoditas & Kebun' },
         cell: (info) => {
           const order = info.row.original
+          const sourceLabel =
+            (order.farmId ? farmNameById.get(order.farmId) : undefined) ??
+            order.pickupLocation.address
           return (
             <div className='flex min-w-0 flex-col gap-0.5'>
               <span className='font-medium text-foreground'>{order.commodityName}</span>
-              <span className='font-mono text-meta text-muted-foreground'>{order.id}</span>
+              <span className='text-meta text-muted-foreground'>{sourceLabel}</span>
             </div>
           )
         },
@@ -198,7 +203,7 @@ export function FarmerOrdersView() {
         },
       }),
     ],
-    []
+    [farmNameById]
   )
 
   return (
@@ -229,7 +234,7 @@ export function FarmerOrdersView() {
               columns={columns}
               caption='Daftar pesanan masuk milik petani'
               rowHeaderColumnId='commodityName'
-              searchPlaceholder='Cari komoditas, ID pesanan, atau pembeli...'
+              searchPlaceholder='Cari komoditas, kebun, atau pembeli...'
               searchAriaLabel='Cari pesanan masuk'
               filterSlot={
                 <DashboardFilterSelect
@@ -265,6 +270,7 @@ export function FarmerOrdersView() {
 
       <OrderDetailSheet
         order={selectedOrder}
+        farmName={selectedOrder?.farmId ? farmNameById.get(selectedOrder.farmId) : undefined}
         onOpenChange={(open) => {
           if (!open) setSelectedOrderId(null)
         }}

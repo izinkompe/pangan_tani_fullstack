@@ -4,6 +4,7 @@ import { ArrowRight, Sprout } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { matchesOfferCategory, type BuyerCategorySlug } from '@/lib/data/categories'
 import { getRemainingNeedKg, isActiveNeed } from '@/lib/data/needs-board-helpers'
@@ -59,8 +60,8 @@ export function MatchedNeeds({
     <Card>
       <CardHeader className='flex flex-row flex-wrap items-center justify-between gap-2'>
         <div>
-          <CardTitle className='flex items-center gap-2 text-base font-semibold'>
-            <Sprout className='size-4 text-primary' aria-hidden='true' />
+          <CardTitle className='flex items-center gap-2'>
+            <Sprout className='icon-sm text-primary' aria-hidden='true' />
             <span>Permintaan Pembeli yang Cocok</span>
           </CardTitle>
           <CardDescription>
@@ -79,38 +80,42 @@ export function MatchedNeeds({
       </CardHeader>
       <CardContent>
         {matched.length === 0 ? (
-          <p className='text-sm text-muted-foreground'>
-            Belum ada permintaan terbuka yang cocok dengan komoditas Anda saat ini.
-          </p>
+          <Empty className='border border-dashed'>
+            <EmptyHeader>
+              <EmptyTitle>Belum ada permintaan cocok</EmptyTitle>
+              <EmptyDescription>
+                Belum ada permintaan terbuka yang cocok dengan komoditas Anda saat ini.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
             {matched.map((need) => (
-              <div
-                key={need.id}
-                className='flex items-center justify-between gap-3 rounded-lg border p-3'
-              >
-                <div className='min-w-0 space-y-0.5'>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <span className='truncate font-medium'>{need.commodityName}</span>
-                    <Badge variant='outline'>{formatWeightKg(getRemainingNeedKg(need))}</Badge>
+              <Card key={need.id} size='sm'>
+                <CardContent className='flex items-center justify-between gap-3'>
+                  <div className='flex min-w-0 flex-col gap-0.5'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <span className='truncate font-medium'>{need.commodityName}</span>
+                      <Badge variant='outline'>{formatWeightKg(getRemainingNeedKg(need))}</Badge>
+                    </div>
+                    <p className='truncate text-sm text-muted-foreground'>
+                      {need.targetArea} · Butuh {formatDate(need.targetDate)}
+                    </p>
                   </div>
-                  <p className='truncate text-sm text-muted-foreground'>
-                    {need.targetArea} · Butuh {formatDate(need.targetDate)}
-                  </p>
-                </div>
-                <Button
-                  size='sm'
-                  variant='outline'
-                  nativeButton={false}
-                  render={
-                    <Link
-                      href={`/dashboard/papan-kebutuhan?request=${encodeURIComponent(need.id)}`}
-                    />
-                  }
-                >
-                  Tanggapi
-                </Button>
-              </div>
+                  <Button
+                    size='sm'
+                    variant='outline'
+                    nativeButton={false}
+                    render={
+                      <Link
+                        href={`/dashboard/papan-kebutuhan?request=${encodeURIComponent(need.id)}`}
+                      />
+                    }
+                  >
+                    Tanggapi
+                  </Button>
+                </CardContent>
+              </Card>
             ))}
           </div>
         )}

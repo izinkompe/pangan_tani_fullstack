@@ -82,6 +82,9 @@ export function isSafeAvatarUrl(candidate?: string | null): string | null {
   if (/^\/images\/[a-zA-Z0-9/_-]+\.(?:png|jpe?g|webp)$/.test(trimmed)) {
     return trimmed
   }
+  if (/^\/api\/uploads\/[a-zA-Z0-9._~%-]+$/.test(trimmed) && !trimmed.includes('..')) {
+    return trimmed
+  }
 
   try {
     const parsed = new URL(trimmed)

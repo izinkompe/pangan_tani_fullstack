@@ -12,6 +12,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatWeightKg } from '@/lib/format'
 import type { Complaint } from '@/types/api/complaints'
@@ -82,106 +83,122 @@ export function OrderActionCenter({
       </CardHeader>
       <CardContent>
         {totalActions === 0 ? (
-          <p className='text-sm text-muted-foreground'>
-            Semua pesanan, jadwal pickup, dan klarifikasi telah tertangani.
-          </p>
+          <Empty className='border border-dashed'>
+            <EmptyHeader>
+              <EmptyTitle>Semua tugas telah tertangani</EmptyTitle>
+              <EmptyDescription>
+                Semua pesanan, jadwal pickup, dan klarifikasi telah tertangani.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
-            <div className='flex items-start justify-between gap-3 rounded-lg border p-3.5'>
-              <div className='flex items-start gap-3'>
-                <PackageCheck className='mt-0.5 size-5 shrink-0 text-primary' aria-hidden='true' />
-                <div>
-                  <p className='text-sm font-semibold'>Pesanan terbayar perlu disiapkan</p>
-                  <p className='text-sm text-muted-foreground'>
-                    {summary.pendingProcessing.length} pesanan siap dipacking
-                    {summary.pendingProcessing[0]
-                      ? ` · ${summary.pendingProcessing[0].commodityName} (${formatWeightKg(summary.pendingProcessing[0].quantityKg)})`
-                      : ''}
-                  </p>
-                </div>
-              </div>
-              <Button
-                size='sm'
-                variant='outline'
-                nativeButton={false}
-                render={<Link href='/dashboard/pesanan' />}
-              >
-                Proses
-              </Button>
-            </div>
-
-            <div className='flex items-start justify-between gap-3 rounded-lg border p-3.5'>
-              <div className='flex items-start gap-3'>
-                <CalendarClock className='mt-0.5 size-5 shrink-0 text-primary' aria-hidden='true' />
-                <div>
-                  <p className='text-sm font-semibold'>Agenda pickup hari ini</p>
-                  <p className='text-sm text-muted-foreground'>
-                    {summary.upcomingTodayPickups.length} jadwal pengambilan tanggal {todayDate}
-                  </p>
-                </div>
-              </div>
-              <Button
-                size='sm'
-                variant='outline'
-                nativeButton={false}
-                render={<Link href='/dashboard/pesanan?tab=today' />}
-              >
-                Lihat
-              </Button>
-            </div>
-
-            <div className='flex items-start justify-between gap-3 rounded-lg border p-3.5'>
-              <div className='flex items-start gap-3'>
-                <RotateCcw
-                  className='mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400'
-                  aria-hidden='true'
-                />
-                <div>
-                  <p className='text-sm font-semibold'>Keputusan restock pesanan batal</p>
-                  <p className='text-sm text-muted-foreground'>
-                    {summary.pendingRestock.length} pesanan batal menunggu keputusan stok
-                  </p>
-                </div>
-              </div>
-              <Button
-                size='sm'
-                variant='outline'
-                nativeButton={false}
-                render={<Link href='/dashboard/pesanan' />}
-              >
-                Putuskan
-              </Button>
-            </div>
-
-            <div className='flex items-start justify-between gap-3 rounded-lg border p-3.5'>
-              <div className='flex items-start gap-3'>
-                {summary.openComplaints.length > 0 ? (
-                  <AlertTriangle
-                    className='mt-0.5 size-5 shrink-0 text-destructive'
+            <Card size='sm'>
+              <CardContent className='flex items-start justify-between gap-3'>
+                <div className='flex items-start gap-3'>
+                  <PackageCheck
+                    className='mt-0.5 size-5 shrink-0 text-primary'
                     aria-hidden='true'
                   />
-                ) : (
-                  <MessageSquareWarning
-                    className='mt-0.5 size-5 shrink-0 text-muted-foreground'
+                  <div>
+                    <p className='text-sm font-semibold'>Pesanan terbayar perlu disiapkan</p>
+                    <p className='text-sm text-muted-foreground'>
+                      {summary.pendingProcessing.length} pesanan siap dipacking
+                      {summary.pendingProcessing[0]
+                        ? ` · ${summary.pendingProcessing[0].commodityName} (${formatWeightKg(summary.pendingProcessing[0].quantityKg)})`
+                        : ''}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  nativeButton={false}
+                  render={<Link href='/dashboard/pesanan' />}
+                >
+                  Proses
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card size='sm'>
+              <CardContent className='flex items-start justify-between gap-3'>
+                <div className='flex items-start gap-3'>
+                  <CalendarClock
+                    className='mt-0.5 size-5 shrink-0 text-primary'
                     aria-hidden='true'
                   />
-                )}
-                <div>
-                  <p className='text-sm font-semibold'>Klarifikasi &amp; pengaduan terbuka</p>
-                  <p className='text-sm text-muted-foreground'>
-                    {summary.openComplaints.length} pengaduan menunggu tanggapan petani
-                  </p>
+                  <div>
+                    <p className='text-sm font-semibold'>Agenda pickup hari ini</p>
+                    <p className='text-sm text-muted-foreground'>
+                      {summary.upcomingTodayPickups.length} jadwal pengambilan tanggal {todayDate}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <Button
-                size='sm'
-                variant='outline'
-                nativeButton={false}
-                render={<Link href='/dashboard/pengaduan' />}
-              >
-                Tanggapi
-              </Button>
-            </div>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  nativeButton={false}
+                  render={<Link href='/dashboard/pesanan?tab=today' />}
+                >
+                  Lihat
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card size='sm'>
+              <CardContent className='flex items-start justify-between gap-3'>
+                <div className='flex items-start gap-3'>
+                  <RotateCcw className='mt-0.5 size-5 shrink-0 text-primary' aria-hidden='true' />
+                  <div>
+                    <p className='text-sm font-semibold'>Keputusan restock pesanan batal</p>
+                    <p className='text-sm text-muted-foreground'>
+                      {summary.pendingRestock.length} pesanan batal menunggu keputusan stok
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  nativeButton={false}
+                  render={<Link href='/dashboard/pesanan' />}
+                >
+                  Putuskan
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card size='sm'>
+              <CardContent className='flex items-start justify-between gap-3'>
+                <div className='flex items-start gap-3'>
+                  {summary.openComplaints.length > 0 ? (
+                    <AlertTriangle
+                      className='mt-0.5 size-5 shrink-0 text-destructive'
+                      aria-hidden='true'
+                    />
+                  ) : (
+                    <MessageSquareWarning
+                      className='mt-0.5 size-5 shrink-0 text-muted-foreground'
+                      aria-hidden='true'
+                    />
+                  )}
+                  <div>
+                    <p className='text-sm font-semibold'>Klarifikasi &amp; pengaduan terbuka</p>
+                    <p className='text-sm text-muted-foreground'>
+                      {summary.openComplaints.length} pengaduan menunggu tanggapan petani
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  size='sm'
+                  variant='outline'
+                  nativeButton={false}
+                  render={<Link href='/dashboard/pengaduan' />}
+                >
+                  Tanggapi
+                </Button>
+              </CardContent>
+            </Card>
           </div>
         )}
       </CardContent>

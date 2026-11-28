@@ -200,6 +200,7 @@ function OfferStockForm({
               <Field>
                 <FieldLabel htmlFor='adjust-condition'>Kondisi komoditas</FieldLabel>
                 <Select
+                  items={CONDITION_OPTIONS}
                   value={field.state.value}
                   onValueChange={(value) => {
                     if (value) field.handleChange(value as CommodityCondition)

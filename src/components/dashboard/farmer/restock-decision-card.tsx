@@ -15,11 +15,11 @@ export function RestockDecisionCard({
   onSuccess: (message: string) => void
 }) {
   return (
-    <Card size='sm' className='border-amber-500/40 bg-amber-50/40 dark:bg-amber-950/15'>
-      <CardHeader className='pb-2'>
+    <Card size='sm'>
+      <CardHeader>
         <CardTitle className='flex items-center gap-2 text-sm font-semibold'>
-          <RotateCcw className='size-4 text-amber-700 dark:text-amber-400' aria-hidden='true' />
-          <span>Keputusan Stok Pesanan Batal (BR-06)</span>
+          <RotateCcw className='icon-sm text-primary' aria-hidden='true' />
+          <span>Keputusan Stok Pesanan Batal</span>
         </CardTitle>
         <CardDescription>
           Pesanan {formatWeightKg(order.quantityKg)} {order.commodityName} dibatalkan. Tentukan

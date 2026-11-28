@@ -4,6 +4,7 @@ import { useForm } from '@tanstack/react-form'
 import { AlertCircle, CalendarClock, RotateCcw } from 'lucide-react'
 import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DatePickerField } from '@/components/ui/date-picker'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -84,12 +85,11 @@ export function ScheduleProposalForm({
                   return (
                     <Field data-invalid={isInvalid || undefined}>
                       <FieldLabel htmlFor='prop-date'>Tanggal</FieldLabel>
-                      <Input
+                      <DatePickerField
                         id='prop-date'
-                        type='date'
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
+                        onValueChange={field.handleChange}
                         aria-invalid={isInvalid || undefined}
                       />
                       {isInvalid && <FieldError errors={errors} />}

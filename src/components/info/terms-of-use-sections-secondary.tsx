@@ -176,7 +176,7 @@ export function TermsLegalAndGeneralSections() {
           lain tanpa persetujuan tertulis dari PanganTani. Bagian-bagian berikut akan tetap berlaku
           meskipun akun atau Perjanjian ini berakhir:
         </p>
-        <ul className='list-disc space-y-1.5 pl-6'>
+        <ul className='list-disc flex flex-col gap-1.5 pl-6'>
           {SURVIVAL_SECTIONS.map((sectionTitle) => (
             <li key={sectionTitle}>{sectionTitle}</li>
           ))}

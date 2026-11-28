@@ -30,7 +30,10 @@ import {
   DynamicPriceSection,
   HarvestLotSelector,
   OFFER_CONDITION_OPTIONS,
+  OfferDeadlineField,
   OfferFormActions,
+  OfferHarvestDateField,
+  OfferPortionNoteField,
   ScheduleSlotsEditor,
   buildOfferFormDefaults,
   toOfferDateInputValue,
@@ -229,57 +232,71 @@ export function OfferFormBody({
 
             <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
               <form.Field name='farmId'>
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor='offer-farm-id'>Kebun asal panen</FieldLabel>
-                    <Select
-                      value={field.state.value}
-                      onValueChange={(val) => {
-                        if (val) field.handleChange(val)
-                      }}
-                    >
-                      <SelectTrigger id='offer-farm-id'>
-                        <SelectValue placeholder='Pilih kebun aktif' />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {activeFarms.map((farm) => (
-                            <SelectItem key={farm.id} value={farm.id}>
-                              {farm.name} ({farm.areaName})
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
+                {(field) => {
+                  const farmItems = activeFarms.map((farm) => ({
+                    value: farm.id,
+                    label: `${farm.name} (${farm.areaName})`,
+                  }))
+                  return (
+                    <Field>
+                      <FieldLabel htmlFor='offer-farm-id'>Kebun asal panen</FieldLabel>
+                      <Select
+                        items={farmItems}
+                        value={field.state.value}
+                        onValueChange={(val) => {
+                          if (val) field.handleChange(val)
+                        }}
+                      >
+                        <SelectTrigger id='offer-farm-id'>
+                          <SelectValue placeholder='Pilih kebun aktif' />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {farmItems.map((farm) => (
+                              <SelectItem key={farm.value} value={farm.value}>
+                                {farm.label}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )
+                }}
               </form.Field>
 
               <form.Field name='category'>
-                {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor='offer-category'>Kategori komoditas</FieldLabel>
-                    <Select
-                      value={field.state.value}
-                      onValueChange={(val) => {
-                        if (val) field.handleChange(val)
-                      }}
-                    >
-                      <SelectTrigger id='offer-category'>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          {mainCategories.map((cat) => (
-                            <SelectItem key={cat.slug} value={cat.label}>
-                              {cat.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
+                {(field) => {
+                  const categoryItems = mainCategories.map((cat) => ({
+                    value: cat.label,
+                    label: cat.label,
+                  }))
+                  return (
+                    <Field>
+                      <FieldLabel htmlFor='offer-category'>Kategori komoditas</FieldLabel>
+                      <Select
+                        items={categoryItems}
+                        value={field.state.value}
+                        onValueChange={(val) => {
+                          if (val) field.handleChange(val)
+                        }}
+                      >
+                        <SelectTrigger id='offer-category'>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            {categoryItems.map((cat) => (
+                              <SelectItem key={cat.value} value={cat.value}>
+                                {cat.label}
+                              </SelectItem>
+                            ))}
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )
+                }}
               </form.Field>
             </div>
 
@@ -312,6 +329,7 @@ export function OfferFormBody({
                   <Field>
                     <FieldLabel htmlFor='offer-condition'>Kondisi pangan</FieldLabel>
                     <Select
+                      items={OFFER_CONDITION_OPTIONS}
                       value={field.state.value}
                       onValueChange={(val) => {
                         if (val) field.handleChange(val as CommodityCondition)
@@ -336,17 +354,12 @@ export function OfferFormBody({
 
               <form.Field name='harvestDate'>
                 {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor='offer-harvest-date'>Tanggal panen</FieldLabel>
-                    <Input
-                      id='offer-harvest-date'
-                      name={field.name}
-                      type='date'
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(event) => field.handleChange(event.target.value)}
-                    />
-                  </Field>
+                  <OfferHarvestDateField
+                    name={field.name}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onValueChange={field.handleChange}
+                  />
                 )}
               </form.Field>
             </div>
@@ -411,38 +424,24 @@ export function OfferFormBody({
 
               <form.Field name='orderDeadline'>
                 {(field) => (
-                  <Field>
-                    <FieldLabel htmlFor='offer-deadline'>Batas waktu pemesanan</FieldLabel>
-                    <Input
-                      id='offer-deadline'
-                      name={field.name}
-                      type='datetime-local'
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(event) => field.handleChange(event.target.value)}
-                    />
-                  </Field>
+                  <OfferDeadlineField
+                    name={field.name}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onValueChange={field.handleChange}
+                  />
                 )}
               </form.Field>
             </div>
 
             <form.Field name='estimatedPortionNote'>
               {(field) => (
-                <Field>
-                  <FieldLabel htmlFor='offer-portion-note'>
-                    Catatan estimasi isi per kg (opsional)
-                  </FieldLabel>
-                  <Input
-                    id='offer-portion-note'
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder='Contoh: Estimasi ±6–8 buah ukuran campur per kg'
-                    maxLength={160}
-                  />
-                  <FieldDescription>Tidak mengubah satuan transaksi kg.</FieldDescription>
-                </Field>
+                <OfferPortionNoteField
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onValueChange={field.handleChange}
+                />
               )}
             </form.Field>
 

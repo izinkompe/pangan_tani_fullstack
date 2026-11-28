@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { DatePickerField } from '@/components/ui/date-picker'
 import { Spinner } from '@/components/ui/spinner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
@@ -22,6 +23,52 @@ import type { HarvestLot } from '@/types/api/harvest-lots'
 import type { CommodityCondition, Offer, ScheduleSlot } from '@/types/api/offers'
 import { mainCategories } from '@/lib/data/categories'
 import { DynamicPricePreview } from './dynamic-price-preview'
+
+interface OfferFieldProps {
+  name: string
+  value: string
+  onBlur: () => void
+  onValueChange: (value: string) => void
+}
+
+export function OfferHarvestDateField(props: OfferFieldProps) {
+  return (
+    <Field>
+      <FieldLabel htmlFor='offer-harvest-date'>Tanggal panen</FieldLabel>
+      <DatePickerField id='offer-harvest-date' {...props} />
+    </Field>
+  )
+}
+
+export function OfferDeadlineField({ onValueChange, ...props }: OfferFieldProps) {
+  return (
+    <Field>
+      <FieldLabel htmlFor='offer-deadline'>Batas waktu pemesanan</FieldLabel>
+      <Input
+        id='offer-deadline'
+        type='datetime-local'
+        onChange={(event) => onValueChange(event.target.value)}
+        {...props}
+      />
+    </Field>
+  )
+}
+
+export function OfferPortionNoteField({ onValueChange, ...props }: OfferFieldProps) {
+  return (
+    <Field>
+      <FieldLabel htmlFor='offer-portion-note'>Catatan estimasi isi per kg (opsional)</FieldLabel>
+      <Input
+        id='offer-portion-note'
+        onChange={(event) => onValueChange(event.target.value)}
+        placeholder='Contoh: Estimasi ±6–8 buah ukuran campur per kg'
+        maxLength={160}
+        {...props}
+      />
+      <FieldDescription>Tidak mengubah satuan transaksi kg.</FieldDescription>
+    </Field>
+  )
+}
 
 export function buildOfferFormDefaults({
   existingOffer,
@@ -249,13 +296,12 @@ export function ScheduleSlotsEditor({
             <CardContent className='grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]'>
               <Field>
                 <FieldLabel htmlFor={`slot-date-${index}`}>Tanggal</FieldLabel>
-                <Input
+                <DatePickerField
                   id={`slot-date-${index}`}
-                  type='date'
                   value={slot.date}
-                  onChange={(event) => {
+                  onValueChange={(date) => {
                     const next = [...slots]
-                    next[index] = { ...slot, date: event.target.value }
+                    next[index] = { ...slot, date }
                     onChange(next)
                   }}
                 />
@@ -318,10 +364,19 @@ export function HarvestLotSelector({
   const availableLots = lots.filter((lot) => lot.remainingKg > 0 || lot.id === selectedLotId)
   if (availableLots.length === 0) return null
 
+  const lotItems = [
+    { value: '__none__', label: 'Tidak ditautkan (isi manual)' },
+    ...availableLots.map((lot) => ({
+      value: lot.id,
+      label: `${lot.commodityName} · Sisa ${formatWeightKg(lot.remainingKg)}`,
+    })),
+  ]
+
   return (
     <Field>
       <FieldLabel htmlFor='offer-harvest-lot-id'>Ambil dari Catatan Panen (Opsional)</FieldLabel>
       <Select
+        items={lotItems}
         value={selectedLotId || '__none__'}
         onValueChange={(value) => onSelectLot(value === '__none__' || !value ? '' : value)}
       >
@@ -330,10 +385,9 @@ export function HarvestLotSelector({
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
-            <SelectItem value='__none__'>Tidak ditautkan (isi manual)</SelectItem>
-            {availableLots.map((lot) => (
-              <SelectItem key={lot.id} value={lot.id}>
-                {lot.commodityName} · Sisa {formatWeightKg(lot.remainingKg)}
+            {lotItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
               </SelectItem>
             ))}
           </SelectGroup>

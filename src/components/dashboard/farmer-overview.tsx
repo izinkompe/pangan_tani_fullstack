@@ -35,7 +35,7 @@ export function FarmerOverview({ user }: FarmerOverviewProps) {
   const storeCommodities = store?.primaryCommodities ?? user?.primaryCommodities ?? []
 
   return (
-    <div className='flex flex-col gap-6'>
+    <div className='flex w-full flex-col gap-6'>
       <DashboardPageHeader
         title={`Selamat datang, ${displayName}`}
         subtitle={organization}

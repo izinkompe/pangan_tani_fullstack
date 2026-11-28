@@ -150,34 +150,35 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
   ]
 
   return (
-    <div className='space-y-6'>
+    <div className='flex flex-col gap-6'>
       <Card>
         <CardHeader className='flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'>
-          <div className='space-y-1'>
+          <div className='flex flex-col gap-1'>
             <CardTitle>Status Verifikasi Petani</CardTitle>
             <CardDescription>{config.description}</CardDescription>
           </div>
           <Badge variant={config.variant}>{config.label}</Badge>
         </CardHeader>
-        <CardContent className='space-y-6'>
+        <CardContent className='flex flex-col gap-6'>
           <div className='grid grid-cols-1 gap-3 sm:grid-cols-3'>
             {steps.map((item) => (
-              <div
+              <Card
                 key={item.step}
-                className={`flex items-center gap-3 rounded-lg border p-3 ${
-                  item.done ? 'border-primary/40 bg-primary/5' : 'bg-muted/30'
-                }`}
+                size='sm'
+                className={item.done ? 'border-primary/40 bg-primary/5' : 'bg-muted/30'}
               >
-                {item.done ? (
-                  <CheckCircle2 className='size-5 shrink-0 text-primary' aria-hidden='true' />
-                ) : (
-                  <Clock className='size-5 shrink-0 text-muted-foreground' aria-hidden='true' />
-                )}
-                <div>
-                  <p className='text-meta text-muted-foreground'>Tahap {item.step}</p>
-                  <p className='text-sm font-medium'>{item.label}</p>
-                </div>
-              </div>
+                <CardContent className='flex items-center gap-3'>
+                  {item.done ? (
+                    <CheckCircle2 className='size-5 shrink-0 text-primary' aria-hidden='true' />
+                  ) : (
+                    <Clock className='size-5 shrink-0 text-muted-foreground' aria-hidden='true' />
+                  )}
+                  <div>
+                    <p className='text-meta text-muted-foreground'>Tahap {item.step}</p>
+                    <p className='text-sm font-medium'>{item.label}</p>
+                  </div>
+                </CardContent>
+              </Card>
             ))}
           </div>
 
@@ -186,9 +187,9 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
             detail.farmReviewNote ||
             detail.profileReviewNote) && (
             <Alert variant={detail.status === 'approved' ? 'default' : 'destructive'}>
-              <ShieldAlert className='size-4' />
+              <ShieldAlert aria-hidden='true' />
               <AlertTitle>Catatan Peninjauan Admin</AlertTitle>
-              <AlertDescription className='mt-2 space-y-1 text-sm'>
+              <AlertDescription className='mt-2 flex flex-col gap-1 text-sm'>
                 {detail.reviewNotes && <p>{detail.reviewNotes}</p>}
                 {detail.identityReviewNote && (
                   <p>
@@ -210,46 +211,52 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
           )}
 
           <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
-            <div className='rounded-lg border p-3'>
-              <p className='text-meta text-muted-foreground'>NIK Terdaftar</p>
-              <p className='mt-1 font-mono text-sm font-medium'>{detail.maskedIdCardNumber}</p>
-            </div>
-            <div className='rounded-lg border p-3'>
-              <p className='text-meta text-muted-foreground'>Foto KTP</p>
-              <div className='mt-1 flex items-center gap-2 text-sm'>
-                <FileCheck2 className='size-4 text-primary' aria-hidden='true' />
-                {detail.identityReadUrl ? (
-                  <a
-                    href={detail.identityReadUrl}
-                    target='_blank'
-                    rel='noreferrer'
-                    className='font-medium text-primary underline underline-offset-4'
-                  >
-                    Lihat berkas (120 dtk)
-                  </a>
-                ) : (
-                  <span className='truncate text-muted-foreground'>Tersimpan aman</span>
-                )}
-              </div>
-            </div>
-            <div className='rounded-lg border p-3'>
-              <p className='text-meta text-muted-foreground'>Dokumen Kebun</p>
-              <div className='mt-1 flex items-center gap-2 text-sm'>
-                <FileCheck2 className='size-4 text-primary' aria-hidden='true' />
-                {detail.farmReadUrl ? (
-                  <a
-                    href={detail.farmReadUrl}
-                    target='_blank'
-                    rel='noreferrer'
-                    className='font-medium text-primary underline underline-offset-4'
-                  >
-                    Lihat berkas (120 dtk)
-                  </a>
-                ) : (
-                  <span className='truncate text-muted-foreground'>Tersimpan aman</span>
-                )}
-              </div>
-            </div>
+            <Card size='sm'>
+              <CardContent className='flex flex-col gap-1'>
+                <p className='text-meta text-muted-foreground'>NIK Terdaftar</p>
+                <p className='font-mono text-sm font-medium'>{detail.maskedIdCardNumber}</p>
+              </CardContent>
+            </Card>
+            <Card size='sm'>
+              <CardContent className='flex flex-col gap-1'>
+                <p className='text-meta text-muted-foreground'>Foto KTP</p>
+                <div className='flex items-center gap-2 text-sm'>
+                  <FileCheck2 className='icon-sm text-primary' aria-hidden='true' />
+                  {detail.identityReadUrl ? (
+                    <a
+                      href={detail.identityReadUrl}
+                      target='_blank'
+                      rel='noreferrer'
+                      className='font-medium text-primary underline underline-offset-4'
+                    >
+                      Lihat berkas (120 dtk)
+                    </a>
+                  ) : (
+                    <span className='truncate text-muted-foreground'>Tersimpan aman</span>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+            <Card size='sm'>
+              <CardContent className='flex flex-col gap-1'>
+                <p className='text-meta text-muted-foreground'>Dokumen Kebun</p>
+                <div className='flex items-center gap-2 text-sm'>
+                  <FileCheck2 className='icon-sm text-primary' aria-hidden='true' />
+                  {detail.farmReadUrl ? (
+                    <a
+                      href={detail.farmReadUrl}
+                      target='_blank'
+                      rel='noreferrer'
+                      className='font-medium text-primary underline underline-offset-4'
+                    >
+                      Lihat berkas (120 dtk)
+                    </a>
+                  ) : (
+                    <span className='truncate text-muted-foreground'>Tersimpan aman</span>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
           {detail.reviewedAt && (
@@ -259,38 +266,44 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
           )}
 
           {!needsRevision && (
-            <div className='flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between'>
-              <div className='space-y-1 text-sm'>
-                <p className='font-medium text-foreground'>
-                  {detail.status === 'approved'
-                    ? 'Semua fitur penawaran dan Papan Kebutuhan sudah aktif.'
-                    : 'Anda sudah bisa mengakses Dashboard sambil menunggu Admin.'}
-                </p>
-                <p className='text-muted-foreground'>
-                  {detail.status === 'approved'
-                    ? 'Mulai terbitkan penawaran panen atau tanggapi permintaan pembeli.'
-                    : 'Anda dapat mengatur toko, menambah kebun, mencatat panen, dan menyimpan draf penawaran.'}
-                </p>
-              </div>
-              <div className='flex flex-wrap gap-2'>
-                <Button variant='outline' nativeButton={false} render={<Link href='/dashboard' />}>
-                  Ke Ringkasan Dashboard
-                </Button>
-                {detail.status === 'approved' ? (
-                  <Button nativeButton={false} render={<Link href='/dashboard/penawaran/baru' />}>
-                    Terbitkan Penawaran
-                  </Button>
-                ) : (
+            <Card size='sm' className='bg-muted/30'>
+              <CardContent className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='flex flex-col gap-1 text-sm'>
+                  <p className='font-medium text-foreground'>
+                    {detail.status === 'approved'
+                      ? 'Semua fitur penawaran dan Papan Kebutuhan sudah aktif.'
+                      : 'Anda sudah bisa mengakses Dashboard sambil menunggu Admin.'}
+                  </p>
+                  <p className='text-muted-foreground'>
+                    {detail.status === 'approved'
+                      ? 'Mulai terbitkan penawaran panen atau tanggapi permintaan pembeli.'
+                      : 'Anda dapat mengatur toko, menambah kebun, mencatat panen, dan menyimpan draf penawaran.'}
+                  </p>
+                </div>
+                <div className='flex flex-wrap gap-2'>
                   <Button
-                    type='button'
-                    variant='ghost'
-                    onClick={() => setShowEarlyRevision((prev) => !prev)}
+                    variant='outline'
+                    nativeButton={false}
+                    render={<Link href='/dashboard' />}
                   >
-                    {showEarlyRevision ? 'Tutup Form Koreksi' : 'Koreksi Berkas'}
+                    Ke Ringkasan Dashboard
                   </Button>
-                )}
-              </div>
-            </div>
+                  {detail.status === 'approved' ? (
+                    <Button nativeButton={false} render={<Link href='/dashboard/penawaran/baru' />}>
+                      Terbitkan Penawaran
+                    </Button>
+                  ) : (
+                    <Button
+                      type='button'
+                      variant='ghost'
+                      onClick={() => setShowEarlyRevision((prev) => !prev)}
+                    >
+                      {showEarlyRevision ? 'Tutup Form Koreksi' : 'Koreksi Berkas'}
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           )}
         </CardContent>
       </Card>
@@ -305,10 +318,10 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmitRevision} className='space-y-4'>
+            <form onSubmit={handleSubmitRevision} className='flex flex-col gap-4'>
               {reviseMutation.isError && (
                 <Alert variant='destructive'>
-                  <AlertCircle className='size-4' />
+                  <AlertCircle aria-hidden='true' />
                   <AlertDescription>{reviseMutation.error.message}</AlertDescription>
                 </Alert>
               )}
@@ -339,7 +352,7 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
                         disabled={uploadingField !== null}
                         onChange={(e) => void handleUploadDocument(e.target.files?.[0], 'identity')}
                       />
-                      {uploadingField === 'identity' && <Spinner className='size-4 shrink-0' />}
+                      {uploadingField === 'identity' && <Spinner className='shrink-0' />}
                     </div>
                     <FieldDescription>
                       {identityKey
@@ -358,7 +371,7 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
                         disabled={uploadingField !== null}
                         onChange={(e) => void handleUploadDocument(e.target.files?.[0], 'farm')}
                       />
-                      {uploadingField === 'farm' && <Spinner className='size-4 shrink-0' />}
+                      {uploadingField === 'farm' && <Spinner className='shrink-0' />}
                     </div>
                     <FieldDescription>
                       {farmKey
@@ -373,12 +386,12 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
                 <Button
                   type='submit'
                   disabled={reviseMutation.isPending || uploadingField !== null}
-                  className='min-h-11 gap-2'
+                  className='min-h-11'
                 >
                   {reviseMutation.isPending ? (
-                    <Spinner className='size-4' />
+                    <Spinner data-icon='inline-start' />
                   ) : (
-                    <Upload className='size-4' />
+                    <Upload data-icon='inline-start' aria-hidden='true' />
                   )}
                   <span>Kirim Revisi Berkas</span>
                 </Button>

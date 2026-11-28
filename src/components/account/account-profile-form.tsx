@@ -1,23 +1,31 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useForm } from '@tanstack/react-form'
 import { Camera, CheckCircle2, Trash2 } from 'lucide-react'
 import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { useCurrentUser, useUpdateProfile } from '@/hooks/api/use-auth'
-import {
-  getUserInitials,
-  isSafeAvatarUrl,
-  validateProfileFormInput,
-} from '@/lib/data/profile-helpers'
+import { isSafeAvatarUrl, validateProfileFormInput } from '@/lib/data/profile-helpers'
+import { useProfileAvatarDraft, type ProfileAvatarDraft } from '@/stores/use-profile-avatar-draft'
+import { ProfileAvatar } from './profile-avatar'
 
 import { Upload, UploadTrigger } from '@/components/ui/upload'
 import {
@@ -37,10 +45,27 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
 
   const nameInputRef = useRef<HTMLInputElement | null>(null)
   const phoneInputRef = useRef<HTMLInputElement | null>(null)
+  const uploadPhotoRef = useRef<HTMLButtonElement>(null)
+  const removePhotoRef = useRef<HTMLButtonElement>(null)
+  const cancelRemovePhotoRef = useRef<HTMLButtonElement>(null)
 
-  const [avatarDraft, setAvatarDraft] = useState<string | null | undefined>(undefined)
+  const [avatarDraft, setAvatarDraft] = useState<ProfileAvatarDraft | null>(null)
+  const [removePhotoOpen, setRemovePhotoOpen] = useState(false)
   const [avatarError, setAvatarError] = useState<string | null>(null)
   const [savedNotice, setSavedNotice] = useState(false)
+
+  const activeAvatarDraft = avatarDraft?.userId === currentUser?.id ? avatarDraft : null
+
+  useLayoutEffect(() => {
+    if (!activeAvatarDraft) return
+
+    useProfileAvatarDraft.setState(activeAvatarDraft, true)
+    return () => {
+      if (useProfileAvatarDraft.getState() === activeAvatarDraft) {
+        useProfileAvatarDraft.setState(null, true)
+      }
+    }
+  }, [activeAvatarDraft])
 
   const form = useForm({
     defaultValues: {
@@ -63,14 +88,18 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
         return
       }
 
-      await updateProfileMutation.mutateAsync({
-        name: value.name.trim(),
-        organization: value.organization.trim(),
-        phone: value.phone.trim().replace(/[\s-]/g, ''),
-        avatarUrl: avatarDraft,
-      })
+      try {
+        await updateProfileMutation.mutateAsync({
+          name: value.name.trim(),
+          organization: value.organization.trim(),
+          phone: value.phone.trim().replace(/[\s-]/g, ''),
+          avatarUrl: activeAvatarDraft?.avatarUrl,
+        })
+      } catch {
+        return
+      }
 
-      setAvatarDraft(undefined)
+      setAvatarDraft((draft) => (draft === activeAvatarDraft ? null : draft))
       setSavedNotice(true)
     },
   })
@@ -79,8 +108,10 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
     return null
   }
 
-  const effectiveAvatar =
-    avatarDraft === undefined ? isSafeAvatarUrl(currentUser.avatarUrl) : avatarDraft
+  const userId = currentUser.id
+  const effectiveAvatar = activeAvatarDraft
+    ? activeAvatarDraft.avatarUrl
+    : isSafeAvatarUrl(currentUser.avatarUrl)
 
   function handleAvatarFile(file: File | undefined) {
     if (!file) return
@@ -101,7 +132,7 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
       if (typeof reader.result === 'string') {
         const safeUrl = isSafeAvatarUrl(reader.result)
         if (safeUrl) {
-          setAvatarDraft(safeUrl)
+          setAvatarDraft({ userId, avatarUrl: safeUrl })
         } else {
           setAvatarError('Foto tidak dapat diproses.')
         }
@@ -146,14 +177,13 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
           <div className='flex flex-wrap items-center gap-4'>
             <form.Subscribe selector={(state) => state.values.name}>
               {(nameValue) => (
-                <Avatar className='size-20'>
-                  {effectiveAvatar && (
-                    <AvatarImage src={effectiveAvatar} alt={nameValue || currentUser.name} />
-                  )}
-                  <AvatarFallback className='text-lg'>
-                    {getUserInitials(nameValue || currentUser.name)}
-                  </AvatarFallback>
-                </Avatar>
+                <ProfileAvatar
+                  userId={userId}
+                  name={nameValue || currentUser.name}
+                  avatarUrl={currentUser.avatarUrl}
+                  className='size-20'
+                  fallbackClassName='text-lg'
+                />
               )}
             </form.Subscribe>
 
@@ -168,26 +198,58 @@ export function AccountProfileForm({ onVerificationClick }: AccountProfileFormPr
                   onReject={(item) => handleAvatarFile(item.file)}
                   className='w-auto'
                 >
-                  <UploadTrigger variant='outline' size='sm' aria-label='Unggah foto profil'>
+                  <UploadTrigger
+                    ref={uploadPhotoRef}
+                    variant='outline'
+                    size='sm'
+                    aria-label='Unggah foto profil'
+                    disabled={updateProfileMutation.isPending}
+                  >
                     <Camera data-icon='inline-start' aria-hidden='true' />
                     <span>Ubah foto</span>
                   </UploadTrigger>
                 </Upload>
-                {effectiveAvatar && (
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='sm'
-                    onClick={() => {
-                      setAvatarDraft(null)
-                      setAvatarError(null)
-                      setSavedNotice(false)
-                    }}
+                <AlertDialog open={removePhotoOpen} onOpenChange={setRemovePhotoOpen}>
+                  {effectiveAvatar && (
+                    <AlertDialogTrigger
+                      ref={removePhotoRef}
+                      render={<Button type='button' variant='ghost' size='sm' />}
+                      disabled={updateProfileMutation.isPending}
+                    >
+                      <Trash2 data-icon='inline-start' aria-hidden='true' />
+                      <span>Hapus foto</span>
+                    </AlertDialogTrigger>
+                  )}
+                  <AlertDialogContent
+                    initialFocus={cancelRemovePhotoRef}
+                    finalFocus={() => removePhotoRef.current ?? uploadPhotoRef.current}
                   >
-                    <Trash2 data-icon='inline-start' aria-hidden='true' />
-                    <span>Hapus foto</span>
-                  </Button>
-                )}
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Hapus foto profil?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Avatar akan menampilkan inisial nama. Pilih Simpan perubahan untuk menyimpan
+                        penghapusan foto.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel ref={cancelRemovePhotoRef} type='button'>
+                        Batal
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        type='button'
+                        variant='destructive'
+                        onClick={() => {
+                          setAvatarDraft({ userId, avatarUrl: null })
+                          setAvatarError(null)
+                          setSavedNotice(false)
+                          setRemovePhotoOpen(false)
+                        }}
+                      >
+                        Hapus foto
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
               <p className='text-xs text-muted-foreground'>JPG, PNG, atau WebP maksimal 2 MB.</p>
               {avatarError && (

@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { AlertCircle } from 'lucide-react'
-
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Input } from '@/components/ui/input'
+import { DatePickerField } from '@/components/ui/date-picker'
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFarmerFarms } from '@/hooks/api/use-farmer-management'
 import {
@@ -64,38 +64,41 @@ export function FarmerReportsView() {
         subtitle='Pantau total hasil panen yang berhasil disalurkan, sisa stok aktif, dan stok tidak layak.'
       />
 
-      <div className='flex flex-wrap items-center gap-3'>
-        <div className='flex items-center gap-2'>
-          <span className='text-sm text-muted-foreground'>Dari</span>
-          <Input
-            type='date'
-            aria-label='Tanggal mulai laporan'
+      <FieldGroup className='flex-row flex-wrap items-end gap-3'>
+        <Field orientation='horizontal' className='w-auto'>
+          <FieldLabel htmlFor='report-date-from'>Dari</FieldLabel>
+          <DatePickerField
+            id='report-date-from'
             value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className='h-10 w-auto'
+            onValueChange={setFrom}
+            triggerClassName='w-auto'
           />
-        </div>
-        <div className='flex items-center gap-2'>
-          <span className='text-sm text-muted-foreground'>Sampai</span>
-          <Input
-            type='date'
-            aria-label='Tanggal akhir laporan'
+        </Field>
+        <Field orientation='horizontal' className='w-auto'>
+          <FieldLabel htmlFor='report-date-to'>Sampai</FieldLabel>
+          <DatePickerField
+            id='report-date-to'
             value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className='h-10 w-auto'
+            onValueChange={setTo}
+            triggerClassName='w-auto'
           />
-        </div>
-        <DashboardFilterSelect
-          ariaLabel='Filter kebun laporan'
-          value={farmId}
-          onValueChange={setFarmId}
-          options={farmOptions}
-        />
-      </div>
+        </Field>
+        <Field className='w-auto'>
+          <FieldLabel className='sr-only' htmlFor='report-farm-filter'>
+            Filter kebun laporan
+          </FieldLabel>
+          <DashboardFilterSelect
+            ariaLabel='Filter kebun laporan'
+            value={farmId}
+            onValueChange={setFarmId}
+            options={farmOptions}
+          />
+        </Field>
+      </FieldGroup>
 
       {error && (
         <Alert variant='destructive'>
-          <AlertCircle className='size-4' />
+          <AlertCircle aria-hidden='true' />
           <AlertTitle>Gagal memuat laporan</AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>

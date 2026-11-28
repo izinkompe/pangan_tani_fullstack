@@ -2,14 +2,14 @@
 
 import { useMemo, useState } from 'react'
 import { AlertCircle, CheckCircle2, MessageSquareWarning } from 'lucide-react'
-
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFarmerOrderComplaints } from '@/hooks/api/use-farmer'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatWeightKg } from '@/lib/format'
 import type { Complaint, ComplaintStatus, ComplaintType } from '@/types/api/complaints'
 import { DashboardPageHeader } from './dashboard-page-header'
 import { ComplaintClarificationCard } from './farmer/complaint-clarification-card'
@@ -63,14 +63,14 @@ export function FarmerComplaintsView() {
 
       {notice && (
         <Alert role='status' aria-live='polite'>
-          <CheckCircle2 className='size-4' />
+          <CheckCircle2 aria-hidden='true' />
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
       )}
 
       {error && (
         <Alert variant='destructive'>
-          <AlertCircle className='size-4' />
+          <AlertCircle aria-hidden='true' />
           <AlertTitle>Gagal memuat daftar pengaduan</AlertTitle>
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
@@ -79,50 +79,66 @@ export function FarmerComplaintsView() {
       {isLoading ? (
         <Skeleton className='h-64 w-full' />
       ) : (
-        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className='space-y-4'>
-          <TabsList>
+        <Tabs
+          value={tab}
+          onValueChange={(v) => setTab(v as typeof tab)}
+          className='flex flex-col gap-4'
+        >
+          <TabsList className='scroll-strip max-w-full justify-start'>
             <TabsTrigger value='all'>Semua ({complaints.length})</TabsTrigger>
             <TabsTrigger value='open'>Perlu Klarifikasi ({openCount})</TabsTrigger>
             <TabsTrigger value='resolved'>Selesai ({resolvedCount})</TabsTrigger>
           </TabsList>
 
-          <TabsContent value={tab} className='space-y-4'>
+          <TabsContent value={tab} className='flex flex-col gap-4'>
             {visible.length === 0 ? (
-              <Card>
-                <CardContent className='flex flex-col items-center gap-2 py-10 text-center'>
-                  <MessageSquareWarning className='size-8 text-muted-foreground' />
-                  <p className='font-medium'>Tidak ada pengaduan pada kategori ini</p>
-                </CardContent>
-              </Card>
+              <Empty className='border border-border bg-card'>
+                <EmptyHeader>
+                  <EmptyMedia variant='icon'>
+                    <MessageSquareWarning aria-hidden='true' />
+                  </EmptyMedia>
+                  <EmptyTitle>Tidak ada pengaduan pada kategori ini</EmptyTitle>
+                  <EmptyDescription>
+                    Laporan atau klarifikasi pesanan dari pembeli akan muncul di sini.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             ) : (
-              visible.map((complaint) => (
-                <Card key={complaint.id}>
-                  <CardHeader className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between'>
-                    <div className='space-y-1'>
-                      <CardTitle className='text-base'>
-                        {TYPE_LABELS[complaint.type]} · Pesanan{' '}
-                        <span className='font-mono text-sm'>{complaint.orderId}</span>
-                      </CardTitle>
-                      <p className='text-sm text-muted-foreground'>
-                        Pelapor: {complaint.reporterName ?? 'Pembeli'} ·{' '}
-                        {formatDate(complaint.createdAt)}
-                      </p>
-                    </div>
-                    <Badge
-                      variant={
-                        complaint.status === 'open' || complaint.status === 'in_investigation'
-                          ? 'destructive'
-                          : 'secondary'
-                      }
-                    >
-                      {STATUS_LABELS[complaint.status]}
-                    </Badge>
-                  </CardHeader>
-                  <CardContent>
-                    <ComplaintClarificationCard complaint={complaint} onSuccess={setNotice} />
-                  </CardContent>
-                </Card>
-              ))
+              visible.map((complaint) => {
+                const commodityLabel = complaint.commodityName
+                  ? complaint.orderQuantityKg
+                    ? `${complaint.commodityName} (${formatWeightKg(complaint.orderQuantityKg)})`
+                    : complaint.commodityName
+                  : 'Pesanan Terkait'
+
+                return (
+                  <Card key={complaint.id}>
+                    <CardHeader className='flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between'>
+                      <div className='flex flex-col gap-1'>
+                        <CardTitle className='text-base'>
+                          {TYPE_LABELS[complaint.type]} · {commodityLabel}
+                        </CardTitle>
+                        <CardDescription>
+                          Pelapor: {complaint.reporterName ?? 'Pembeli'} ·{' '}
+                          {formatDate(complaint.createdAt)}
+                        </CardDescription>
+                      </div>
+                      <Badge
+                        variant={
+                          complaint.status === 'open' || complaint.status === 'in_investigation'
+                            ? 'destructive'
+                            : 'secondary'
+                        }
+                      >
+                        {STATUS_LABELS[complaint.status]}
+                      </Badge>
+                    </CardHeader>
+                    <CardContent>
+                      <ComplaintClarificationCard complaint={complaint} onSuccess={setNotice} />
+                    </CardContent>
+                  </Card>
+                )
+              })
             )}
           </TabsContent>
         </Tabs>

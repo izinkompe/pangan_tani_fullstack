@@ -23,12 +23,10 @@ export function ExpiringOfferAlert({ offers, nowMs }: { offers: Offer[]; nowMs?:
   if (expiring.length === 0) return null
 
   return (
-    <Alert className='border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/20'>
-      <ClockAlert className='size-4 text-amber-700 dark:text-amber-400' />
-      <AlertTitle className='text-amber-900 dark:text-amber-200'>
-        {expiring.length} penawaran akan berakhir dalam &lt; 12 jam
-      </AlertTitle>
-      <AlertDescription className='mt-2 space-y-2 text-amber-900/90 dark:text-amber-200/90'>
+    <Alert>
+      <ClockAlert aria-hidden='true' />
+      <AlertTitle>{expiring.length} penawaran akan berakhir dalam &lt; 12 jam</AlertTitle>
+      <AlertDescription className='mt-2 flex flex-col gap-2'>
         <p className='text-sm'>
           Pertimbangkan menurunkan harga dinamis atau menyesuaikan stok agar tidak terbuang.
         </p>
@@ -38,6 +36,7 @@ export function ExpiringOfferAlert({ offers, nowMs }: { offers: Offer[]; nowMs?:
               key={offer.id}
               size='sm'
               variant='outline'
+              nativeButton={false}
               render={<Link href={`/dashboard/penawaran/${offer.id}`} />}
             >
               {offer.commodityName} ({formatWeightKg(offer.availableStockKg)})

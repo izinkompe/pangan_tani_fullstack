@@ -238,7 +238,7 @@ export function AccountVerificationView({
                 variant='outline'
                 size='sm'
                 nativeButton={false}
-                render={<Link href='/daftar-petani' />}
+                render={<Link href='/daftar-petani?upgrade=1' />}
               >
                 Daftar jadi petani
               </Button>
