@@ -80,8 +80,5 @@
     "lefthook",
     "sharp",
     "unrs-resolver"
-  ],
-  "patchedDependencies": {
-    "leaflet@1.9.4": "patches/leaflet@1.9.4.patch"
-  }
+  ]
 }
