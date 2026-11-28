@@ -8,11 +8,14 @@ import {
   farmerFollows,
   farmerReviews,
   farmerStores,
+  offerPhotos,
   offers,
+  orders,
   reviewHelpfulVotes,
   userFavoriteOffers,
   userProfiles,
 } from '@/lib/db/schema'
+import type { FarmerReview } from '@/types/api/farmers'
 import type { PublicOfferDTO } from '@/lib/server/offers/offers.dto'
 import { findPublicOffersByIds } from '@/lib/server/offers/offers.repository'
 
@@ -289,16 +292,22 @@ export async function toggleFollowFarmer(userId: string, farmerId: string) {
     .from(farmerFollows)
     .where(eq(farmerFollows.farmerId, farmerId))
 
-  return { isFollowing, followerCount: countRow?.count ?? 0 }
+  return { farmerId, isFollowing, followerCount: countRow?.count ?? 0 }
 }
 
-export async function listFarmerReviews(farmerId: string) {
+export async function listFarmerReviews(
+  farmerId: string,
+  viewerUserId?: string
+): Promise<FarmerReview[]> {
   const db = getDb()
   const rows = await db
     .select({
       id: farmerReviews.id,
       orderId: farmerReviews.orderId,
       farmerId: farmerReviews.farmerId,
+      offerId: orders.offerId,
+      commodityName: orders.commodityNameSnapshot,
+      quantityKg: orders.quantityKg,
       buyerName: userProfiles.name,
       rating: farmerReviews.rating,
       comment: farmerReviews.comment,
@@ -307,15 +316,88 @@ export async function listFarmerReviews(farmerId: string) {
       createdAt: farmerReviews.createdAt,
     })
     .from(farmerReviews)
+    .innerJoin(orders, eq(farmerReviews.orderId, orders.id))
     .innerJoin(userProfiles, eq(farmerReviews.buyerId, userProfiles.userId))
     .where(eq(farmerReviews.farmerId, farmerId))
     .orderBy(desc(farmerReviews.createdAt))
 
-  return rows.map((row) => ({
-    ...row,
-    farmerRepliedAt: row.farmerRepliedAt ? row.farmerRepliedAt.toISOString() : null,
-    createdAt: row.createdAt.toISOString(),
-  }))
+  if (rows.length === 0) {
+    return []
+  }
+
+  const offerIds = Array.from(new Set(rows.map((row) => row.offerId)))
+  const reviewIds = rows.map((row) => row.id)
+
+  const [photoRows, helpfulCountRows, viewerVoteRows] = await Promise.all([
+    db
+      .select({
+        offerId: offerPhotos.offerId,
+        url: offerPhotos.url,
+        sortOrder: offerPhotos.sortOrder,
+      })
+      .from(offerPhotos)
+      .where(inArray(offerPhotos.offerId, offerIds))
+      .orderBy(offerPhotos.sortOrder),
+    db
+      .select({
+        reviewId: reviewHelpfulVotes.reviewId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviewHelpfulVotes)
+      .where(inArray(reviewHelpfulVotes.reviewId, reviewIds))
+      .groupBy(reviewHelpfulVotes.reviewId),
+    viewerUserId
+      ? db
+          .select({ reviewId: reviewHelpfulVotes.reviewId })
+          .from(reviewHelpfulVotes)
+          .where(
+            and(
+              eq(reviewHelpfulVotes.userId, viewerUserId),
+              inArray(reviewHelpfulVotes.reviewId, reviewIds)
+            )
+          )
+      : Promise.resolve([]),
+  ])
+
+  const firstPhotoByOfferId = new Map<string, string>()
+  for (const photo of photoRows) {
+    if (!firstPhotoByOfferId.has(photo.offerId)) {
+      firstPhotoByOfferId.set(photo.offerId, photo.url)
+    }
+  }
+
+  const helpfulCountByReviewId = new Map(helpfulCountRows.map((row) => [row.reviewId, row.count]))
+  const viewerVotedSet = new Set(viewerVoteRows.map((row) => row.reviewId))
+
+  return rows.map((row) => {
+    const parsedQuantity = Number(row.quantityKg)
+    const quantityKg = Number.isFinite(parsedQuantity) && parsedQuantity > 0 ? parsedQuantity : 1
+
+    return {
+      id: row.id,
+      farmerId: row.farmerId,
+      orderId: row.orderId,
+      offerId: row.offerId,
+      commodityName: row.commodityName,
+      commodityPhotoUrl: firstPhotoByOfferId.get(row.offerId),
+      quantityKg,
+      buyerDisplayName: row.buyerName,
+      rating: row.rating,
+      topics: [],
+      comment: row.comment,
+      photos: [],
+      helpfulCount: helpfulCountByReviewId.get(row.id) ?? 0,
+      isHelpfulByMe: viewerUserId ? viewerVotedSet.has(row.id) : undefined,
+      farmerReply:
+        row.farmerReply && row.farmerRepliedAt
+          ? {
+              message: row.farmerReply,
+              repliedAt: row.farmerRepliedAt.toISOString(),
+            }
+          : undefined,
+      createdAt: row.createdAt.toISOString(),
+    }
+  })
 }
 
 export async function toggleReviewHelpful(userId: string, reviewId: string) {

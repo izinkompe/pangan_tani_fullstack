@@ -31,7 +31,10 @@ import {
 } from './farmers.repository'
 
 async function invalidateFarmerStoreCache(farmerId: string): Promise<void> {
-  await deleteKvKey(buildKvKey('farmers', 'store', farmerId))
+  await Promise.all([
+    deleteKvKey(buildKvKey('farmers', 'store', farmerId)),
+    deleteKvKey(buildKvKey('farmers', 'store-v2', farmerId)),
+  ])
   revalidateTag(`farmer-store:${farmerId}`, 'max')
 }
 

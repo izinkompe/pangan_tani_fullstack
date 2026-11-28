@@ -1,14 +1,19 @@
 import 'server-only'
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { getDb } from '@/lib/db'
 import {
   farmerBankAccounts,
   farmerFarms,
   farmerFeaturedOffers,
+  farmerFollows,
+  farmerProfiles,
+  farmerReviews,
   farmerStores,
+  offers,
+  orders,
   userProfiles,
 } from '@/lib/db/schema'
-import type { CommodityCategory } from '@/types/api/auth'
+import type { CommodityCategory, FarmerType } from '@/types/api/auth'
 import type {
   OwnerFarmerBankAccountDTO,
   OwnerFarmerFarmDTO,
@@ -28,27 +33,44 @@ function toCommodityCategories(items: string[]): CommodityCategory[] {
   return items.filter((item): item is CommodityCategory => VALID_COMMODITY_CATEGORIES.has(item))
 }
 
+function mapFarmerType(
+  value: 'individual' | 'farmer_group' | 'cooperative' | 'agribusiness' | null | undefined
+): FarmerType {
+  if (value === 'farmer_group') return 'poktan'
+  if (value === 'cooperative' || value === 'agribusiness') return 'cooperative'
+  return 'individual'
+}
+
 export async function findPublicFarmerStore(
   farmerId: string
 ): Promise<PublicFarmerStoreDTO | null> {
   const db = getDb()
-  const [storeRows, featuredRows] = await Promise.all([
+  const [
+    storeRows,
+    featuredRows,
+    activeOffersRows,
+    distributedRows,
+    followerRows,
+    reviewStatsRows,
+  ] = await Promise.all([
     db
       .select({
         farmerId: farmerStores.farmerId,
         farmerName: userProfiles.name,
         isVerifiedFarmer: userProfiles.isVerifiedFarmer,
+        joinedAt: userProfiles.createdAt,
+        farmerType: farmerProfiles.farmerType,
         storeName: farmerStores.storeName,
         bio: farmerStores.bio,
         logoUrl: farmerStores.logoUrl,
         coverUrl: farmerStores.coverUrl,
         areaName: farmerStores.areaName,
-        operatingHours: farmerStores.operatingHours,
         pickupInstructions: farmerStores.pickupInstructions,
-        isOpen: farmerStores.isOpen,
+        primaryCommodities: farmerStores.primaryCommodities,
       })
       .from(farmerStores)
       .innerJoin(userProfiles, eq(farmerStores.farmerId, userProfiles.userId))
+      .leftJoin(farmerProfiles, eq(farmerStores.farmerId, farmerProfiles.farmerId))
       .where(eq(farmerStores.farmerId, farmerId))
       .limit(1),
     db
@@ -56,15 +78,75 @@ export async function findPublicFarmerStore(
       .from(farmerFeaturedOffers)
       .where(eq(farmerFeaturedOffers.farmerId, farmerId))
       .orderBy(asc(farmerFeaturedOffers.sortOrder)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(offers)
+      .where(and(eq(offers.farmerId, farmerId), eq(offers.status, 'active'))),
+    db
+      .select({
+        totalKg: sql<string>`coalesce(sum(${orders.confirmedWeightKg}), 0)::text`,
+      })
+      .from(orders)
+      .where(and(eq(orders.farmerId, farmerId), eq(orders.status, 'completed'))),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(farmerFollows)
+      .where(eq(farmerFollows.farmerId, farmerId)),
+    db
+      .select({
+        totalRatings: sql<number>`count(*)::int`,
+        avgRating: sql<number>`coalesce(avg(${farmerReviews.rating}), 0)::float`,
+        positiveCount: sql<number>`count(*) filter (where ${farmerReviews.rating} >= 4)::int`,
+      })
+      .from(farmerReviews)
+      .where(eq(farmerReviews.farmerId, farmerId)),
   ])
 
   const store = storeRows[0]
   if (!store) return null
 
+  const reviewStats = reviewStatsRows[0]
+  const totalRatings = reviewStats?.totalRatings ?? 0
+  const positiveCount = reviewStats?.positiveCount ?? 0
+  const satisfactionPercent =
+    totalRatings > 0 ? Math.round((positiveCount / totalRatings) * 100) : 0
+  const averageRating = totalRatings > 0 ? Number((reviewStats?.avgRating ?? 0).toFixed(1)) : 0
+
   return {
-    ...store,
+    id: store.farmerId,
+    farmName: store.storeName,
+    farmerDisplayName: store.farmerName,
+    farmerType: mapFarmerType(store.farmerType),
+    isVerifiedFarmer: store.isVerifiedFarmer,
+    areaName: store.areaName,
+    avatarUrl: store.logoUrl ?? undefined,
+    coverImageUrl: store.coverUrl ?? undefined,
+    description: store.bio ?? '',
+    publicPickupNotes: store.pickupInstructions ?? '',
+    primaryCommodities: toCommodityCategories(store.primaryCommodities),
+    joinedAt: store.joinedAt.toISOString(),
+    stats: {
+      averageRating,
+      totalRatings,
+      totalReviews: totalRatings,
+      satisfactionPercent,
+      totalDistributedKg: Number(distributedRows[0]?.totalKg ?? 0),
+      followerCount: followerRows[0]?.count ?? 0,
+      activeOffersCount: activeOffersRows[0]?.count ?? 0,
+    },
+    isFollowing: false,
     featuredOfferIds: featuredRows.map((row) => row.offerId),
   }
+}
+
+export async function isUserFollowingFarmer(userId: string, farmerId: string): Promise<boolean> {
+  const db = getDb()
+  const rows = await db
+    .select({ farmerId: farmerFollows.farmerId })
+    .from(farmerFollows)
+    .where(and(eq(farmerFollows.userId, userId), eq(farmerFollows.farmerId, farmerId)))
+    .limit(1)
+  return Boolean(rows[0])
 }
 
 export async function findOwnerFarmerStore(farmerId: string): Promise<OwnerFarmerStoreDTO | null> {

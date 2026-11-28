@@ -346,7 +346,10 @@ export async function verifyAdminFarmer(
     },
   ])
 
-  await deleteKvKey(buildKvKey('farmers', 'store', farmerId))
+  await Promise.all([
+    deleteKvKey(buildKvKey('farmers', 'store', farmerId)),
+    deleteKvKey(buildKvKey('farmers', 'store-v2', farmerId)),
+  ])
 
   const updatedItem = await fetchFarmerItemById(farmerId)
   if (!updatedItem) {

@@ -6,7 +6,7 @@ import { findPublicFarmerStore } from './farmers.repository'
 
 export const getCachedPublicFarmerStore = cache(
   async (farmerId: string): Promise<PublicFarmerStoreDTO | null> => {
-    const key = buildKvKey('farmers', 'store', farmerId)
+    const key = buildKvKey('farmers', 'store-v2', farmerId)
     return getOrSetKvCache(key, 60, () => findPublicFarmerStore(farmerId))
   }
 )

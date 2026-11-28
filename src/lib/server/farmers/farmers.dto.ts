@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CommodityCategorySchema } from '@/types/api/auth'
+import type { FarmerStoreProfile } from '@/types/api/farmers'
 
 export const FarmerIdParamsSchema = z.object({
   farmerId: z.string().check(z.uuid({ error: 'ID petani harus berupa UUID yang valid' })),
@@ -57,18 +58,7 @@ export type ToggleFeaturedOfferBodyDTO = z.output<typeof ToggleFeaturedOfferBody
 export type UpdateFarmerBankAccountBodyDTO = z.output<typeof UpdateFarmerBankAccountBodySchema>
 export type SaveFarmerFarmBodyDTO = z.output<typeof SaveFarmerFarmBodySchema>
 
-export interface PublicFarmerStoreDTO {
-  farmerId: string
-  farmerName: string
-  isVerifiedFarmer: boolean
-  storeName: string
-  bio: string | null
-  logoUrl: string | null
-  coverUrl: string | null
-  areaName: string
-  operatingHours: string | null
-  pickupInstructions: string | null
-  isOpen: boolean
+export interface PublicFarmerStoreDTO extends FarmerStoreProfile {
   featuredOfferIds: string[]
 }
 
