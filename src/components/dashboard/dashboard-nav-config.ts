@@ -3,12 +3,14 @@ import {
   ClipboardCheck,
   ClipboardList,
   LayoutDashboard,
+  MessageSquareWarning,
   Package,
   ShieldCheck,
   ShoppingBasket,
   Sprout,
   Store,
   Users,
+  Wheat,
   type LucideIcon,
 } from 'lucide-react'
 import { hasPermission, type Permission } from '@/lib/auth/rbac'
@@ -35,6 +37,12 @@ const FARMER_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     permission: 'farmer:overview',
   },
   {
+    title: 'Verifikasi Akun',
+    href: '/dashboard/verifikasi',
+    icon: ShieldCheck,
+    permission: 'farmer:overview',
+  },
+  {
     title: 'Toko Saya',
     href: '/dashboard/toko',
     icon: Store,
@@ -47,6 +55,12 @@ const FARMER_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     permission: 'farmer:farms:manage',
   },
   {
+    title: 'Catatan Panen',
+    href: '/dashboard/panen',
+    icon: Wheat,
+    permission: 'farmer:offers:manage',
+  },
+  {
     title: 'Penawaran Panen',
     href: '/dashboard/penawaran',
     icon: Package,
@@ -57,6 +71,18 @@ const FARMER_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     href: '/dashboard/pesanan',
     icon: ShoppingBasket,
     permission: 'farmer:orders:manage',
+  },
+  {
+    title: 'Pengaduan',
+    href: '/dashboard/pengaduan',
+    icon: MessageSquareWarning,
+    permission: 'farmer:orders:manage',
+  },
+  {
+    title: 'Laporan',
+    href: '/dashboard/laporan',
+    icon: BarChart3,
+    permission: 'farmer:overview',
   },
   {
     title: 'Papan Kebutuhan',

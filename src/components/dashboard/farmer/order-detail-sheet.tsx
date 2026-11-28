@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
+import { toast } from '@/components/ui/toast'
 import { useFarmerOrderComplaints, useMarkOrderReady } from '@/hooks/api/use-farmer'
 import { analyzeWeightDiscrepancy } from '@/lib/data/order-pickup-helpers'
 import type { Order, OrderStatus } from '@/types/api/orders'
-import {
-  ComplaintClarificationForm,
-  RestockDecisionForm,
-  ScheduleProposalForm,
-} from './order-action-forms'
+import { ComplaintClarificationCard } from './complaint-clarification-card'
+import { ScheduleProposalForm } from './order-action-forms'
+import { PickupChecklist } from './pickup-checklist'
+import { RestockDecisionCard } from './restock-decision-card'
 
 const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending_payment: 'Menunggu Pembayaran',
@@ -137,12 +137,26 @@ export function OrderDetailSheet({
             </Alert>
           )}
 
+          {order.status === 'pending_payment' && (
+            <Alert>
+              <AlertDescription>
+                Menunggu pembayaran pembeli. Aksi penyiapan pesanan akan terbuka otomatis setelah
+                pembayaran terkonfirmasi.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {order.status === 'processing' && <PickupChecklist orderId={order.id} />}
+
           {order.status === 'processing' && (
             <Button
               disabled={markReady.isPending}
               onClick={() =>
                 markReady.mutate(undefined, {
-                  onSuccess: () => setNotice('Pesanan ditandai siap diambil oleh pembeli.'),
+                  onSuccess: () => {
+                    toast.success('Pesanan ditandai siap diambil oleh pembeli.')
+                    setNotice('Pesanan ditandai siap diambil oleh pembeli.')
+                  },
                 })
               }
             >
@@ -163,7 +177,7 @@ export function OrderDetailSheet({
 
           {order.status === 'cancelled' && !order.restockDecision && (
             <div className='pt-2'>
-              <RestockDecisionForm key={order.id} order={order} onSuccess={setNotice} />
+              <RestockDecisionCard key={order.id} order={order} onSuccess={setNotice} />
             </div>
           )}
 
@@ -180,7 +194,7 @@ export function OrderDetailSheet({
 
           {complaints.map((complaint) => (
             <div key={complaint.id} className='flex flex-col gap-3 pt-2'>
-              <ComplaintClarificationForm complaint={complaint} onSuccess={setNotice} />
+              <ComplaintClarificationCard complaint={complaint} onSuccess={setNotice} />
             </div>
           ))}
         </div>
