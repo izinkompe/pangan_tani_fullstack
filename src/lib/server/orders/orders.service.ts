@@ -9,10 +9,12 @@ import {
   offers,
   offerScheduleSlots,
   orders,
+  paymentAttempts,
   payments,
   stockMovements,
 } from '@/lib/db/schema'
 import type { ServerSession } from '@/lib/server/http/auth-guard'
+import { cancelOrExpireMidtransTransaction } from '@/lib/server/payments/midtrans-client'
 import { invalidateOrderCaches } from './orders-cache'
 import type { CreateOrderBodyDTO, OrderListQueryDTO, OwnerOrderDTO } from './orders.dto'
 import { findOrderById, findOrdersByActor } from './orders.repository'
@@ -199,7 +201,7 @@ export async function createAtomicOrder(
           eventKey: `order:created:buyer:${insertedOrder.id}`,
           type: 'payment_reminder',
           title: 'Pesanan dibuat, segera selesaikan pembayaran',
-          message: `Selesaikan transfer untuk ${offer.commodityName} sebelum tenggat 30 menit.`,
+          message: `Selesaikan pembayaran untuk ${offer.commodityName} sebelum tenggat 30 menit.`,
           href: `/pesanan/${insertedOrder.id}/bayar`,
         },
         {
@@ -244,6 +246,15 @@ export async function cancelBuyerOrder(
   const db = getDb()
   const now = new Date()
 
+  const activeAttempts = await db
+    .select({ id: paymentAttempts.id, providerOrderId: paymentAttempts.providerOrderId })
+    .from(paymentAttempts)
+    .where(and(eq(paymentAttempts.orderId, orderId), eq(paymentAttempts.status, 'pending')))
+
+  for (const attempt of activeAttempts) {
+    await cancelOrExpireMidtransTransaction(attempt.providerOrderId)
+  }
+
   const cancelled = await db.transaction(async (tx) => {
     const [updated] = await tx
       .update(orders)
@@ -269,6 +280,16 @@ export async function cancelBuyerOrder(
         'INVALID_ORDER_STATE'
       )
     }
+
+    await tx
+      .update(paymentAttempts)
+      .set({ status: 'expired', updatedAt: now })
+      .where(and(eq(paymentAttempts.orderId, orderId), eq(paymentAttempts.status, 'pending')))
+
+    await tx
+      .update(payments)
+      .set({ status: 'expired', updatedAt: now })
+      .where(and(eq(payments.orderId, orderId), eq(payments.status, 'pending')))
 
     await tx
       .update(offers)

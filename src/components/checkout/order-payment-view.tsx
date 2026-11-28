@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, Check, Clock, Copy, RefreshCw, ShieldAlert, XCircle } from 'lucide-react'
-import { formatPlainRupiah, formatWeightKg } from '@/components/home/offer-card-helpers'
+import { AlertCircle, RefreshCw, XCircle } from 'lucide-react'
+import { formatWeightKg } from '@/components/home/offer-card-helpers'
 import { OrderDetailView } from '@/components/order-detail/order-detail-view'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
@@ -19,22 +19,20 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Spinner } from '@/components/ui/spinner'
 import { useCancelOrder, useOrderDetail } from '@/hooks/api/use-orders'
-import { usePaymentDetail } from '@/hooks/api/use-payments'
-import {
-  formatOrderStatusLabel,
-  getOrderBankAccount,
-  getPaymentCountdownState,
-} from '@/lib/data/checkout-helpers'
-import { formatDateTimeId, formatPickupSlotLabel } from '@/lib/data/offer-detail-helpers'
-import { cn } from '@/lib/utils'
+import { usePaymentDetail, useSyncPaymentStatus } from '@/hooks/api/use-payments'
+import { formatOrderStatusLabel, getPaymentCountdownState } from '@/lib/data/checkout-helpers'
+import { formatPickupSlotLabel } from '@/lib/data/offer-detail-helpers'
 import { CheckoutHeader } from './checkout-header'
 import { CheckoutProgress } from './checkout-progress'
 import { CheckoutSkeleton } from './checkout-skeleton'
 import { CheckoutSummarySidebar } from './checkout-summary-sidebar'
-import { PaymentProofUpload } from './payment-proof-upload'
+import { MidtransPaymentTrigger } from './midtrans-payment-trigger'
+import { PaymentCountdown } from './payment-countdown'
+import { PaymentReceipt } from './payment-receipt'
+import { PaymentRecoveryCard } from './payment-recovery-card'
+import { PaymentStatusCard } from './payment-status-card'
 
 interface OrderPaymentViewProps {
   orderId: string
@@ -43,11 +41,11 @@ interface OrderPaymentViewProps {
 export function OrderPaymentView({ orderId }: OrderPaymentViewProps) {
   const router = useRouter()
   const { data: order, isPending, isError, refetch } = useOrderDetail(orderId)
-  const { data: paymentDetail } = usePaymentDetail(orderId)
+  const { data: paymentDetail, refetch: refetchPayment } = usePaymentDetail(orderId)
+  const syncPaymentMutation = useSyncPaymentStatus(orderId)
   const cancelOrderMutation = useCancelOrder()
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now())
-  const [copiedField, setCopiedField] = useState<'account' | 'amount' | null>(null)
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
 
   useEffect(() => {
@@ -58,24 +56,18 @@ export function OrderPaymentView({ orderId }: OrderPaymentViewProps) {
   }, [])
 
   useEffect(() => {
-    if (!copiedField) return
-    const timer = setTimeout(() => setCopiedField(null), 2000)
-    return () => clearTimeout(timer)
-  }, [copiedField])
-
-  useEffect(() => {
     if (order && order.status !== 'pending_payment') {
       router.replace(`/pesanan/${orderId}`)
     }
   }, [order, orderId, router])
 
-  async function handleCopy(field: 'account' | 'amount', value: string) {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopiedField(field)
-    } catch {
-      setCopiedField(null)
-    }
+  function handleRefreshStatus() {
+    syncPaymentMutation.mutate(undefined, {
+      onSuccess: () => {
+        void refetch()
+        void refetchPayment()
+      },
+    })
   }
 
   async function handleCancelOrder() {
@@ -124,18 +116,14 @@ export function OrderPaymentView({ orderId }: OrderPaymentViewProps) {
   }
 
   const countdown = getPaymentCountdownState(order.paymentDeadline, nowMs)
-  const bankInfo = paymentDetail
-    ? {
-        bankName: paymentDetail.bankName,
-        accountNumber: paymentDetail.accountNumber,
-        accountHolderName: paymentDetail.accountHolder,
-      }
-    : getOrderBankAccount(order)
-
-  const isRejectedReupload = Boolean(order.rejectionReason)
   const isExpiredUnpaid = countdown.isExpired
+  const attemptStatus = paymentDetail?.attemptStatus ?? null
+  const isPaid = attemptStatus === 'paid'
   const statusLabel = formatOrderStatusLabel(order.status, order.rejectionReason)
-  const statusVariant = isExpiredUnpaid || isRejectedReupload ? 'destructive' : 'secondary'
+  const statusVariant =
+    isExpiredUnpaid || attemptStatus === 'failed' || attemptStatus === 'anomaly'
+      ? 'destructive'
+      : 'secondary'
 
   const backHref = `/pasar/penawaran/${order.offerId}`
 
@@ -149,52 +137,21 @@ export function OrderPaymentView({ orderId }: OrderPaymentViewProps) {
           <CheckoutProgress currentStep={2} />
         </div>
 
-        <p role='status' aria-live='polite' className='sr-only'>
-          {copiedField === 'account'
-            ? 'Nomor rekening disalin ke papan klip.'
-            : copiedField === 'amount'
-              ? 'Nominal tagihan disalin ke papan klip.'
-              : ''}
-        </p>
-
         <div className='offer-sticky-parent grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_420px]'>
           <div className='flex flex-col gap-6'>
-            {!isExpiredUnpaid && (
-              <Alert
-                className={cn(
-                  countdown.isUrgent && 'border-destructive/40 bg-destructive/5 text-foreground'
-                )}
-              >
-                <Clock aria-hidden='true' />
-                <AlertTitle>
-                  Batas unggah bukti transfer:{' '}
-                  <span className='tabular-nums'>{countdown.label}</span>
-                </AlertTitle>
-                <AlertDescription>
-                  Selesaikan transfer sebelum {formatDateTimeId(order.paymentDeadline)}. Stok
-                  dilepas otomatis bila bukti tidak dikirim hingga batas waktu berakhir.
-                </AlertDescription>
-              </Alert>
-            )}
+            <PaymentCountdown
+              paymentDeadline={order.paymentDeadline}
+              onExpired={handleRefreshStatus}
+            />
 
-            {isRejectedReupload && (
-              <Alert variant='destructive'>
-                <ShieldAlert aria-hidden='true' />
-                <AlertTitle>Bukti transfer perlu diperbaiki</AlertTitle>
-                <AlertDescription>
-                  Alasan penolakan: {order.rejectionReason}. Unggah ulang foto bukti yang sesuai
-                  sebelum tenggat berakhir.
-                </AlertDescription>
-              </Alert>
-            )}
-
-            {isExpiredUnpaid ? (
+            {isExpiredUnpaid && !isPaid && (
               <Alert variant='destructive'>
                 <XCircle aria-hidden='true' />
                 <AlertTitle>Tenggat pembayaran berakhir</AlertTitle>
                 <AlertDescription className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                   <span>
-                    Waktu unggah bukti transfer telah habis sehingga reservasi stok dilepas.
+                    Waktu pembayaran telah habis sehingga reservasi stok dilepas kembali ke
+                    penawaran.
                   </span>
                   <div className='flex flex-wrap gap-2'>
                     <Button
@@ -211,90 +168,76 @@ export function OrderPaymentView({ orderId }: OrderPaymentViewProps) {
                   </div>
                 </AlertDescription>
               </Alert>
-            ) : (
+            )}
+
+            <PaymentStatusCard
+              orderId={order.id}
+              attemptStatus={attemptStatus}
+              providerOrderId={paymentDetail?.providerOrderId}
+              method={paymentDetail?.method}
+              isSyncing={syncPaymentMutation.isPending}
+              isExpired={isExpiredUnpaid}
+              anomalyReason={paymentDetail?.anomalyReason}
+              onSyncStatus={handleRefreshStatus}
+            />
+
+            {isPaid ? (
+              <PaymentReceipt
+                orderId={order.id}
+                amount={order.totalPrice}
+                providerOrderId={paymentDetail?.providerOrderId}
+                providerTransactionId={paymentDetail?.providerTransactionId}
+                method={paymentDetail?.method}
+                paidAt={paymentDetail?.paidAt}
+              />
+            ) : !isExpiredUnpaid ? (
               <>
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Instruksi transfer bank</CardTitle>
-                    <CardDescription>
-                      Transfer tepat sesuai nominal tagihan agar verifikasi berjalan cepat.
-                    </CardDescription>
-                  </CardHeader>
-
-                  <CardContent className='flex flex-col gap-4'>
-                    <dl className='flex flex-col gap-3 rounded-lg border border-border bg-muted/30 p-4'>
-                      <div className='flex flex-wrap items-center justify-between gap-2'>
-                        <dt className='text-sm text-muted-foreground'>Bank tujuan</dt>
-                        <dd className='text-base font-semibold text-foreground'>
-                          {bankInfo.bankName}
-                        </dd>
-                      </div>
-
-                      <div className='flex flex-wrap items-center justify-between gap-2'>
-                        <dt className='text-sm text-muted-foreground'>Atas nama</dt>
-                        <dd className='text-base font-medium text-foreground'>
-                          {bankInfo.accountHolderName}
-                        </dd>
-                      </div>
-
-                      <div className='flex flex-wrap items-center justify-between gap-2'>
-                        <dt className='text-sm text-muted-foreground'>Nomor rekening</dt>
-                        <dd className='flex items-center gap-2'>
-                          <span className='font-mono text-base font-semibold text-foreground tabular-nums'>
-                            {bankInfo.accountNumber}
-                          </span>
-                          <Button
-                            type='button'
-                            variant='outline'
-                            size='xs'
-                            onClick={() => handleCopy('account', bankInfo.accountNumber)}
-                          >
-                            {copiedField === 'account' ? (
-                              <Check data-icon='inline-start' aria-hidden='true' />
-                            ) : (
-                              <Copy data-icon='inline-start' aria-hidden='true' />
-                            )}
-                            <span>{copiedField === 'account' ? 'Tersalin' : 'Salin'}</span>
-                          </Button>
-                        </dd>
-                      </div>
-
-                      <div className='flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3'>
-                        <dt className='text-sm font-medium text-foreground'>Total transfer</dt>
-                        <dd className='flex items-center gap-2'>
-                          <span className='text-lg font-bold text-primary tabular-nums'>
-                            {formatPlainRupiah(order.totalPrice)}
-                          </span>
-                          <Button
-                            type='button'
-                            variant='outline'
-                            size='xs'
-                            onClick={() => handleCopy('amount', String(order.totalPrice))}
-                          >
-                            {copiedField === 'amount' ? (
-                              <Check data-icon='inline-start' aria-hidden='true' />
-                            ) : (
-                              <Copy data-icon='inline-start' aria-hidden='true' />
-                            )}
-                            <span>{copiedField === 'amount' ? 'Tersalin' : 'Salin nominal'}</span>
-                          </Button>
-                        </dd>
-                      </div>
-                    </dl>
-                  </CardContent>
-                </Card>
-
-                <PaymentProofUpload
+                <MidtransPaymentTrigger
                   orderId={order.id}
-                  isReupload={isRejectedReupload}
-                  disabled={isExpiredUnpaid}
-                  existingProofUrl={order.paymentProofUrl}
-                  onSubmitted={() => router.push(`/pesanan/${order.id}`)}
+                  amount={order.totalPrice}
+                  attemptStatus={attemptStatus}
+                  existingSnapToken={paymentDetail?.snapToken}
+                  existingRedirectUrl={paymentDetail?.snapRedirectUrl}
+                  disabled={
+                    isExpiredUnpaid ||
+                    cancelOrderMutation.isPending ||
+                    cancelOrderMutation.isSuccess
+                  }
+                  onAfterSnapCallback={handleRefreshStatus}
                 />
+
+                {attemptStatus === 'pending' &&
+                  paymentDetail?.providerOrderId &&
+                  !cancelOrderMutation.isPending &&
+                  !cancelOrderMutation.isSuccess && (
+                    <PaymentRecoveryCard
+                      providerOrderId={paymentDetail.providerOrderId}
+                      isSyncing={syncPaymentMutation.isPending}
+                      canResume={Boolean(paymentDetail.snapToken)}
+                      onResume={() => {
+                        if (
+                          typeof window !== 'undefined' &&
+                          window.snap &&
+                          paymentDetail.snapToken &&
+                          !paymentDetail.snapToken.startsWith('sim-snap-')
+                        ) {
+                          window.snap.pay(paymentDetail.snapToken, {
+                            onSuccess: handleRefreshStatus,
+                            onPending: handleRefreshStatus,
+                            onError: handleRefreshStatus,
+                            onClose: handleRefreshStatus,
+                          })
+                        } else {
+                          handleRefreshStatus()
+                        }
+                      }}
+                      onSync={handleRefreshStatus}
+                    />
+                  )}
 
                 <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4'>
                   <p className='text-sm text-muted-foreground'>
-                    Ingin mengubah berat atau membatalkan reservasi ini?
+                    Ingin mengubah berat atau membatalkan reservasi ini sebelum membayar?
                   </p>
 
                   <AlertDialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
@@ -315,7 +258,7 @@ export function OrderPaymentView({ orderId }: OrderPaymentViewProps) {
                         <AlertDialogTitle>Batalkan reservasi pesanan?</AlertDialogTitle>
                         <AlertDialogDescription>
                           Stok sebesar {formatWeightKg(order.quantityKg)} akan dilepas kembali ke
-                          penawaran petani dan Anda akan diarahkan ke rincian pesanan.
+                          penawaran petani dan sesi pembayaran aktif akan dibatalkan.
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
@@ -333,7 +276,7 @@ export function OrderPaymentView({ orderId }: OrderPaymentViewProps) {
                   </AlertDialog>
                 </div>
               </>
-            )}
+            ) : null}
           </div>
 
           <aside aria-label='Ringkasan pesanan' className='lg:sticky lg:top-24 lg:self-start'>

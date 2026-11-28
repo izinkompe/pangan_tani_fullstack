@@ -5,13 +5,12 @@ import Link from 'next/link'
 import { ArrowLeft, CircleHelp, User } from 'lucide-react'
 import { BuyerAuthDialog } from '@/components/auth/buyer-auth-dialog'
 import { BrandLogo } from '@/components/shared/brand-logo'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { ProfileAvatar } from '@/components/account/profile-avatar'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/hooks/api/use-auth'
 import { useHydrated } from '@/hooks/use-hydrated'
-import { getUserInitials } from '@/lib/data/profile-helpers'
 
 interface CheckoutHeaderProps {
   backHref: string
@@ -54,14 +53,13 @@ export function CheckoutHeader({ backHref, backLabel }: CheckoutHeaderProps) {
             <Skeleton className='h-9 w-24 rounded-full' aria-hidden='true' />
           ) : currentUser ? (
             <div className='flex items-center gap-2 rounded-full border border-border bg-muted/40 p-1 sm:pr-3'>
-              <Avatar className='size-7'>
-                {currentUser.avatarUrl && (
-                  <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />
-                )}
-                <AvatarFallback className='text-xs'>
-                  {getUserInitials(currentUser.name)}
-                </AvatarFallback>
-              </Avatar>
+              <ProfileAvatar
+                userId={currentUser.id}
+                name={currentUser.name}
+                avatarUrl={currentUser.avatarUrl}
+                className='size-7'
+                fallbackClassName='text-xs'
+              />
               <span className='hidden max-w-36 truncate text-sm font-medium text-foreground sm:inline'>
                 {currentUser.name}
               </span>

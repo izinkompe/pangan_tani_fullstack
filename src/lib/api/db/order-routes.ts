@@ -403,6 +403,7 @@ export function handleOrderRoute(ctx: OrderRouteContext): { handled: boolean; da
             : 'pending'
 
     const paymentDetail: PaymentDetail = {
+      id: order.id,
       orderId: order.id,
       amount: order.totalPrice,
       bankName: bankAccount.bankName,
@@ -411,8 +412,8 @@ export function handleOrderRoute(ctx: OrderRouteContext): { handled: boolean; da
       paymentDeadline: order.paymentDeadline,
       status: paymentStatus,
       proofUrl: order.paymentProofUrl,
-      submittedAt: order.paymentSubmittedAt,
       rejectionReason: order.rejectionReason,
+      updatedAt: order.updatedAt,
     }
 
     return { handled: true, data: paymentDetail }

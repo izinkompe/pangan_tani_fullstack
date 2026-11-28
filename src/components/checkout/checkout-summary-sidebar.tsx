@@ -70,15 +70,17 @@ export function CheckoutSummarySidebar({
           <div className='flex min-w-0 flex-1 flex-col gap-1'>
             <p className='text-base leading-snug font-semibold text-foreground'>{commodityName}</p>
             <p className='text-sm text-muted-foreground'>{farmerName}</p>
-            <p className='text-xs text-muted-foreground'>1 penawaran · Ambil mandiri</p>
+            <p className='text-meta text-muted-foreground'>1 penawaran · Ambil mandiri</p>
           </div>
         </div>
 
         <dl className='flex flex-col gap-2.5 pt-1 text-sm'>
           {orderId && (
             <div className='flex items-baseline justify-between gap-2'>
-              <dt className='text-muted-foreground'>ID pesanan</dt>
-              <dd className='font-mono font-medium text-foreground'>{orderId}</dd>
+              <dt className='text-muted-foreground'>No. pesanan</dt>
+              <dd className='font-mono font-medium text-foreground'>
+                #{orderId.slice(0, 8).toUpperCase()}
+              </dd>
             </div>
           )}
 

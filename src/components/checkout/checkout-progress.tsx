@@ -1,5 +1,4 @@
 import { Check } from 'lucide-react'
-import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 
 interface CheckoutProgressProps {
@@ -15,7 +14,7 @@ const STEPS = [
 export function CheckoutProgress({ currentStep, completedAll = false }: CheckoutProgressProps) {
   return (
     <nav aria-label='Tahapan checkout' className='w-full'>
-      <ol className='flex flex-wrap items-center gap-3 sm:gap-5'>
+      <ol className='flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4'>
         {STEPS.map((step, index) => {
           const isCompleted = completedAll || step.number < currentStep
           const isCurrent = !completedAll && step.number === currentStep
@@ -40,14 +39,17 @@ export function CheckoutProgress({ currentStep, completedAll = false }: Checkout
               </span>
               <span
                 className={cn(
-                  'text-sm font-medium sm:text-base',
+                  'text-sm font-medium sm:whitespace-nowrap sm:text-base',
                   isCurrent || isCompleted ? 'text-foreground' : 'text-muted-foreground'
                 )}
               >
                 {step.label}
               </span>
               {index < STEPS.length - 1 && (
-                <Separator className='ml-1 hidden w-8 sm:inline-block' />
+                <span
+                  aria-hidden='true'
+                  className='ml-1 hidden h-px w-8 shrink-0 bg-border sm:block'
+                />
               )}
             </li>
           )

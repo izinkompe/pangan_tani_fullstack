@@ -1,7 +1,15 @@
 import 'server-only'
 import { and, eq, lt, sql } from 'drizzle-orm'
 import { getDb } from '@/lib/db'
-import { notifications, offers, orders, payments, stockMovements } from '@/lib/db/schema'
+import {
+  notifications,
+  offers,
+  orders,
+  paymentAttempts,
+  payments,
+  stockMovements,
+} from '@/lib/db/schema'
+import { cancelOrExpireMidtransTransaction } from '@/lib/server/payments/midtrans-client'
 
 export async function expireOverdueOffersAndOrders(): Promise<{
   expiredOffers: number
@@ -23,6 +31,15 @@ export async function expireOverdueOffersAndOrders(): Promise<{
 
   let cancelledOrders = 0
   for (const row of overdueOrders) {
+    const pendingAttempts = await db
+      .select({ providerOrderId: paymentAttempts.providerOrderId })
+      .from(paymentAttempts)
+      .where(and(eq(paymentAttempts.orderId, row.id), eq(paymentAttempts.status, 'pending')))
+
+    for (const attempt of pendingAttempts) {
+      await cancelOrExpireMidtransTransaction(attempt.providerOrderId)
+    }
+
     const cancelled = await db.transaction(async (tx) => {
       const [updated] = await tx
         .update(orders)
@@ -36,6 +53,11 @@ export async function expireOverdueOffersAndOrders(): Promise<{
         })
 
       if (!updated) return false
+
+      await tx
+        .update(paymentAttempts)
+        .set({ status: 'expired', updatedAt: now })
+        .where(and(eq(paymentAttempts.orderId, updated.id), eq(paymentAttempts.status, 'pending')))
 
       await tx
         .update(offers)

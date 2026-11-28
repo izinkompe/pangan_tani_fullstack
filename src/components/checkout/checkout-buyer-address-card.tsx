@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
@@ -210,36 +211,34 @@ export function CheckoutBuyerAddressCard({
               return (
                 <div
                   key={address.id}
-                  className='flex flex-col gap-2 rounded-lg border border-border p-3.5 transition-colors has-data-checked:border-primary/40 has-data-checked:bg-primary/5'
+                  className='flex items-start justify-between gap-3 rounded-lg border border-border p-3.5 transition-colors hover:bg-muted/30 has-data-checked:border-primary/40 has-data-checked:bg-primary/5'
                 >
-                  <div className='flex items-start justify-between gap-2'>
-                    <FieldLabel
-                      htmlFor={radioId}
-                      className='flex min-w-0 flex-1 cursor-pointer items-start gap-3 font-normal'
-                    >
-                      <RadioGroupItem id={radioId} value={address.id} className='mt-0.5 shrink-0' />
-                      <span className='flex min-w-0 flex-1 flex-col gap-1'>
-                        <span className='flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground'>
-                          <span>{address.label}</span>
-                          {address.isDefault && <Badge variant='secondary'>Utama</Badge>}
-                        </span>
-                        <span className='text-sm text-foreground'>{address.fullAddress}</span>
-                        <span className='text-xs text-muted-foreground'>{address.areaName}</span>
+                  <Label
+                    htmlFor={radioId}
+                    className='flex min-w-0 flex-1 cursor-pointer items-start gap-3 font-normal'
+                  >
+                    <RadioGroupItem id={radioId} value={address.id} className='mt-0.5 shrink-0' />
+                    <span className='flex min-w-0 flex-1 flex-col gap-1'>
+                      <span className='flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground'>
+                        <span>{address.label}</span>
+                        {address.isDefault && <Badge variant='secondary'>Utama</Badge>}
                       </span>
-                    </FieldLabel>
+                      <span className='text-sm text-foreground'>{address.fullAddress}</span>
+                      <span className='text-meta text-muted-foreground'>{address.areaName}</span>
+                    </span>
+                  </Label>
 
-                    <Button
-                      type='button'
-                      variant='ghost'
-                      size='xs'
-                      onClick={() => openEditDialog(address)}
-                      aria-label={`Ubah alamat ${address.label}`}
-                      className='shrink-0'
-                    >
-                      <Pencil data-icon='inline-start' aria-hidden='true' />
-                      <span>Ubah</span>
-                    </Button>
-                  </div>
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='xs'
+                    onClick={() => openEditDialog(address)}
+                    aria-label={`Ubah alamat ${address.label}`}
+                    className='shrink-0'
+                  >
+                    <Pencil data-icon='inline-start' aria-hidden='true' />
+                    <span>Ubah</span>
+                  </Button>
                 </div>
               )
             })}
