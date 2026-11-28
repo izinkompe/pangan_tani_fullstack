@@ -21,6 +21,9 @@ import { offerPhotos } from './offer-photos'
 import { offerScheduleSlots } from './offer-schedule-slots'
 import { offers } from './offers'
 import { orders } from './orders'
+import { paymentAttempts } from './payment-attempts'
+import { paymentEvents } from './payment-events'
+import { refunds } from './refunds'
 import { payments } from './payments'
 import { reviewHelpfulVotes } from './review-helpful-votes'
 import { stockMovements } from './stock-movements'
@@ -103,6 +106,7 @@ export const ordersRelations = relations(orders, ({ one, many }) => ({
     fields: [orders.id],
     references: [payments.orderId],
   }),
+  paymentAttempts: many(paymentAttempts),
   stockMovements: many(stockMovements),
   idempotencyKeys: many(idempotencyKeys),
   complaints: many(complaints),
@@ -127,6 +131,41 @@ export const needRequestsRelations = relations(needRequests, ({ many }) => ({
 export const complaintsRelations = relations(complaints, ({ many }) => ({
   messages: many(complaintMessages),
   attachments: many(complaintAttachments),
+  refunds: many(refunds),
+}))
+
+export const refundsRelations = relations(refunds, ({ one }) => ({
+  complaint: one(complaints, {
+    fields: [refunds.complaintId],
+    references: [complaints.id],
+  }),
+  order: one(orders, {
+    fields: [refunds.orderId],
+    references: [orders.id],
+  }),
+  paymentAttempt: one(paymentAttempts, {
+    fields: [refunds.paymentAttemptId],
+    references: [paymentAttempts.id],
+  }),
+  processedByUser: one(userProfiles, {
+    fields: [refunds.processedBy],
+    references: [userProfiles.userId],
+  }),
+}))
+
+export const paymentAttemptsRelations = relations(paymentAttempts, ({ one, many }) => ({
+  order: one(orders, {
+    fields: [paymentAttempts.orderId],
+    references: [orders.id],
+  }),
+  events: many(paymentEvents),
+}))
+
+export const paymentEventsRelations = relations(paymentEvents, ({ one }) => ({
+  paymentAttempt: one(paymentAttempts, {
+    fields: [paymentEvents.paymentAttemptId],
+    references: [paymentAttempts.id],
+  }),
 }))
 
 export const farmerFollowsRelations = relations(farmerFollows, ({ one }) => ({

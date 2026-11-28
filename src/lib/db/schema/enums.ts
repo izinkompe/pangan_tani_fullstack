@@ -55,6 +55,16 @@ export const paymentStatusEnum = pgEnum('payment_status', [
   'expired',
 ])
 
+export const paymentAttemptStatusEnum = pgEnum('payment_attempt_status', [
+  'unpaid',
+  'pending',
+  'paid',
+  'failed',
+  'expired',
+  'refunded',
+  'anomaly',
+])
+
 export const stockMovementTypeEnum = pgEnum('stock_movement_type', [
   'reserve',
   'release',
@@ -80,6 +90,15 @@ export const complaintStatusEnum = pgEnum('complaint_status', [
   'resolved',
   'closed',
 ])
+
+export const refundStatusEnum = pgEnum('refund_status', [
+  'pending',
+  'processing',
+  'completed',
+  'failed',
+])
+
+export const refundMethodEnum = pgEnum('refund_method', ['gateway', 'manual_transfer'])
 
 export const notificationTypeEnum = pgEnum('notification_type', [
   'order_update',
