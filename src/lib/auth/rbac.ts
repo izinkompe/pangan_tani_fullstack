@@ -12,8 +12,14 @@ export type Permission =
   | 'admin:overview'
   | 'admin:farmers:verify'
   | 'admin:offers:moderate'
+  | 'admin:orders:view'
+  | 'admin:payments:monitor'
+  | 'admin:complaints:resolve'
+  | 'admin:refunds:manage'
   | 'admin:stats:view'
   | 'admin:users:manage'
+  | 'admin:audit:view'
+  | 'admin:payouts:manage'
 
 export const DASHBOARD_COOKIES = {
   sessionToken: 'pt_session',
@@ -37,8 +43,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<Permission>> = {
     'admin:overview',
     'admin:farmers:verify',
     'admin:offers:moderate',
+    'admin:orders:view',
+    'admin:payments:monitor',
+    'admin:complaints:resolve',
+    'admin:refunds:manage',
     'admin:stats:view',
     'admin:users:manage',
+    'admin:audit:view',
+    'admin:payouts:manage',
   ]),
 }
 

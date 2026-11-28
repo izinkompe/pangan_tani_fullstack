@@ -63,6 +63,7 @@ function toAdminFarmerItem(user: User): AdminFarmerItem {
     primaryCommodities: user.primaryCommodities,
     isVerifiedFarmer: Boolean(user.isVerifiedFarmer),
     onboardingCompleted: Boolean(user.onboardingCompleted),
+    verificationStatus: user.isVerifiedFarmer ? 'approved' : 'pending',
     bankName: user.bankAccount?.bankName,
     areaName: user.addresses?.[0]?.areaName,
     createdAt: user.createdAt,
