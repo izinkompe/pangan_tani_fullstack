@@ -1,10 +1,24 @@
 import { z } from 'zod'
+import {
+  ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_MB,
+} from '@/lib/validation/file-upload'
 
 export const UserRoleSchema = z.enum(['buyer', 'farmer', 'admin'])
 export type UserRole = z.infer<typeof UserRoleSchema>
 
 export const FarmerTypeSchema = z.enum(['individual', 'poktan', 'cooperative'])
 export type FarmerType = z.infer<typeof FarmerTypeSchema>
+
+export const FarmerVerificationStatusSchema = z.enum([
+  'draft',
+  'pending',
+  'revision_required',
+  'approved',
+  'rejected',
+])
+export type FarmerVerificationStatus = z.infer<typeof FarmerVerificationStatusSchema>
 
 export const CommodityCategorySchema = z.enum([
   'sayuran',
@@ -31,13 +45,13 @@ export type FarmerBankAccount = z.infer<typeof FarmerBankAccountSchema>
 
 export const FarmerDocumentMetaSchema = z.object({
   name: z.string().trim().min(1, 'Dokumen wajib diunggah'),
-  type: z.enum(['image/jpeg', 'image/png'], {
+  type: z.enum(ALLOWED_DOCUMENT_IMAGE_MIME_TYPES, {
     message: 'Format foto harus JPG atau PNG',
   }),
   size: z
     .number()
     .positive('Ukuran file tidak valid')
-    .max(5 * 1024 * 1024, 'Ukuran foto maksimal 5 MB'),
+    .max(MAX_IMAGE_UPLOAD_BYTES, `Ukuran foto maksimal ${MAX_IMAGE_UPLOAD_MB} MB`),
 })
 export type FarmerDocumentMeta = z.infer<typeof FarmerDocumentMetaSchema>
 
@@ -104,6 +118,7 @@ export const UserSchema = z.object({
   emailVerifiedAt: z.string().nullable().optional(),
   isPhoneVerified: z.boolean().optional(),
   isVerifiedFarmer: z.boolean().optional(),
+  verificationStatus: FarmerVerificationStatusSchema.optional(),
   onboardingCompleted: z.boolean().optional(),
   farmerType: FarmerTypeSchema.optional(),
   primaryCommodities: z.array(CommodityCategorySchema).optional(),
@@ -181,7 +196,6 @@ export const BuyerRegisterRequestSchema = z
     email: z.string().trim().email('Format email tidak valid'),
     password: StrongPasswordSchema,
     password_confirmation: z.string().min(1, 'Ulangi kata sandi Anda').optional(),
-    role: UserRoleSchema.default('buyer').optional(),
   })
   .refine(
     (data) =>

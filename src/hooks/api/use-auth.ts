@@ -6,6 +6,8 @@ import { useHydrated } from '@/hooks/use-hydrated'
 import { apiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { queryKeys } from '@/lib/api/query-keys'
+import { authClient, normalizeAuthError } from '@/lib/auth/auth-client'
+import { isEmailNotVerifiedError } from '@/lib/auth/email-verification'
 import { isAuthRelaxed } from '@/lib/auth/rbac'
 import { AuthMeResponseSchema, AuthSessionResponseSchema } from '@/lib/auth/auth-response'
 import {
@@ -90,23 +92,60 @@ export function useCurrentUser() {
   })
 }
 
+async function fetchCurrentProfileOrThrow(): Promise<User> {
+  const user = await apiClient<User | null>('/api/auth/me', AuthMeResponseSchema, {
+    silentStatuses: [401, 404],
+  })
+  if (!user) {
+    throw new ApiError(401, 'Sesi autentikasi tidak ditemukan setelah masuk', 'UNAUTHORIZED')
+  }
+  return user
+}
+
+type LoginResult =
+  | { user: User; requiresEmailVerification: false }
+  | { user: null; requiresEmailVerification: true; email: string }
+
+async function signInWithRole(
+  credentials: LoginRequest,
+  requiredRole?: UserRole
+): Promise<LoginResult> {
+  const result = await authClient.signIn.email({
+    email: credentials.email,
+    password: credentials.password,
+  })
+  if (result.error) {
+    if (isEmailNotVerifiedError(result.error)) {
+      return {
+        user: null,
+        requiresEmailVerification: true,
+        email: credentials.email.trim(),
+      }
+    }
+    throw normalizeAuthError(result.error, 'Email atau kata sandi tidak valid')
+  }
+
+  const user = await fetchCurrentProfileOrThrow()
+  if (requiredRole && user.role !== requiredRole) {
+    await authClient.signOut()
+    throw new ApiError(
+      403,
+      `Akun ini bukan akun ${requiredRole === 'admin' ? 'administrator' : 'petani'}.`,
+      'FORBIDDEN'
+    )
+  }
+
+  await setSessionRoleCookies(user.role)
+  return { user, requiresEmailVerification: false }
+}
+
 export function useLogin() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (credentials: LoginRequest) => {
-      const data = await apiClient<{ token?: string; user: User }>(
-        '/api/auth/login',
-        AuthSessionResponseSchema,
-        {
-          method: 'POST',
-          body: JSON.stringify(credentials),
-        }
-      )
-      await setSessionRoleCookies(data.user.role, data.token)
-      return data
-    },
+    mutationFn: (credentials: LoginRequest) => signInWithRole(credentials),
     onSuccess: (data) => {
+      if (!data.user) return
       useAuthStore.getState().clearRegisterDraft()
       syncAuthUserCache(queryClient, data.user)
     },
@@ -117,19 +156,9 @@ export function useLoginFarmer() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (credentials: LoginRequest) => {
-      const data = await apiClient<{ token?: string; user: User }>(
-        '/api/auth/login-farmer',
-        AuthSessionResponseSchema,
-        {
-          method: 'POST',
-          body: JSON.stringify(credentials),
-        }
-      )
-      await setSessionRoleCookies(data.user.role, data.token)
-      return data
-    },
+    mutationFn: (credentials: LoginRequest) => signInWithRole(credentials, 'farmer'),
     onSuccess: (data) => {
+      if (!data.user) return
       useFarmerOnboardingStore.getState().resetDraft()
       syncAuthUserCache(queryClient, data.user)
       queryClient.invalidateQueries({ queryKey: queryKeys.verifications.farmerStatus })
@@ -141,46 +170,87 @@ export function useLoginAdmin() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (credentials: LoginRequest) => {
-      const data = await apiClient<{ token?: string; user: User }>(
-        '/api/auth/login-admin',
-        AuthSessionResponseSchema,
-        {
-          method: 'POST',
-          body: JSON.stringify(credentials),
-        }
-      )
-      await setSessionRoleCookies(data.user.role, data.token)
-      return data
-    },
+    mutationFn: (credentials: LoginRequest) => signInWithRole(credentials, 'admin'),
     onSuccess: (data) => {
+      if (!data.user) return
       syncAuthUserCache(queryClient, data.user)
       queryClient.invalidateQueries({ queryKey: queryKeys.admin.stats() })
     },
   })
 }
 
+type RegisterResult =
+  | { user: User; requiresEmailVerification: false }
+  | { user: null; requiresEmailVerification: true; email: string }
+
 export function useRegisterBuyer() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async (payload: BuyerRegisterRequest) => {
-      const data = await apiClient<{ token?: string; user: User }>(
-        '/api/auth/register',
-        AuthSessionResponseSchema,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            ...payload,
-            password_confirmation: payload.password_confirmation ?? payload.password,
-          }),
+    mutationFn: async (payload: BuyerRegisterRequest): Promise<RegisterResult> => {
+      const result = await authClient.signUp.email({
+        name: payload.name,
+        email: payload.email,
+        password: payload.password,
+      })
+      if (result.error) {
+        throw normalizeAuthError(result.error, 'Gagal mendaftarkan akun pembeli')
+      }
+
+      if (!result.data?.token || result.data?.user?.emailVerified === false) {
+        return {
+          user: null,
+          requiresEmailVerification: true,
+          email: result.data?.user?.email ?? payload.email,
         }
-      )
-      await setSessionRoleCookies(data.user.role, data.token)
-      return data
+      }
+
+      const user = await fetchCurrentProfileOrThrow()
+      await setSessionRoleCookies(user.role)
+      return { user, requiresEmailVerification: false }
     },
     onSuccess: (data) => {
-      syncAuthUserCache(queryClient, data.user)
+      if (data.user) {
+        syncAuthUserCache(queryClient, data.user)
+      }
+    },
+  })
+}
+
+export function useRegisterFarmerAccount() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (payload: {
+      name: string
+      email: string
+      password: string
+    }): Promise<RegisterResult> => {
+      const signUpResult = await authClient.signUp.email({
+        name: payload.name,
+        email: payload.email,
+        password: payload.password,
+      })
+      if (signUpResult.error) {
+        throw normalizeAuthError(signUpResult.error, 'Gagal membuat akun petani')
+      }
+
+      if (!signUpResult.data?.token || signUpResult.data?.user?.emailVerified === false) {
+        return {
+          user: null,
+          requiresEmailVerification: true,
+          email: signUpResult.data?.user?.email ?? payload.email,
+        }
+      }
+
+      const user = await fetchCurrentProfileOrThrow()
+      await setSessionRoleCookies(user.role)
+      return { user, requiresEmailVerification: false }
+    },
+    onSuccess: (data) => {
+      if (data.user) {
+        syncAuthUserCache(queryClient, data.user)
+      }
     },
   })
 }
@@ -190,16 +260,50 @@ export function useRegisterFarmer() {
 
   return useMutation({
     mutationFn: async (payload: FarmerRegisterRequest) => {
+      const existingUser = useAuthStore.getState().user
+      const isSameSessionUser =
+        existingUser && existingUser.email.toLowerCase() === payload.email.toLowerCase()
+
+      if (!isSameSessionUser) {
+        const signUpResult = await authClient.signUp.email({
+          name: payload.name,
+          email: payload.email,
+          password: payload.password,
+        })
+        if (signUpResult.error) {
+          throw normalizeAuthError(signUpResult.error, 'Gagal mendaftarkan akun petani')
+        }
+      }
+
+      const customCommodity = payload.customCommodity?.trim()
+      const commodities: string[] = [
+        ...payload.primaryCommodities.filter((item) => item !== 'lainnya' || !customCommodity),
+        ...(payload.primaryCommodities.includes('lainnya') && customCommodity
+          ? [customCommodity]
+          : []),
+      ]
+
       const data = await apiClient<{ token?: string; user: User }>(
         '/api/auth/register-farmer',
         AuthSessionResponseSchema,
         {
           method: 'POST',
           body: JSON.stringify({
-            ...payload,
-            role: 'farmer',
-            organization: payload.farmName,
-            password_confirmation: payload.password,
+            farmerType: payload.farmerType === 'poktan' ? 'farmer_group' : payload.farmerType,
+            farmName: payload.farmName,
+            commodities: commodities.length > 0 ? commodities : payload.primaryCommodities,
+            phone: payload.phone,
+            areaName: payload.areaName,
+            fullAddress: payload.fullAddress,
+            latitude: payload.latitude,
+            longitude: payload.longitude,
+            pickupNotes: payload.pickupNotes,
+            bankName: payload.bankAccount.bankName,
+            accountNumber: payload.bankAccount.accountNumber,
+            accountHolderName: payload.bankAccount.accountHolderName,
+            idCardNumber: payload.idCardNumber,
+            identityObjectKey: payload.identityDocument.name,
+            farmObjectKey: payload.farmDocument.name,
           }),
         }
       )
@@ -218,7 +322,7 @@ export function useSaveBuyerAddress() {
 
   return useMutation({
     mutationFn: (payload: SaveBuyerAddressRequest) =>
-      apiClient<User>('/api/auth/addresses', UserSchema, {
+      apiClient<User>('/api/profile/addresses', UserSchema, {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
@@ -233,7 +337,7 @@ export function useDeleteBuyerAddress() {
 
   return useMutation({
     mutationFn: (addressId: string) =>
-      apiClient<User>(`/api/auth/addresses/${encodeURIComponent(addressId)}`, UserSchema, {
+      apiClient<User>(`/api/profile/addresses/${encodeURIComponent(addressId)}`, UserSchema, {
         method: 'DELETE',
       }),
     onSuccess: (updatedUser) => {
@@ -277,11 +381,10 @@ export function useLogout() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () =>
-      apiClient<{ success: boolean }>('/api/auth/logout', undefined, {
-        method: 'POST',
-        silentStatuses: [401],
-      }),
+    mutationFn: async () => {
+      await authClient.signOut()
+      return { success: true }
+    },
     onSettled: () => {
       void clearSessionRoleCookies()
       clearSensitiveClientState(queryClient)
@@ -375,19 +478,39 @@ export function useVerifyEmailUrl() {
 
 export function useResendVerificationEmail() {
   return useMutation({
-    mutationFn: () =>
-      apiClient<{ message?: string }>('/auth/email/verification-notification', undefined, {
-        method: 'POST',
-      }),
+    mutationFn: async (payload?: { email?: string; callbackURL?: string }) => {
+      const email = payload?.email ?? useAuthStore.getState().user?.email
+      if (!email) {
+        throw new ApiError(400, 'Alamat email tidak ditemukan', 'EMAIL_REQUIRED')
+      }
+      const result = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: payload?.callbackURL ?? '/verify-email',
+      })
+      if (result.error) {
+        throw normalizeAuthError(result.error, 'Gagal mengirim ulang tautan verifikasi')
+      }
+      return { message: 'Tautan verifikasi baru telah dikirim ke email Anda.' }
+    },
   })
 }
 
 export function useSendEmailOtp() {
   return useMutation({
-    mutationFn: () =>
-      apiClient<{ message?: string }>('/auth/email/otp', undefined, {
-        method: 'POST',
-      }),
+    mutationFn: async (payload?: { email?: string }) => {
+      const email = payload?.email ?? useAuthStore.getState().user?.email
+      if (!email) {
+        throw new ApiError(400, 'Alamat email tidak ditemukan', 'EMAIL_REQUIRED')
+      }
+      const result = await authClient.emailOtp.sendVerificationOtp({
+        email,
+        type: 'email-verification',
+      })
+      if (result.error) {
+        throw normalizeAuthError(result.error, 'Gagal mengirim kode OTP ke email')
+      }
+      return { message: 'Kode OTP telah dikirim ke email Anda.' }
+    },
   })
 }
 
@@ -395,11 +518,29 @@ export function useVerifyEmailOtp() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (payload: VerifyEmailOtpRequest) =>
-      apiClient<{ message?: string }>('/auth/email/verify-otp', undefined, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      }),
+    mutationFn: async (payload: VerifyEmailOtpRequest & { email?: string }) => {
+      const email = payload.email ?? useAuthStore.getState().user?.email
+      if (!email) {
+        throw new ApiError(400, 'Alamat email tidak ditemukan', 'EMAIL_REQUIRED')
+      }
+      const result = await authClient.emailOtp.verifyEmail({
+        email,
+        otp: payload.code,
+      })
+      if (result.error) {
+        throw normalizeAuthError(result.error, 'Kode OTP tidak valid atau sudah kedaluwarsa')
+      }
+
+      const user = await apiClient<User | null>('/api/auth/me', AuthMeResponseSchema, {
+        silentStatuses: [401, 404],
+      }).catch(() => null)
+      if (user) {
+        await setSessionRoleCookies(user.role)
+        syncAuthUserCache(queryClient, user)
+      }
+
+      return { message: 'Email berhasil diverifikasi', user }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.auth.me })
     },

@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -11,19 +12,24 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from '@/components/ui/input-group'
+import { Spinner } from '@/components/ui/spinner'
 import type { FarmerStep3Values } from '@/types/api/auth'
 
 interface StepAccountInfoProps {
   values: FarmerStep3Values
   errors: Partial<Record<keyof FarmerStep3Values, string>>
+  submitError?: string
+  isSubmitting?: boolean
   onChange: (next: Partial<FarmerStep3Values>) => void
-  onBack: () => void
+  onBack?: () => void
   onNext: () => void
 }
 
 export function StepAccountInfo({
   values,
   errors,
+  submitError,
+  isSubmitting = false,
   onChange,
   onBack,
   onNext,
@@ -47,6 +53,13 @@ export function StepAccountInfo({
           saat ada pesanan masuk.
         </p>
       </div>
+
+      {submitError && (
+        <Alert variant='destructive'>
+          <AlertCircle />
+          <AlertDescription>{submitError}</AlertDescription>
+        </Alert>
+      )}
 
       <FieldGroup>
         <Field data-invalid={Boolean(errors.name) || undefined}>
@@ -156,13 +169,22 @@ export function StepAccountInfo({
       </FieldGroup>
 
       <div className='flex flex-col gap-2.5'>
-        <Button type='submit' size='lg' className='w-full rounded-full'>
-          Lanjut ke Langkah 4: Lokasi Lahan
+        <Button type='submit' size='lg' className='w-full rounded-full' disabled={isSubmitting}>
+          {isSubmitting && <Spinner data-icon='inline-start' />}
+          <span>{isSubmitting ? 'Membuat akun...' : 'Buat Akun & Lanjut ke Langkah 2'}</span>
         </Button>
-        <Button type='button' variant='ghost' className='w-full rounded-full' onClick={onBack}>
-          <ArrowLeft data-icon='inline-start' />
-          <span>Kembali ke Langkah 2</span>
-        </Button>
+        {onBack && (
+          <Button
+            type='button'
+            variant='ghost'
+            className='w-full rounded-full'
+            disabled={isSubmitting}
+            onClick={onBack}
+          >
+            <ArrowLeft data-icon='inline-start' />
+            <span>Kembali</span>
+          </Button>
+        )}
       </div>
     </form>
   )

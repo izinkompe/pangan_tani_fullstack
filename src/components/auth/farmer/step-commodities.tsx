@@ -148,11 +148,11 @@ export function StepCommodities({
 
         <div className='flex flex-col gap-2.5'>
           <Button type='submit' size='lg' className='w-full rounded-full'>
-            Lanjut ke Langkah 3: Data Akun
+            Lanjut ke Langkah 4: Lokasi Lahan
           </Button>
           <Button type='button' variant='ghost' className='w-full rounded-full' onClick={onBack}>
             <ArrowLeft data-icon='inline-start' />
-            <span>Kembali ke Langkah 1</span>
+            <span>Kembali ke Langkah 2</span>
           </Button>
         </div>
       </div>

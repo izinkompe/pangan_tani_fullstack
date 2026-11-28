@@ -150,7 +150,7 @@ describe('Farmer auth and 6-step non-skippable onboarding schemas', () => {
     ).toBe(false)
   })
 
-  test('validates 16-digit NIK, JPG/PNG <= 5MB documents, and mandatory terms on step 6', () => {
+  test('validates 16-digit NIK, JPG/PNG <= 2MB documents, and mandatory terms on step 6', () => {
     const validDoc = {
       name: 'ktp-budi.jpg',
       type: 'image/jpeg',
@@ -187,7 +187,7 @@ describe('Farmer auth and 6-step non-skippable onboarding schemas', () => {
     expect(
       FarmerStep6Schema.safeParse({
         idCardNumber: '3217012345678901',
-        identityDocument: { name: 'besar.jpg', type: 'image/jpeg', size: 6 * 1024 * 1024 },
+        identityDocument: { name: 'besar.jpg', type: 'image/jpeg', size: 2 * 1024 * 1024 + 1 },
         farmDocument: validDoc,
         agreedToTerms: true,
       }).success

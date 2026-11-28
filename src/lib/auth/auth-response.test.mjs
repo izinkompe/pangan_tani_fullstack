@@ -93,4 +93,55 @@ describe('auth response schemas', () => {
     expect(AuthMeResponseSchema.safeParse({ unexpected: true }).success).toBe(false)
     expect(AuthSessionResponseSchema.safeParse({ token: 'abc' }).success).toBe(false)
   })
+
+  it('accepts the direct /api/auth/me payload with nullable profile fields and timestamps', () => {
+    const mePayload = {
+      id: '550e8400-e29b-41d4-a716-446655440000',
+      role: 'buyer',
+      name: 'Sari Pembeli',
+      email: 'sari@example.com',
+      phone: null,
+      isEmailVerified: false,
+      emailVerifiedAt: null,
+      isPhoneVerified: false,
+      organization: null,
+      avatarUrl: null,
+      isVerifiedFarmer: false,
+      onboardingCompleted: true,
+      verificationStatus: 'draft',
+      createdAt: '2026-11-28T00:00:00.000Z',
+      updatedAt: '2026-11-28T00:00:00.000Z',
+      addresses: [
+        {
+          id: '660e8400-e29b-41d4-a716-446655440000',
+          label: 'Rumah',
+          areaName: 'Sleman, DI Yogyakarta',
+          fullAddress: 'Jl. Kaliurang Km 7',
+          latitude: -7.75,
+          longitude: 110.38,
+          isDefault: true,
+        },
+      ],
+      preferences: {
+        notifyExpiringOffers: true,
+        notifyPriceDrops: true,
+        notifyOrderUpdates: true,
+        notifyNeedsBoard: true,
+        preferredCategories: [],
+        maxRadiusKm: 25,
+      },
+    }
+
+    const parsed = AuthMeResponseSchema.parse(mePayload)
+    expect(parsed).not.toBeNull()
+    expect(parsed?.id).toBe(mePayload.id)
+    expect(parsed?.phone).toBe('')
+    expect(parsed?.isPhoneVerified).toBe(false)
+    expect(parsed?.isEmailVerified).toBe(false)
+    expect(parsed?.onboardingCompleted).toBe(true)
+    expect(parsed?.verificationStatus).toBe('draft')
+    expect(parsed?.createdAt).toBe(mePayload.createdAt)
+    expect(parsed?.updatedAt).toBe(mePayload.updatedAt)
+    expect(parsed?.addresses?.[0]?.notes).toBeUndefined()
+  })
 })

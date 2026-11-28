@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from '@tanstack/react-form'
@@ -18,7 +18,8 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { FarmerAuthShell } from '@/components/auth/farmer/farmer-auth-shell'
 import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
-import { useLoginFarmer } from '@/hooks/api/use-auth'
+import { useCurrentUser, useLoginFarmer } from '@/hooks/api/use-auth'
+import { buildVerifyEmailHref, isUserEmailUnverified } from '@/lib/auth/email-verification'
 import { sanitizeCallbackUrl } from '@/lib/auth/rbac'
 import { LoginRequestSchema } from '@/types/api/auth'
 
@@ -26,8 +27,16 @@ export function FarmerLoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { data: currentUser } = useCurrentUser()
   const loginMutation = useLoginFarmer()
   const nextPath = sanitizeCallbackUrl(searchParams.get('next'), '/dashboard')
+
+  useEffect(() => {
+    if (!currentUser || !isUserEmailUnverified(currentUser)) return
+    const postVerifyTarget =
+      currentUser.onboardingCompleted === false ? '/daftar-petani?lanjut=1' : nextPath
+    router.replace(buildVerifyEmailHref({ email: currentUser.email, next: postVerifyTarget }))
+  }, [currentUser, nextPath, router])
 
   const form = useForm({
     defaultValues: {
@@ -40,6 +49,17 @@ export function FarmerLoginForm() {
     onSubmit: async ({ value }) => {
       try {
         const response = await loginMutation.mutateAsync(value)
+        if (response.requiresEmailVerification) {
+          router.push(buildVerifyEmailHref({ email: response.email, next: nextPath }))
+          return
+        }
+        const postVerifyTarget =
+          response.user.onboardingCompleted === false ? '/daftar-petani?lanjut=1' : nextPath
+
+        if (isUserEmailUnverified(response.user)) {
+          router.push(buildVerifyEmailHref({ email: response.user.email, next: postVerifyTarget }))
+          return
+        }
         if (response.user.onboardingCompleted === false) {
           router.push('/daftar-petani?lanjut=1')
           return
