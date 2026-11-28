@@ -21,11 +21,35 @@ export const logger = pino({
     '*.idCardNumber',
     'bankAccountNumber',
     '*.bankAccountNumber',
+    'accountNumber',
+    '*.accountNumber',
+    'phone',
+    '*.phone',
+    'otpCode',
+    '*.otpCode',
+    'verificationUrl',
+    '*.verificationUrl',
     'secret',
     '*.secret',
     'apiKey',
     '*.apiKey',
+    'SMTP_PASS',
+    '*.SMTP_PASS',
+    'DATABASE_URL',
+    '*.DATABASE_URL',
+    'CRON_SECRET',
+    '*.CRON_SECRET',
+    'CLOUDFLARE_API_TOKEN',
+    '*.CLOUDFLARE_API_TOKEN',
+    'R2_SECRET_ACCESS_KEY',
+    '*.R2_SECRET_ACCESS_KEY',
+    'NEON_AUTH_COOKIE_SECRET',
+    '*.NEON_AUTH_COOKIE_SECRET',
   ],
 })
+
+export function createRequestLogger(requestId: string) {
+  return logger.child({ requestId })
+}
 
 export type Logger = typeof logger
