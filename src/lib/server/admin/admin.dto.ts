@@ -158,6 +158,13 @@ export const AdminUserIdParamsSchema = z.object({
   userId: z.string().uuid(),
 })
 
+export const AdminUsersQuerySchema = z.object({
+  role: z.enum(['all', 'admin', 'farmer', 'buyer']).optional(),
+  query: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().positive().max(100).optional().default(50),
+  offset: z.coerce.number().int().nonnegative().optional().default(0),
+})
+
 export const UpdateAdminUserRoleBodySchema = z.object({
   role: z.enum(['admin', 'farmer', 'buyer']),
   reason: z.string().trim().min(10).max(500),
@@ -187,5 +194,6 @@ export type ConfirmAdminRefundBodyDTO = z.output<typeof ConfirmAdminRefundBodySc
 export type AdminStatsQueryDTO = z.output<typeof AdminStatsQuerySchema>
 export type AdminExportStatsQueryDTO = z.output<typeof AdminExportStatsQuerySchema>
 export type AdminUserIdParamsDTO = z.output<typeof AdminUserIdParamsSchema>
+export type AdminUsersQueryDTO = z.output<typeof AdminUsersQuerySchema>
 export type UpdateAdminUserRoleBodyDTO = z.output<typeof UpdateAdminUserRoleBodySchema>
 export type AdminAuditLogQueryDTO = z.output<typeof AdminAuditLogQuerySchema>

@@ -10,6 +10,7 @@ import {
   payments,
   userProfiles,
 } from '@/lib/db/schema'
+import { isMidtransConfigured } from '@/lib/server/payments/midtrans-client'
 import { isR2Configured } from '@/lib/server/storage/r2'
 import type {
   AdminActivityFeedItem,
@@ -158,6 +159,17 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   }))
 
   const r2Ready = isR2Configured()
+  const midtransReady = isMidtransConfigured()
+  const gatewayStatus =
+    r2Ready && midtransReady ? 'connected' : r2Ready || midtransReady ? 'degraded' : 'unconfigured'
+  const gatewayMessage =
+    r2Ready && midtransReady
+      ? 'Koneksi database aktif, Midtrans Snap siap, dan bucket privat R2 terkonfigurasi.'
+      : r2Ready
+        ? 'Koneksi database dan R2 aktif; kunci gateway Midtrans belum dikonfigurasi.'
+        : midtransReady
+          ? 'Koneksi database dan Midtrans aktif; konfigurasi R2 belum lengkap pada lingkungan ini.'
+          : 'Koneksi database aktif; konfigurasi R2 dan Midtrans belum lengkap pada lingkungan ini.'
 
   return {
     kpis: {
@@ -174,11 +186,9 @@ export async function getAdminOverview(): Promise<AdminOverview> {
     priorityQueue,
     gatewayHealth: {
       provider: 'Midtrans Snap & Penyimpanan R2',
-      status: r2Ready ? 'connected' : 'unconfigured',
+      status: gatewayStatus,
       lastCheckedAt: now.toISOString(),
-      message: r2Ready
-        ? 'Koneksi database aktif dan bucket privat R2 terkonfigurasi; modul rekonsiliasi Midtrans dijadwalkan pada tahap berikutnya.'
-        : 'Koneksi database aktif; konfigurasi R2 belum lengkap pada lingkungan ini.',
+      message: gatewayMessage,
     },
     activityFeed,
   }

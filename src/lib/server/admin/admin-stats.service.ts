@@ -169,6 +169,78 @@ export async function exportAdminStats(
     conditions.push(eq(farmerStores.areaName, query.area))
   }
 
+  const columns = [
+    'Tanggal Selesai',
+    'Komoditas',
+    'Kategori',
+    'Bobot (kg)',
+    'Total Transaksi (Rp)',
+    'Karbon Tercegah (kg CO2e)',
+    'Wilayah Distribusi',
+  ]
+
+  const mapOrderRow = (r: {
+    commodityName: string
+    category: string | null
+    weightKg: string | null
+    totalPrice: number
+    co2Factor: string | null
+    areaName: string | null
+    completedDate: Date | null
+    createdAt: Date
+  }) => {
+    const dateStr = (r.completedDate ?? r.createdAt).toISOString().split('T')[0]
+    const weight = Number(r.weightKg ?? 0)
+    const factor = Number(r.co2Factor ?? 0)
+    const carbon = Number((weight * factor).toFixed(2))
+
+    return [
+      dateStr ?? '-',
+      r.commodityName,
+      r.category ?? 'Lainnya',
+      weight.toString(),
+      r.totalPrice.toString(),
+      carbon.toString(),
+      r.areaName ?? 'Wilayah Tidak Tercatat',
+    ]
+  }
+
+  if (query.format === 'preview') {
+    const [countRows, sampleOrderRows] = await Promise.all([
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(orders)
+        .leftJoin(offers, eq(orders.offerId, offers.id))
+        .leftJoin(farmerStores, eq(orders.farmerId, farmerStores.farmerId))
+        .where(and(...conditions)),
+      db
+        .select({
+          commodityName: orders.commodityNameSnapshot,
+          category: offers.category,
+          weightKg: orders.confirmedWeightKg,
+          totalPrice: orders.totalPrice,
+          co2Factor: carbonFactors.co2eKgPerKg,
+          areaName: farmerStores.areaName,
+          completedDate: orders.receiptConfirmedAt,
+          createdAt: orders.createdAt,
+        })
+        .from(orders)
+        .leftJoin(offers, eq(orders.offerId, offers.id))
+        .leftJoin(farmerStores, eq(orders.farmerId, farmerStores.farmerId))
+        .leftJoin(carbonFactors, eq(offers.category, carbonFactors.category))
+        .where(and(...conditions))
+        .orderBy(desc(orders.createdAt))
+        .limit(5),
+    ])
+
+    return {
+      rowCount: countRows[0]?.count ?? 0,
+      columnCount: columns.length,
+      columns,
+      sampleRows: sampleOrderRows.map(mapOrderRow),
+    }
+  }
+
   const rows = await db
     .select({
       id: orders.id,
@@ -187,42 +259,9 @@ export async function exportAdminStats(
     .leftJoin(carbonFactors, eq(offers.category, carbonFactors.category))
     .where(and(...conditions))
     .orderBy(desc(orders.createdAt))
+    .limit(10_000)
 
-  const columns = [
-    'Tanggal Selesai',
-    'Komoditas',
-    'Kategori',
-    'Bobot (kg)',
-    'Total Transaksi (Rp)',
-    'Karbon Tercegah (kg CO2e)',
-    'Wilayah Distribusi',
-  ]
-
-  const mappedRows = rows.map((r) => {
-    const dateStr = (r.completedDate ?? r.createdAt).toISOString().split('T')[0]
-    const weight = Number(r.weightKg ?? 0)
-    const factor = Number(r.co2Factor ?? 0)
-    const carbon = Number((weight * factor).toFixed(2))
-
-    return [
-      dateStr ?? '-',
-      r.commodityName,
-      r.category ?? 'Lainnya',
-      weight.toString(),
-      r.totalPrice.toString(),
-      carbon.toString(),
-      r.areaName ?? 'Wilayah Tidak Tercatat',
-    ]
-  })
-
-  if (query.format === 'preview') {
-    return {
-      rowCount: mappedRows.length,
-      columnCount: columns.length,
-      columns,
-      sampleRows: mappedRows.slice(0, 5),
-    }
-  }
+  const mappedRows = rows.map(mapOrderRow)
 
   await db.insert(auditLogs).values({
     actorId: adminId,

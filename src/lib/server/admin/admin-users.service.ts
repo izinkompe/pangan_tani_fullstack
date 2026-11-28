@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or } from 'drizzle-orm'
+import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import { ApiError } from '@/lib/api/errors'
 import { getDb } from '@/lib/db'
 import { auditLogs } from '@/lib/db/schema/audit-logs'
@@ -11,6 +11,8 @@ import type { UserRole } from '@/types/api/auth'
 export async function listAdminUsers(params?: {
   role?: string
   query?: string
+  limit?: number
+  offset?: number
 }): Promise<AdminUserItem[]> {
   const db = getDb()
 
@@ -28,6 +30,8 @@ export async function listAdminUsers(params?: {
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined
+  const limit = Math.min(100, Math.max(1, params?.limit ?? 50))
+  const offset = Math.max(0, params?.offset ?? 0)
 
   const users = await db
     .select({
@@ -43,28 +47,36 @@ export async function listAdminUsers(params?: {
     .from(userProfiles)
     .where(whereClause)
     .orderBy(desc(userProfiles.createdAt))
+    .limit(limit)
+    .offset(offset)
 
-  const allOrders = await db
-    .select({
-      buyerId: orders.buyerId,
-    })
-    .from(orders)
-
-  const allOffers = await db
-    .select({
-      farmerId: offers.farmerId,
-    })
-    .from(offers)
-
-  const orderCountByBuyer = new Map<string, number>()
-  for (const o of allOrders) {
-    orderCountByBuyer.set(o.buyerId, (orderCountByBuyer.get(o.buyerId) ?? 0) + 1)
+  if (users.length === 0) {
+    return []
   }
 
-  const offerCountByFarmer = new Map<string, number>()
-  for (const off of allOffers) {
-    offerCountByFarmer.set(off.farmerId, (offerCountByFarmer.get(off.farmerId) ?? 0) + 1)
-  }
+  const userIds = users.map((user) => user.id)
+
+  const [orderCountRows, offerCountRows] = await Promise.all([
+    db
+      .select({
+        buyerId: orders.buyerId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(orders)
+      .where(inArray(orders.buyerId, userIds))
+      .groupBy(orders.buyerId),
+    db
+      .select({
+        farmerId: offers.farmerId,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(offers)
+      .where(inArray(offers.farmerId, userIds))
+      .groupBy(offers.farmerId),
+  ])
+
+  const orderCountByBuyer = new Map(orderCountRows.map((row) => [row.buyerId, row.count]))
+  const offerCountByFarmer = new Map(offerCountRows.map((row) => [row.farmerId, row.count]))
 
   return users.map((user) => ({
     id: user.id,

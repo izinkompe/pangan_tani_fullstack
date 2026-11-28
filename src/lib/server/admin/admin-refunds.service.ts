@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { randomBytes } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { ApiError } from '@/lib/api/errors'
@@ -19,7 +20,7 @@ import type { ConfirmAdminRefundBodyDTO, CreateAdminRefundBodyDTO } from './admi
 const buyers = alias(userProfiles, 'buyers')
 const admins = alias(userProfiles, 'admins')
 
-export async function listAdminRefunds(): Promise<AdminRefundItem[]> {
+export async function listAdminRefunds(limit = 100): Promise<AdminRefundItem[]> {
   const db = getDb()
 
   const rows = await db
@@ -43,6 +44,7 @@ export async function listAdminRefunds(): Promise<AdminRefundItem[]> {
     .innerJoin(buyers, eq(orders.buyerId, buyers.userId))
     .leftJoin(admins, eq(refunds.processedBy, admins.userId))
     .orderBy(desc(refunds.createdAt))
+    .limit(limit)
 
   return rows.map((r) => ({
     id: r.id,
@@ -59,6 +61,50 @@ export async function listAdminRefunds(): Promise<AdminRefundItem[]> {
     confirmedAt: r.confirmedAt ? r.confirmedAt.toISOString() : null,
     createdAt: r.createdAt.toISOString(),
   }))
+}
+
+async function getAdminRefundById(refundId: string): Promise<AdminRefundItem | null> {
+  const db = getDb()
+  const [row] = await db
+    .select({
+      id: refunds.id,
+      complaintId: refunds.complaintId,
+      orderId: refunds.orderId,
+      commodityName: orders.commodityNameSnapshot,
+      buyerName: buyers.name,
+      referenceCode: refunds.referenceCode,
+      amountIdr: refunds.amountIdr,
+      reason: refunds.reason,
+      status: refunds.status,
+      refundMethod: refunds.refundMethod,
+      processedByName: admins.name,
+      confirmedAt: refunds.confirmedAt,
+      createdAt: refunds.createdAt,
+    })
+    .from(refunds)
+    .innerJoin(orders, eq(refunds.orderId, orders.id))
+    .innerJoin(buyers, eq(orders.buyerId, buyers.userId))
+    .leftJoin(admins, eq(refunds.processedBy, admins.userId))
+    .where(eq(refunds.id, refundId))
+    .limit(1)
+
+  if (!row) return null
+
+  return {
+    id: row.id,
+    complaintId: row.complaintId,
+    orderId: row.orderId,
+    commodityName: row.commodityName,
+    buyerName: row.buyerName,
+    referenceCode: row.referenceCode,
+    amountIdr: row.amountIdr,
+    reason: row.reason,
+    status: row.status,
+    refundMethod: row.refundMethod,
+    processedByName: row.processedByName,
+    confirmedAt: row.confirmedAt ? row.confirmedAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+  }
 }
 
 export async function createAdminRefund(
@@ -136,7 +182,7 @@ export async function createAdminRefund(
       .orderBy(desc(paymentAttempts.createdAt))
       .limit(1)
 
-    const randomSuffix = Math.random().toString(36).substring(2, 7).toUpperCase()
+    const randomSuffix = randomBytes(3).toString('hex').toUpperCase()
     const referenceCode = `REF-${Date.now().toString(36).toUpperCase()}-${randomSuffix}`
 
     const [newRefund] = await tx
@@ -167,22 +213,24 @@ export async function createAdminRefund(
       },
     })
 
-    await emitNotifications([
-      {
-        userId: complaint.buyerId,
-        eventKey: `refund:created:${newRefund.id}:${now.getTime()}`,
-        type: 'complaint_update',
-        title: 'Pengajuan pengembalian dana (refund) diproses',
-        message: `Admin telah membuat entri refund sebesar Rp ${body.amountIdr.toLocaleString('id-ID')}.`,
-        href: `/dashboard/pengaduan`,
-      },
-    ])
-
-    return newRefund.id
+    return {
+      refundId: newRefund.id,
+      buyerId: complaint.buyerId,
+    }
   })
 
-  const allRefunds = await listAdminRefunds()
-  const found = allRefunds.find((r) => r.id === createdId)
+  await emitNotifications([
+    {
+      userId: createdId.buyerId,
+      eventKey: `refund:created:${createdId.refundId}:${now.getTime()}`,
+      type: 'complaint_update',
+      title: 'Pengajuan pengembalian dana (refund) diproses',
+      message: `Admin telah membuat entri refund sebesar Rp ${body.amountIdr.toLocaleString('id-ID')}.`,
+      href: '/akun/pengaduan',
+    },
+  ])
+
+  const found = await getAdminRefundById(createdId.refundId)
   if (!found) {
     throw new ApiError(500, 'Gagal mengambil data refund yang dibuat', 'SERVER_ERROR')
   }
@@ -197,7 +245,7 @@ export async function confirmAdminRefund(
   const db = getDb()
   const now = new Date()
 
-  await db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     const [existing] = await tx
       .select({
         id: refunds.id,
@@ -246,22 +294,26 @@ export async function confirmAdminRefund(
       },
     })
 
-    if (order) {
-      await emitNotifications([
-        {
-          userId: order.buyerId,
-          eventKey: `refund:confirmed:${refundId}:${now.getTime()}`,
-          type: 'complaint_update',
-          title: 'Pengembalian dana (refund) berhasil diselesaikan',
-          message: `Dana refund sebesar Rp ${existing.amountIdr.toLocaleString('id-ID')} telah berhasil dikonfirmasi.`,
-          href: `/dashboard/pengaduan`,
-        },
-      ])
+    return {
+      buyerId: order?.buyerId ?? null,
+      amountIdr: existing.amountIdr,
     }
   })
 
-  const allRefunds = await listAdminRefunds()
-  const found = allRefunds.find((r) => r.id === refundId)
+  if (outcome.buyerId) {
+    await emitNotifications([
+      {
+        userId: outcome.buyerId,
+        eventKey: `refund:confirmed:${refundId}:${now.getTime()}`,
+        type: 'complaint_update',
+        title: 'Pengembalian dana (refund) berhasil diselesaikan',
+        message: `Dana refund sebesar Rp ${outcome.amountIdr.toLocaleString('id-ID')} telah berhasil dikonfirmasi.`,
+        href: '/akun/pengaduan',
+      },
+    ])
+  }
+
+  const found = await getAdminRefundById(refundId)
   if (!found) {
     throw new ApiError(500, 'Gagal mengambil data refund yang dikonfirmasi', 'SERVER_ERROR')
   }

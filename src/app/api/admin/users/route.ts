@@ -1,16 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { AdminUsersQuerySchema } from '@/lib/server/admin/admin.dto'
 import { listAdminUsers } from '@/lib/server/admin/admin.service'
 import { requirePermission } from '@/lib/server/http/auth-guard'
 import { handleRouteError } from '@/lib/server/http/error-handler'
+import { parseQuery } from '@/lib/server/http/validate'
 
 export async function GET(request: NextRequest) {
   try {
     await requirePermission('admin:users:manage')
-    const { searchParams } = new URL(request.url)
-    const role = searchParams.get('role') || undefined
-    const query = searchParams.get('query') || undefined
+    const query = parseQuery(AdminUsersQuerySchema, request.url)
 
-    const users = await listAdminUsers({ role, query })
+    const users = await listAdminUsers(query)
     return NextResponse.json(users)
   } catch (error) {
     return handleRouteError(error)
