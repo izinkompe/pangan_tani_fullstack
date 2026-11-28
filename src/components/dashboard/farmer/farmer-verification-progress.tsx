@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { AlertCircle, CheckCircle2, Clock, FileCheck2, ShieldAlert, Upload } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -73,10 +74,12 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
   const [identityKey, setIdentityKey] = useState<string | undefined>(undefined)
   const [farmKey, setFarmKey] = useState<string | undefined>(undefined)
   const [uploadingField, setUploadingField] = useState<'identity' | 'farm' | null>(null)
+  const [showEarlyRevision, setShowEarlyRevision] = useState(false)
 
   const config = STATUS_CONFIG[detail.status]
   const currentStep = getVerificationStepIndex(detail.status)
-  const canRevise = detail.status !== 'approved'
+  const needsRevision = detail.status === 'revision_needed' || detail.status === 'rejected'
+  const canRevise = needsRevision || (detail.status !== 'approved' && showEarlyRevision)
 
   async function handleUploadDocument(file: File | undefined, target: 'identity' | 'farm') {
     if (!file) return
@@ -253,6 +256,41 @@ export function FarmerVerificationProgress({ detail }: { detail: FarmerVerificat
             <p className='text-sm text-muted-foreground'>
               Terakhir ditinjau: {formatDate(detail.reviewedAt)}
             </p>
+          )}
+
+          {!needsRevision && (
+            <div className='flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between'>
+              <div className='space-y-1 text-sm'>
+                <p className='font-medium text-foreground'>
+                  {detail.status === 'approved'
+                    ? 'Semua fitur penawaran dan Papan Kebutuhan sudah aktif.'
+                    : 'Anda sudah bisa mengakses Dashboard sambil menunggu Admin.'}
+                </p>
+                <p className='text-muted-foreground'>
+                  {detail.status === 'approved'
+                    ? 'Mulai terbitkan penawaran panen atau tanggapi permintaan pembeli.'
+                    : 'Anda dapat mengatur toko, menambah kebun, mencatat panen, dan menyimpan draf penawaran.'}
+                </p>
+              </div>
+              <div className='flex flex-wrap gap-2'>
+                <Button variant='outline' nativeButton={false} render={<Link href='/dashboard' />}>
+                  Ke Ringkasan Dashboard
+                </Button>
+                {detail.status === 'approved' ? (
+                  <Button nativeButton={false} render={<Link href='/dashboard/penawaran/baru' />}>
+                    Terbitkan Penawaran
+                  </Button>
+                ) : (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    onClick={() => setShowEarlyRevision((prev) => !prev)}
+                  >
+                    {showEarlyRevision ? 'Tutup Form Koreksi' : 'Koreksi Berkas'}
+                  </Button>
+                )}
+              </div>
+            </div>
           )}
         </CardContent>
       </Card>
