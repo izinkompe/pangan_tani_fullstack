@@ -25,6 +25,17 @@ export function parseMidtransGrossAmountIdr(grossAmount?: string | null): number
   return Number.isFinite(parsed) ? parsed : 0
 }
 
+export function isMidtransAmountValid(
+  mappedStatus: PaymentAttemptStatusDTO,
+  providerGrossAmount: number,
+  expectedAmount: number
+): boolean {
+  if (mappedStatus === 'paid') {
+    return providerGrossAmount > 0 && providerGrossAmount === expectedAmount
+  }
+  return providerGrossAmount === 0 || providerGrossAmount === expectedAmount
+}
+
 export function verifyMidtransSignatureWithKey(input: {
   orderId: string
   statusCode: string

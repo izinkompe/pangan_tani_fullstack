@@ -1,5 +1,5 @@
 import 'server-only'
-import { desc, eq, inArray, or, sql } from 'drizzle-orm'
+import { and, desc, eq, inArray, or } from 'drizzle-orm'
 import { ApiError } from '@/lib/api/errors'
 import { getDb } from '@/lib/db'
 import {
@@ -11,27 +11,18 @@ import {
   userProfiles,
 } from '@/lib/db/schema'
 import { fetchMidtransOrderStatus } from '@/lib/server/payments/midtrans-client'
+import {
+  isMidtransAmountValid,
+  mapMidtransStatusToAttemptStatus,
+  parseMidtransGrossAmountIdr,
+} from '@/lib/server/payments/midtrans-helpers'
 import type {
   AdminPaymentDetail,
   AdminPaymentEventItem,
   AdminPaymentItem,
   AdminPaymentReconcileResponse,
-  PaymentAttemptStatus,
 } from '@/types/api/admin'
 import type { AdminPaymentQueryDTO } from './admin.dto'
-
-function mapMidtransStatusToInternal(txStatus: string, fraudStatus?: string): PaymentAttemptStatus {
-  const norm = txStatus.toLowerCase()
-  if (norm === 'settlement') return 'paid'
-  if (norm === 'capture') {
-    return fraudStatus?.toLowerCase() === 'challenge' ? 'anomaly' : 'paid'
-  }
-  if (norm === 'pending') return 'pending'
-  if (norm === 'deny') return 'failed'
-  if (norm === 'expire' || norm === 'cancel') return 'expired'
-  if (norm === 'refund' || norm === 'partial_refund') return 'refunded'
-  return 'anomaly'
-}
 
 export async function listAdminPayments(query: AdminPaymentQueryDTO): Promise<AdminPaymentItem[]> {
   const db = getDb()
@@ -64,54 +55,7 @@ export async function listAdminPayments(query: AdminPaymentQueryDTO): Promise<Ad
     .offset(query.offset ?? 0)
 
   if (rows.length === 0) {
-    const existingOrders = await db
-      .select({
-        id: orders.id,
-        totalPrice: orders.totalPrice,
-        status: orders.status,
-        createdAt: orders.createdAt,
-        commodityName: orders.commodityNameSnapshot,
-        buyerName: userProfiles.name,
-        farmerId: orders.farmerId,
-      })
-      .from(orders)
-      .innerJoin(userProfiles, eq(orders.buyerId, userProfiles.userId))
-      .orderBy(desc(orders.createdAt))
-      .limit(5)
-
-    if (existingOrders.length > 0) {
-      const now = new Date()
-      for (const ord of existingOrders) {
-        const provOrderId = `PT-${ord.id.slice(0, 8)}-${now.getTime().toString().slice(-4)}`
-        const [attempt] = await db
-          .insert(paymentAttempts)
-          .values({
-            orderId: ord.id,
-            providerOrderId: provOrderId,
-            amount: ord.totalPrice,
-            method: 'QRIS',
-            status: ord.status === 'completed' || ord.status === 'processing' ? 'paid' : 'pending',
-            providerStatus: ord.status === 'completed' ? 'settlement' : 'pending',
-            paidAt: ord.status === 'completed' ? ord.createdAt : null,
-            lastSyncedAt: now,
-          })
-          .onConflictDoNothing()
-          .returning()
-
-        if (attempt) {
-          await db.insert(paymentEvents).values({
-            paymentAttemptId: attempt.id,
-            providerOrderId: attempt.providerOrderId,
-            dedupeKey: `init-${attempt.id}`,
-            eventType: 'payment.init',
-            status: attempt.status,
-            sanitizedPayload: { amount: ord.totalPrice },
-          })
-        }
-      }
-
-      return listAdminPayments(query)
-    }
+    return []
   }
 
   const farmerIds = Array.from(new Set(rows.map((r) => r.farmerId)))
@@ -299,15 +243,16 @@ export async function reconcileAdminPayment(
     }
   }
 
-  const mappedStatus = mapMidtransStatusToInternal(
+  const mappedStatus = mapMidtransStatusToAttemptStatus(
     providerResult.transactionStatus,
     providerResult.fraudStatus
   )
 
-  const providerGrossAmount = Number.parseInt(providerResult.grossAmount.split('.')[0] ?? '0', 10)
-  const amountMatched = providerGrossAmount === 0 || providerGrossAmount === attempt.amount
+  const providerGrossAmount = parseMidtransGrossAmountIdr(providerResult.grossAmount)
+  const amountMatched = isMidtransAmountValid(mappedStatus, providerGrossAmount, attempt.amount)
 
   const isAnomaly = !amountMatched || mappedStatus === 'anomaly'
+  const finalStatus = isAnomaly ? 'anomaly' : mappedStatus
   const anomalyReason = !amountMatched
     ? `Selisih nominal: terdata Rp ${attempt.amount}, provider Rp ${providerGrossAmount}`
     : mappedStatus === 'anomaly'
@@ -318,11 +263,11 @@ export async function reconcileAdminPayment(
     await tx
       .update(paymentAttempts)
       .set({
-        status: mappedStatus,
+        status: finalStatus,
         providerStatus: providerResult.transactionStatus,
         providerTransactionId: providerResult.transactionId ?? attempt.providerTransactionId,
         method: providerResult.paymentType ?? attempt.method,
-        paidAt: mappedStatus === 'paid' ? (attempt.paidAt ?? now) : attempt.paidAt,
+        paidAt: finalStatus === 'paid' ? (attempt.paidAt ?? now) : attempt.paidAt,
         isAnomaly,
         anomalyReason,
         rawStatusResponse: providerResult as unknown as Record<string, unknown>,
@@ -331,7 +276,7 @@ export async function reconcileAdminPayment(
       })
       .where(eq(paymentAttempts.id, paymentId))
 
-    if (mappedStatus === 'paid') {
+    if (finalStatus === 'paid' && !isAnomaly) {
       await tx
         .update(orders)
         .set({ status: 'processing', updatedAt: now })
@@ -348,7 +293,7 @@ export async function reconcileAdminPayment(
       providerOrderId: attempt.providerOrderId,
       dedupeKey: `sync-${paymentId}-${now.getTime()}`,
       eventType: 'payment.reconcile',
-      status: mappedStatus,
+      status: finalStatus,
       isAnomaly,
       sanitizedPayload: {
         providerStatus: providerResult.transactionStatus,
@@ -363,7 +308,7 @@ export async function reconcileAdminPayment(
       targetId: paymentId,
       beforeState: { status: previousStatus },
       afterState: {
-        status: mappedStatus,
+        status: finalStatus,
         providerStatus: providerResult.transactionStatus,
         isAnomaly,
       },
@@ -374,14 +319,11 @@ export async function reconcileAdminPayment(
     paymentId,
     providerOrderId: attempt.providerOrderId,
     previousStatus,
-    currentStatus: mappedStatus,
+    currentStatus: finalStatus,
     syncedAt: now.toISOString(),
     matched: !isAnomaly,
     note: isAnomaly
       ? (anomalyReason ?? 'Terdeteksi perbedaan status pada provider')
-      : `Sinkronisasi sukses: status ${mappedStatus}`,
+      : `Sinkronisasi sukses: status ${finalStatus}`,
   }
-}
-function and(arg0: any, arg1: any): any {
-  return sql`${arg0} AND ${arg1}`
 }

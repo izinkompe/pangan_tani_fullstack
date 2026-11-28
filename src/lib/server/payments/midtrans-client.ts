@@ -1,6 +1,10 @@
 import 'server-only'
+import { ApiError } from '@/lib/api/errors'
 import { env } from '@/lib/env'
+import { logger } from '@/lib/logger'
 import { verifyMidtransSignatureWithKey } from './midtrans-helpers'
+
+const MIDTRANS_FETCH_TIMEOUT_MS = 10_000
 
 export interface MidtransStatusResponse {
   statusCode: string
@@ -88,6 +92,13 @@ export async function createMidtransSnapTransaction(
 ): Promise<MidtransSnapSessionResult> {
   const serverKey = env.MIDTRANS_SERVER_KEY
   if (!serverKey) {
+    if (env.NODE_ENV === 'production') {
+      throw new ApiError(
+        503,
+        'Gateway pembayaran Midtrans belum dikonfigurasi',
+        'PAYMENT_GATEWAY_UNCONFIGURED'
+      )
+    }
     return {
       token: `sim-snap-${params.providerOrderId}`,
       redirectUrl: null,
@@ -141,6 +152,7 @@ export async function createMidtransSnapTransaction(
     },
     body: JSON.stringify(payload),
     cache: 'no-store',
+    signal: AbortSignal.timeout(MIDTRANS_FETCH_TIMEOUT_MS),
   })
 
   if (!res.ok) {
@@ -165,6 +177,13 @@ export async function fetchMidtransOrderStatus(
 ): Promise<MidtransStatusResponse | null> {
   const serverKey = env.MIDTRANS_SERVER_KEY
   if (!serverKey) {
+    if (env.NODE_ENV === 'production') {
+      throw new ApiError(
+        503,
+        'Gateway pembayaran Midtrans belum dikonfigurasi',
+        'PAYMENT_GATEWAY_UNCONFIGURED'
+      )
+    }
     return {
       statusCode: '200',
       statusMessage: 'Midtrans sandbox simulated response (server key not configured)',
@@ -187,6 +206,7 @@ export async function fetchMidtransOrderStatus(
         Authorization: buildAuthHeader(serverKey),
       },
       cache: 'no-store',
+      signal: AbortSignal.timeout(MIDTRANS_FETCH_TIMEOUT_MS),
     })
 
     if (!res.ok) {
@@ -233,6 +253,13 @@ export async function fetchMidtransOrderStatus(
 export async function cancelOrExpireMidtransTransaction(providerOrderId: string): Promise<boolean> {
   const serverKey = env.MIDTRANS_SERVER_KEY
   if (!serverKey) {
+    if (env.NODE_ENV === 'production') {
+      throw new ApiError(
+        503,
+        'Gateway pembayaran Midtrans belum dikonfigurasi',
+        'PAYMENT_GATEWAY_UNCONFIGURED'
+      )
+    }
     return true
   }
 
@@ -248,11 +275,21 @@ export async function cancelOrExpireMidtransTransaction(providerOrderId: string)
           Authorization: buildAuthHeader(serverKey),
         },
         cache: 'no-store',
+        signal: AbortSignal.timeout(MIDTRANS_FETCH_TIMEOUT_MS),
       })
       if (res.ok || res.status === 404 || res.status === 412) {
         return true
       }
-    } catch {
+    } catch (error) {
+      logger.warn(
+        {
+          event: 'midtrans_cancel_failed',
+          providerOrderId,
+          url,
+          err: error instanceof Error ? error.message : 'unknown_error',
+        },
+        'Gagal membatalkan transaksi Midtrans'
+      )
       continue
     }
   }

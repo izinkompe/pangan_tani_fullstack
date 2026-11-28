@@ -1,4 +1,5 @@
 import 'server-only'
+import { randomBytes } from 'node:crypto'
 import { and, desc, eq, or } from 'drizzle-orm'
 import { ApiError } from '@/lib/api/errors'
 import { getDb } from '@/lib/db'
@@ -23,7 +24,11 @@ import {
   verifyMidtransSignature,
   type MidtransStatusResponse,
 } from './midtrans-client'
-import { mapMidtransStatusToAttemptStatus, parseMidtransGrossAmountIdr } from './midtrans-helpers'
+import {
+  isMidtransAmountValid,
+  mapMidtransStatusToAttemptStatus,
+  parseMidtransGrossAmountIdr,
+} from './midtrans-helpers'
 import type {
   MidtransWebhookPayloadDTO,
   OwnerPaymentDetailDTO,
@@ -199,7 +204,7 @@ export async function createOrReusePaymentSession(
     .where(eq(userProfiles.userId, order.buyerId))
     .limit(1)
 
-  const suffix = `${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+  const suffix = `${now.getTime().toString(36)}-${randomBytes(3).toString('hex')}`
   const providerOrderId = `PT-${order.id.slice(0, 8)}-${suffix}`.toUpperCase()
   const expiresAt = Number.isFinite(deadlineMs)
     ? new Date(deadlineMs)
@@ -308,7 +313,7 @@ async function applyProviderStatusToAttempt(params: {
     providerResult.fraudStatus
   )
   const providerGrossAmount = parseMidtransGrossAmountIdr(providerResult.grossAmount)
-  const amountMatched = providerGrossAmount === 0 || providerGrossAmount === attempt.amount
+  const amountMatched = isMidtransAmountValid(mappedStatus, providerGrossAmount, attempt.amount)
 
   let isAnomaly = !amountMatched || mappedStatus === 'anomaly'
   let anomalyReason: string | null = !amountMatched

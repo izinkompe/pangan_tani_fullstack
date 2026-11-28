@@ -31,16 +31,7 @@ export async function expireOverdueOffersAndOrders(): Promise<{
 
   let cancelledOrders = 0
   for (const row of overdueOrders) {
-    const pendingAttempts = await db
-      .select({ providerOrderId: paymentAttempts.providerOrderId })
-      .from(paymentAttempts)
-      .where(and(eq(paymentAttempts.orderId, row.id), eq(paymentAttempts.status, 'pending')))
-
-    for (const attempt of pendingAttempts) {
-      await cancelOrExpireMidtransTransaction(attempt.providerOrderId)
-    }
-
-    const cancelled = await db.transaction(async (tx) => {
+    const expiredProviderOrderIds = await db.transaction(async (tx) => {
       const [updated] = await tx
         .update(orders)
         .set({ status: 'cancelled', updatedAt: now })
@@ -52,12 +43,13 @@ export async function expireOverdueOffersAndOrders(): Promise<{
           quantityKg: orders.quantityKg,
         })
 
-      if (!updated) return false
+      if (!updated) return null
 
-      await tx
+      const expiredAttempts = await tx
         .update(paymentAttempts)
         .set({ status: 'expired', updatedAt: now })
         .where(and(eq(paymentAttempts.orderId, updated.id), eq(paymentAttempts.status, 'pending')))
+        .returning({ providerOrderId: paymentAttempts.providerOrderId })
 
       await tx
         .update(offers)
@@ -93,10 +85,15 @@ export async function expireOverdueOffersAndOrders(): Promise<{
         })
         .onConflictDoNothing()
 
-      return true
+      return expiredAttempts.map((attempt) => attempt.providerOrderId)
     })
 
-    if (cancelled) cancelledOrders += 1
+    if (expiredProviderOrderIds) {
+      cancelledOrders += 1
+      for (const providerOrderId of expiredProviderOrderIds) {
+        await cancelOrExpireMidtransTransaction(providerOrderId)
+      }
+    }
   }
 
   return { expiredOffers: expiredOfferRows.length, cancelledOrders }

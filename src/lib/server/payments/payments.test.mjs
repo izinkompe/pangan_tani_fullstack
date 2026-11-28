@@ -6,6 +6,7 @@ import {
   PaymentSyncResponseSchema,
 } from '@/types/api/payments'
 import {
+  isMidtransAmountValid,
   mapMidtransStatusToAttemptStatus,
   parseMidtransGrossAmountIdr,
   verifyMidtransSignatureWithKey,
@@ -32,6 +33,14 @@ describe('Midtrans payment mapping & validation', () => {
     expect(parseMidtransGrossAmountIdr('75500')).toBe(75500)
     expect(parseMidtransGrossAmountIdr('0.00')).toBe(0)
     expect(parseMidtransGrossAmountIdr('invalid')).toBe(0)
+  })
+
+  test('isMidtransAmountValid requires positive exact amount for paid status', () => {
+    expect(isMidtransAmountValid('paid', 150000, 150000)).toBe(true)
+    expect(isMidtransAmountValid('paid', 0, 150000)).toBe(false)
+    expect(isMidtransAmountValid('paid', 149000, 150000)).toBe(false)
+    expect(isMidtransAmountValid('pending', 0, 150000)).toBe(true)
+    expect(isMidtransAmountValid('pending', 149000, 150000)).toBe(false)
   })
 
   test('verifyMidtransSignatureWithKey validates SHA-512 signature when server key is configured', () => {
