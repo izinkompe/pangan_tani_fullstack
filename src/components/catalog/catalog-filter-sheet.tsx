@@ -39,6 +39,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import type { BuyerCategorySlug } from '@/lib/data/categories'
+import { getTodayStart } from '@/lib/date'
 import {
   catalogConditionOptions,
   catalogMinStockOptions,
@@ -57,11 +58,6 @@ interface CatalogFilterSheetProps {
   state: CatalogFilterState
   fixedCategory?: BuyerCategorySlug
   onApply: (nextState: CatalogFilterState) => void
-}
-
-function getTodayStart() {
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
 function parseIsoDate(value: string | null): Date | undefined {

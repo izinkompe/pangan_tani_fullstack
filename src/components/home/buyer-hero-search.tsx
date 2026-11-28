@@ -29,6 +29,7 @@ import { useSelectedLocation } from '@/components/providers/location-provider'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useOffers } from '@/hooks/api/use-offers'
+import { getTodayStart } from '@/lib/date'
 import { HeroFilterSelect, PickupCalendarPopover } from './hero-filter-controls'
 import { HeroSearchCombobox } from './hero-search-combobox'
 import type { CommoditySuggestion, OfferSuggestion } from './hero-search-suggestions'
@@ -84,11 +85,6 @@ const deadlineIcons: Record<BuyerDeadlineOption, LucideIcon> = {
   '3h': AlarmClock,
   '6h': Hourglass,
   today: CalendarClock,
-}
-
-function getTodayStart() {
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
 export function BuyerHeroSearch() {

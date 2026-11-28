@@ -21,16 +21,10 @@ import {
 } from '@/lib/data/complaint-helpers'
 import {
   ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+  formatFileSize,
   MAX_IMAGE_UPLOAD_BYTES,
   MAX_IMAGE_UPLOAD_MB,
 } from '@/lib/validation/file-upload'
-
-function formatFileSizeKb(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  const kb = bytes / 1024
-  if (kb < 1024) return `${Math.round(kb)} KB`
-  return `${(kb / 1024).toFixed(1)} MB`
-}
 
 export function ComplaintPhotoField({
   files,
@@ -136,7 +130,7 @@ export function ComplaintPhotoField({
               <div className='min-w-0 flex-1'>
                 <p className='truncate text-sm font-medium text-foreground'>{item.file.name}</p>
                 <p className='text-sm text-muted-foreground tabular-nums'>
-                  {formatFileSizeKb(item.file.size)}
+                  {formatFileSize(item.file.size)}
                 </p>
               </div>
               <Button

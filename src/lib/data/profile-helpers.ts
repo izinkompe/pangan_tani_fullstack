@@ -66,6 +66,8 @@ export function getUserInitials(name: string): string {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
 }
 
+export const getInitials = getUserInitials
+
 export function isSafeAvatarUrl(candidate?: string | null): string | null {
   if (!candidate) return null
   const trimmed = candidate.trim()

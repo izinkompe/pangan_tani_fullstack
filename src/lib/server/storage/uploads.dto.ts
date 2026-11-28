@@ -16,10 +16,9 @@ export const PresignUploadBodySchema = z.object({
   purpose: UploadPurposeSchema,
   mimeType: z.enum(ALLOWED_IMAGE_MIME_TYPES),
   sizeBytes: z
-    .number()
     .int()
-    .positive('Ukuran berkas tidak valid')
-    .max(MAX_IMAGE_UPLOAD_BYTES, 'Ukuran gambar maksimal 2 MB'),
+    .positive({ error: 'Ukuran berkas tidak valid' })
+    .max(MAX_IMAGE_UPLOAD_BYTES, { error: 'Ukuran gambar maksimal 2 MB' }),
 })
 
 export const UploadKeyParamsSchema = z.object({
@@ -27,7 +26,7 @@ export const UploadKeyParamsSchema = z.object({
 })
 
 export type UploadPurpose = z.infer<typeof UploadPurposeSchema>
-export type PresignUploadBodyDTO = z.infer<typeof PresignUploadBodySchema>
+export type PresignUploadBodyDTO = z.output<typeof PresignUploadBodySchema>
 
 export interface PresignUploadResponseDTO {
   uploadUrl: string

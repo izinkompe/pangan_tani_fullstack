@@ -58,6 +58,10 @@ const clientSchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((val) => val === 'true'),
+  NEXT_PUBLIC_ENABLE_FARMER_PAYOUT_UI: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => val === 'true'),
 })
 
 export const mergedEnvSchema = baseServerSchema.merge(clientSchema).superRefine((data, ctx) => {
@@ -107,6 +111,7 @@ function validateEnv(): Env {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_AUTH_RELAXED: process.env.NEXT_PUBLIC_AUTH_RELAXED,
+    NEXT_PUBLIC_ENABLE_FARMER_PAYOUT_UI: process.env.NEXT_PUBLIC_ENABLE_FARMER_PAYOUT_UI,
   })
 
   if (!parsedClient.success) {

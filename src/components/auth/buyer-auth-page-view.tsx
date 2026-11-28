@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCurrentUser, useLogin, useRegisterBuyer } from '@/hooks/api/use-auth'
 import { buildVerifyEmailHref, isUserEmailUnverified } from '@/lib/auth/email-verification'
 import { sanitizeCallbackUrl } from '@/lib/auth/rbac'
+import { getFieldErrorMessages } from '@/lib/form-errors'
 import { useAuthStore } from '@/stores/use-auth-store'
 import {
   BuyerRegisterRequestSchema,
@@ -29,18 +30,6 @@ import {
   type BuyerRegisterRequest,
   type User,
 } from '@/types/api/auth'
-
-function getFieldErrorMessages(errors: unknown[]): Array<{ message: string }> {
-  return errors
-    .map((error) => {
-      if (typeof error === 'string') return { message: error }
-      if (error && typeof error === 'object' && 'message' in error) {
-        return { message: String((error as { message?: unknown }).message) }
-      }
-      return undefined
-    })
-    .filter((item): item is { message: string } => Boolean(item?.message))
-}
 
 function getSafeAuthErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) {
