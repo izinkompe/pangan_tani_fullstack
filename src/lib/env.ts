@@ -15,6 +15,21 @@ const httpUrlSchema = z
     { message: 'URL harus menggunakan protokol http atau https' }
   )
 
+const postgresUrlSchema = z
+  .string()
+  .url()
+  .refine(
+    (val) => {
+      try {
+        const parsed = new URL(val)
+        return parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:'
+      } catch {
+        return false
+      }
+    },
+    { message: 'URL database harus menggunakan protokol postgres atau postgresql' }
+  )
+
 const baseServerSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   API_URL: httpUrlSchema.optional(),
@@ -22,22 +37,46 @@ const baseServerSchema = z.object({
   NEXTAUTH_URL: httpUrlSchema.optional(),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).optional(),
   DEV_ALLOWED_ORIGINS: z.string().optional(),
+  DATABASE_URL: postgresUrlSchema.optional(),
+  NEON_AUTH_BASE_URL: httpUrlSchema.optional(),
+  NEON_AUTH_COOKIE_SECRET: z.string().min(1).optional(),
+  CRON_SECRET: z.string().min(1).optional(),
+  CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
+  CLOUDFLARE_API_TOKEN: z.string().min(1).optional(),
+  CLOUDFLARE_KV_NAMESPACE_ID: z.string().min(1).optional(),
+  R2_ACCESS_KEY_ID: z.string().min(1).optional(),
+  R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  R2_PUBLIC_BUCKET: z.string().min(1).optional(),
+  R2_PRIVATE_BUCKET: z.string().min(1).optional(),
+  R2_PUBLIC_BASE_URL: httpUrlSchema.optional(),
 })
 
 const clientSchema = z.object({
   NEXT_PUBLIC_APP_URL: httpUrlSchema.default('http://localhost:3000'),
   NEXT_PUBLIC_API_URL: httpUrlSchema.optional(),
-  NEXT_PUBLIC_USE_MOCK: z
-    .enum(['true', 'false'])
-    .optional()
-    .transform((val) => val !== 'false'),
   NEXT_PUBLIC_AUTH_RELAXED: z
     .enum(['true', 'false'])
     .optional()
     .transform((val) => val === 'true'),
 })
 
-const mergedSchema = baseServerSchema.merge(clientSchema).superRefine((data, ctx) => {
+export const mergedEnvSchema = baseServerSchema.merge(clientSchema).superRefine((data, ctx) => {
+  if (data.NODE_ENV === 'production' && data.NEXT_PUBLIC_AUTH_RELAXED) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['NEXT_PUBLIC_AUTH_RELAXED'],
+      message: 'NEXT_PUBLIC_AUTH_RELAXED tidak boleh bernilai true pada mode production',
+    })
+  }
+
+  if (data.NEON_AUTH_COOKIE_SECRET && data.NEON_AUTH_COOKIE_SECRET.length < 32) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['NEON_AUTH_COOKIE_SECRET'],
+      message: 'NEON_AUTH_COOKIE_SECRET harus memiliki panjang minimal 32 karakter',
+    })
+  }
+
   if (data.NODE_ENV === 'production' && data.AUTH_SECRET && data.AUTH_SECRET.length < 32) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
@@ -49,13 +88,13 @@ const mergedSchema = baseServerSchema.merge(clientSchema).superRefine((data, ctx
 
 export type ServerEnv = z.infer<typeof baseServerSchema>
 export type ClientEnv = z.infer<typeof clientSchema>
-export type Env = z.infer<typeof mergedSchema>
+export type Env = z.infer<typeof mergedEnvSchema>
 
 function validateEnv(): Env {
   const isServer = typeof window === 'undefined'
 
   if (isServer) {
-    const parsed = mergedSchema.safeParse(process.env)
+    const parsed = mergedEnvSchema.safeParse(process.env)
     if (!parsed.success) {
       const formatted = parsed.error.format()
       console.error('Invalid environment variables:', formatted)
@@ -67,7 +106,6 @@ function validateEnv(): Env {
   const parsedClient = clientSchema.safeParse({
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
-    NEXT_PUBLIC_USE_MOCK: process.env.NEXT_PUBLIC_USE_MOCK,
     NEXT_PUBLIC_AUTH_RELAXED: process.env.NEXT_PUBLIC_AUTH_RELAXED,
   })
 
