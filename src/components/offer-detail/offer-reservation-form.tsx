@@ -13,6 +13,7 @@ import {
 } from '@/components/home/offer-card-helpers'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   Dialog,
   DialogContent,
@@ -347,27 +348,29 @@ export function OfferReservationForm({
               }}
             </form.Field>
 
-            <details className='group'>
-              <summary className='cursor-pointer text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground'>
+            <Collapsible className='group'>
+              <CollapsibleTrigger className='cursor-pointer text-left text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground'>
                 Tambah catatan pengambilan (opsional)
-              </summary>
-              <form.Field name='notes'>
-                {(field) => (
-                  <Field className='mt-2.5'>
-                    <FieldLabel htmlFor={notesInputId}>Catatan pengambilan</FieldLabel>
-                    <Textarea
-                      id={notesInputId}
-                      name={field.name}
-                      rows={2}
-                      placeholder='Misal: bawa keranjang atau datang awal slot'
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(event) => field.handleChange(event.target.value)}
-                    />
-                  </Field>
-                )}
-              </form.Field>
-            </details>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <form.Field name='notes'>
+                  {(field) => (
+                    <Field className='mt-2.5'>
+                      <FieldLabel htmlFor={notesInputId}>Catatan pengambilan</FieldLabel>
+                      <Textarea
+                        id={notesInputId}
+                        name={field.name}
+                        rows={2}
+                        placeholder='Misal: bawa keranjang atau datang awal slot'
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(event) => field.handleChange(event.target.value)}
+                      />
+                    </Field>
+                  )}
+                </form.Field>
+              </CollapsibleContent>
+            </Collapsible>
           </FieldGroup>
 
           <form.Subscribe selector={(state) => state.values.weightText}>

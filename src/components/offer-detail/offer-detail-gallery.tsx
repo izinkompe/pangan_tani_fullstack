@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight, Expand, Images, Sprout } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -53,11 +54,12 @@ export function OfferDetailGallery({
   return (
     <>
       <div className='flex flex-col gap-2.5'>
-        <button
+        <Button
           type='button'
+          variant='ghost'
           onClick={() => openLightbox(safeIndex)}
           aria-label={`Perbesar foto ${commodityName}`}
-          className='group relative aspect-4/3 w-full overflow-hidden rounded-2xl border border-border bg-muted text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:aspect-square'
+          className='group relative aspect-4/3 h-auto w-full overflow-hidden rounded-2xl border border-border bg-muted p-0 text-left hover:bg-muted md:aspect-square'
         >
           {currentUrl && (
             <Image
@@ -74,34 +76,38 @@ export function OfferDetailGallery({
             />
           )}
 
-          <span className='absolute right-3 bottom-3 inline-flex min-h-8 items-center gap-1.5 rounded-full bg-background/90 px-3 py-1 text-xs font-medium text-foreground shadow-sm tabular-nums'>
+          <Badge
+            variant='secondary'
+            className='absolute right-3 bottom-3 min-h-8 bg-background/90 px-3 py-1 text-xs font-medium text-foreground shadow-sm tabular-nums'
+          >
             {photoUrls.length > 1 ? (
               <>
-                <Images className='size-3.5' aria-hidden='true' />
+                <Images data-icon='inline-start' aria-hidden='true' />
                 <span>
                   {safeIndex + 1}/{photoUrls.length}
                 </span>
               </>
             ) : (
               <>
-                <Expand className='size-3.5' aria-hidden='true' />
+                <Expand data-icon='inline-start' aria-hidden='true' />
                 <span>Perbesar</span>
               </>
             )}
-          </span>
-        </button>
+          </Badge>
+        </Button>
 
         {photoUrls.length > 1 && (
           <div className='grid grid-cols-4 gap-2'>
             {photoUrls.map((url, idx) => (
-              <button
+              <Button
                 key={url}
                 type='button'
+                variant='ghost'
                 onClick={() => setActiveIndex(idx)}
                 aria-label={`Lihat foto ${idx + 1} dari ${photoUrls.length}`}
                 aria-current={idx === safeIndex ? 'true' : undefined}
                 className={cn(
-                  'relative aspect-square w-full overflow-hidden rounded-xl border bg-muted transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  'relative aspect-square h-auto w-full overflow-hidden rounded-xl border bg-muted p-0 transition-opacity hover:bg-muted',
                   idx === safeIndex
                     ? 'border-primary ring-2 ring-primary/40'
                     : 'border-border opacity-75 hover:opacity-100'
@@ -114,7 +120,7 @@ export function OfferDetailGallery({
                   sizes='84px'
                   className={cn('object-cover', isUnavailable && 'opacity-70 grayscale-25')}
                 />
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -211,14 +217,15 @@ function OfferLightboxDialog({
         {photoUrls.length > 1 && (
           <div className='flex flex-wrap items-center justify-center gap-2'>
             {photoUrls.map((url, idx) => (
-              <button
+              <Button
                 key={url}
                 type='button'
+                variant='ghost'
                 onClick={() => onSelectIndex(idx)}
                 aria-label={`Pilih foto ${idx + 1}`}
                 aria-current={idx === safeIndex ? 'true' : undefined}
                 className={cn(
-                  'relative size-14 overflow-hidden rounded-lg border transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                  'relative size-14 min-h-0 min-w-0 overflow-hidden rounded-lg border p-0 transition-opacity hover:bg-transparent',
                   idx === safeIndex
                     ? 'border-primary ring-2 ring-primary/40'
                     : 'border-border opacity-70 hover:opacity-100'
@@ -232,7 +239,7 @@ function OfferLightboxDialog({
                   fetchPriority='low'
                   className='object-cover'
                 />
-              </button>
+              </Button>
             ))}
           </div>
         )}

@@ -18,6 +18,7 @@ import {
   getCommodityConditionMeta,
 } from '@/components/home/offer-card-helpers'
 import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import {
   formatDateTimeId,
   formatPickupSlotLabel,
@@ -125,12 +126,14 @@ export function OfferDetailSections({
         <h2 className='type-h2 text-foreground'>Kondisi dan ringkasan panen</h2>
 
         {isLongSurplusText ? (
-          <details className='group max-w-[65ch]'>
-            <summary className='cursor-pointer text-base leading-relaxed font-medium text-foreground underline underline-offset-4'>
+          <Collapsible className='group max-w-[65ch]'>
+            <CollapsibleTrigger className='cursor-pointer text-left text-base leading-relaxed font-medium text-foreground underline underline-offset-4'>
               Lihat penjelasan kondisi panen lengkap
-            </summary>
-            <p className='mt-2 text-base leading-relaxed text-muted-foreground'>{surplusText}</p>
-          </details>
+            </CollapsibleTrigger>
+            <CollapsibleContent className='mt-2 text-base leading-relaxed text-muted-foreground'>
+              <p>{surplusText}</p>
+            </CollapsibleContent>
+          </Collapsible>
         ) : (
           <p className='max-w-[65ch] text-base leading-relaxed text-foreground'>{surplusText}</p>
         )}

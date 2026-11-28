@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { Calculator } from 'lucide-react'
 import { formatPlainRupiah } from '@/components/home/offer-card-helpers'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import {
   InputGroup,
@@ -28,12 +29,12 @@ export function OfferPortionHelper({
     isValid && quantityKg ? Math.floor(Math.round(quantityKg * 1000) / unitWeight) : 0
 
   return (
-    <details className='rounded-lg border border-border bg-muted/20 p-3'>
-      <summary className='flex items-center gap-2 text-sm font-semibold text-foreground'>
+    <Collapsible className='rounded-lg border border-border bg-muted/20 p-3'>
+      <CollapsibleTrigger className='flex w-full cursor-pointer items-center gap-2 text-left text-sm font-semibold text-foreground'>
         <Calculator className='size-4 text-primary' aria-hidden='true' />
         <span>Kalkulator porsi</span>
-      </summary>
-      <div className='mt-3 flex flex-col gap-2.5 text-sm'>
+      </CollapsibleTrigger>
+      <CollapsibleContent className='mt-3 flex flex-col gap-2.5 text-sm'>
         <Field data-invalid={!isValid || undefined}>
           <FieldLabel htmlFor={id}>Gram per porsi</FieldLabel>
           <InputGroup>
@@ -68,7 +69,7 @@ export function OfferPortionHelper({
               : 'Masukkan berat pesanan untuk menghitung perkiraan porsi.'}
           </p>
         )}
-      </div>
-    </details>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
