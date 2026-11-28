@@ -17,6 +17,7 @@ import type {
   CarbonFactor,
   CategoryDistributionItem,
 } from '@/types/api/admin'
+import { escapeCsvCell } from './admin-csv'
 import type { AdminExportStatsQueryDTO, AdminStatsQueryDTO } from './admin.dto'
 
 export async function getAdminDistributionStats(
@@ -205,12 +206,12 @@ export async function exportAdminStats(
 
     return [
       dateStr ?? '-',
-      r.commodityName.replace(/,/g, ' '),
+      r.commodityName,
       r.category ?? 'Lainnya',
       weight.toString(),
       r.totalPrice.toString(),
       carbon.toString(),
-      (r.areaName ?? 'Wilayah Tidak Tercatat').replace(/,/g, ' '),
+      r.areaName ?? 'Wilayah Tidak Tercatat',
     ]
   })
 
@@ -234,8 +235,8 @@ export async function exportAdminStats(
     },
   })
 
-  const csvHeader = columns.join(',')
-  const csvLines = mappedRows.map((r) => r.join(','))
+  const csvHeader = columns.map(escapeCsvCell).join(',')
+  const csvLines = mappedRows.map((row) => row.map(escapeCsvCell).join(','))
   const csvContent = [csvHeader, ...csvLines].join('\n')
 
   return {

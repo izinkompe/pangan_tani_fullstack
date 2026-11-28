@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/api/errors'
 import { getDb } from '@/lib/db'
 import { auditLogs, farmerVerifications } from '@/lib/db/schema'
 import { createSignedPrivateReadUrl } from '@/lib/server/storage/r2'
+import { assertOwnedObjectKey } from '@/lib/server/storage/upload-key'
 import {
   type FarmerVerificationDetail,
   maskIdCardNumber,
@@ -16,22 +17,6 @@ async function safePrivateReadUrl(objectKey: string): Promise<string | null> {
     return await createSignedPrivateReadUrl(objectKey, 120)
   } catch {
     return null
-  }
-}
-
-function assertOwnedObjectKey(
-  key: string | undefined,
-  prefix: string,
-  userId: string,
-  label: string
-): void {
-  if (!key) return
-  if (!key.startsWith(`${prefix}/${userId}/`)) {
-    throw new ApiError(
-      400,
-      `Kunci berkas ${label} tidak valid untuk akun ini`,
-      'INVALID_OBJECT_KEY'
-    )
   }
 }
 
@@ -78,8 +63,12 @@ export async function reviseFarmerVerification(
   farmerId: string,
   body: PatchFarmerVerificationBodyDTO
 ): Promise<FarmerVerificationDetail> {
-  assertOwnedObjectKey(body.identityObjectKey, 'farmer_identity', farmerId, 'KTP')
-  assertOwnedObjectKey(body.farmObjectKey, 'farmer_farm_doc', farmerId, 'kebun')
+  if (body.identityObjectKey) {
+    assertOwnedObjectKey(body.identityObjectKey, 'farmer_identity', farmerId, 'KTP')
+  }
+  if (body.farmObjectKey) {
+    assertOwnedObjectKey(body.farmObjectKey, 'farmer_farm_doc', farmerId, 'kebun')
+  }
 
   const db = getDb()
   const now = new Date()

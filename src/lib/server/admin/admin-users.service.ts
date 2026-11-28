@@ -86,48 +86,51 @@ export async function updateAdminUserRole(params: {
   newRole: UserRole
   reason: string
 }): Promise<AdminUserItem> {
+  if (params.actorId === params.targetUserId) {
+    throw new ApiError(
+      400,
+      'Administrator tidak dapat mengubah peran akunnya sendiri',
+      'SELF_ROLE_CHANGE_FORBIDDEN'
+    )
+  }
+
   const db = getDb()
 
-  const [targetUser] = await db
-    .select()
-    .from(userProfiles)
-    .where(eq(userProfiles.userId, params.targetUserId))
-    .limit(1)
+  const updatedUser = await db.transaction(async (tx) => {
+    const [targetUser] = await tx
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.userId, params.targetUserId))
+      .limit(1)
 
-  if (!targetUser) {
-    throw new ApiError(404, 'Pengguna tidak ditemukan', 'NOT_FOUND')
-  }
-
-  const previousRole = targetUser.role
-
-  if (previousRole === params.newRole) {
-    return {
-      id: targetUser.userId,
-      name: targetUser.name,
-      email: targetUser.email,
-      phone: targetUser.phone ?? '-',
-      role: targetUser.role,
-      organization: targetUser.organization ?? undefined,
-      isVerifiedFarmer: targetUser.role === 'farmer' ? targetUser.isVerifiedFarmer : undefined,
-      createdAt: targetUser.createdAt.toISOString(),
+    if (!targetUser) {
+      throw new ApiError(404, 'Pengguna tidak ditemukan', 'NOT_FOUND')
     }
-  }
 
-  const [updatedUser] = await db
-    .update(userProfiles)
-    .set({
-      role: params.newRole,
+    const previousRole = targetUser.role
+    if (previousRole === params.newRole) {
+      return targetUser
+    }
+
+    const [updated] = await tx
+      .update(userProfiles)
+      .set({
+        role: params.newRole,
+        updatedAt: new Date(),
+      })
+      .where(eq(userProfiles.userId, params.targetUserId))
+      .returning()
+
+    await tx.insert(auditLogs).values({
+      actorId: params.actorId,
+      action: 'user_role_updated',
+      targetType: 'user',
+      targetId: params.targetUserId,
+      beforeState: { role: previousRole },
+      afterState: { role: params.newRole, reason: params.reason },
     })
-    .where(eq(userProfiles.userId, params.targetUserId))
-    .returning()
 
-  await db.insert(auditLogs).values({
-    actorId: params.actorId,
-    action: 'user_role_updated',
-    targetType: 'user',
-    targetId: params.targetUserId,
-    beforeState: { role: previousRole },
-    afterState: { role: params.newRole, reason: params.reason },
+    return updated
   })
 
   return {

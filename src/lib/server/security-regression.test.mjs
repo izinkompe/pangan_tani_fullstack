@@ -4,6 +4,7 @@ import { mergedEnvSchema } from '@/lib/env'
 import { UpdateFarmerStoreBodySchema } from '@/lib/server/farmers/farmers.dto'
 import { handleRouteError } from '@/lib/server/http/error-handler'
 import { AdjustOfferStockBodySchema, OfferIdParamsSchema } from '@/lib/server/offers/offers.dto'
+import { escapeCsvCell } from '@/lib/server/admin/admin-csv'
 import { toPublicOfferDTO } from '@/lib/server/offers/offers.mapper'
 import {
   FarmerProposeScheduleBodySchema,
@@ -11,6 +12,7 @@ import {
   OrderIdParamsSchema,
   OrderListQuerySchema,
 } from '@/lib/server/orders/orders.dto'
+import { assertOwnedObjectKey } from '@/lib/server/storage/upload-key'
 import { PresignUploadBodySchema } from '@/lib/server/storage/uploads.dto'
 import { MAX_IMAGE_UPLOAD_BYTES } from '@/lib/validation/file-upload'
 import { BuyerRegisterRequestSchema } from '@/types/api/auth'
@@ -165,5 +167,37 @@ describe('Fullstack security regression suite', () => {
     ).toBe(false)
 
     expect(maskBankAccountNumber('123401002345501')).toBe('•••• 5501')
+  })
+
+  it('rejects IDOR and path traversal in upload object keys', () => {
+    expect(
+      assertOwnedObjectKey('payment_proof/user-1/proof.jpg', 'payment_proof', 'user-1', 'bukti')
+    ).toBe('payment_proof/user-1/proof.jpg')
+
+    expect(() =>
+      assertOwnedObjectKey('payment_proof/user-2/proof.jpg', 'payment_proof', 'user-1', 'bukti')
+    ).toThrow()
+
+    expect(() =>
+      assertOwnedObjectKey(
+        'farmer_identity/user-1/../user-2/ktp.jpg',
+        'farmer_identity',
+        'user-1',
+        'KTP'
+      )
+    ).toThrow()
+
+    expect(() =>
+      assertOwnedObjectKey('avatar/user-1/a.jpg', 'payment_proof', 'user-1', 'bukti')
+    ).toThrow()
+  })
+
+  it('neutralizes spreadsheet formula injection in CSV export cells', () => {
+    expect(escapeCsvCell('=CMD|"/C calc"!A0')).toBe('"\'=CMD|""/C calc""!A0"')
+    expect(escapeCsvCell('+1+1')).toBe('"\'+1+1"')
+    expect(escapeCsvCell('-2+3')).toBe('"\'-2+3"')
+    expect(escapeCsvCell('@SUM(A1:A2)')).toBe('"\'@SUM(A1:A2)"')
+    expect(escapeCsvCell('Tomat, Ceri')).toBe('"Tomat, Ceri"')
+    expect(escapeCsvCell('Lembang')).toBe('Lembang')
   })
 })

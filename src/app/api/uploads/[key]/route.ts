@@ -36,14 +36,23 @@ function wantsJsonResponse(request: Request): boolean {
   return accept.includes('application/json') && !accept.includes('image/')
 }
 
+function decodeUploadKey(rawKey: string): string {
+  try {
+    const decoded = decodeURIComponent(rawKey)
+    if (decoded.includes('..') || decoded.includes('\\') || decoded.includes('\0')) {
+      throw new ApiError(400, 'Jalur berkas tidak valid', 'INVALID_OBJECT_KEY')
+    }
+    return decoded
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    throw new ApiError(400, 'Jalur berkas tidak valid', 'INVALID_OBJECT_KEY')
+  }
+}
+
 export async function GET(request: Request, context: RouteContext) {
   try {
     const { key } = parseParams(UploadKeyParamsSchema, await context.params)
-    const decodedKey = decodeURIComponent(key)
-
-    if (decodedKey.includes('..')) {
-      throw new ApiError(403, 'Anda tidak memiliki akses ke berkas ini', 'FORBIDDEN')
-    }
+    const decodedKey = decodeUploadKey(key)
 
     const isPublic = isPublicUploadPurpose(decodedKey)
     if (!isPublic || wantsJsonResponse(request)) {
@@ -60,7 +69,9 @@ export async function GET(request: Request, context: RouteContext) {
 
     if (isR2Configured()) {
       const signedUrl = await createSignedReadUrl(decodedKey, isPublic, 120)
-      return NextResponse.redirect(signedUrl, 302)
+      const response = NextResponse.redirect(signedUrl, 302)
+      response.headers.set('Cache-Control', isPublic ? 'public, max-age=60' : 'private, no-store')
+      return response
     }
 
     const bytes = await readLocalUpload(decodedKey)
@@ -87,10 +98,7 @@ export async function PUT(request: Request, context: RouteContext) {
     }
 
     const { key } = parseParams(UploadKeyParamsSchema, await context.params)
-    const decodedKey = decodeURIComponent(key)
-    if (decodedKey.includes('..')) {
-      throw new ApiError(400, 'Jalur berkas tidak valid', 'INVALID_OBJECT_KEY')
-    }
+    const decodedKey = decodeUploadKey(key)
 
     const url = new URL(request.url)
     const token = url.searchParams.get('token') ?? ''

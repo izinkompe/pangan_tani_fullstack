@@ -16,6 +16,7 @@ import { applySessionRoleCookiesToResponse } from '@/lib/auth/session-cookies-se
 import { handleRouteError } from '@/lib/server/http/error-handler'
 import { enforceRateLimit } from '@/lib/server/http/rate-limit'
 import { parseBody } from '@/lib/server/http/validate'
+import { assertOwnedObjectKey } from '@/lib/server/storage/upload-key'
 
 const FarmerTypeInputSchema = z
   .enum(['individual', 'poktan', 'farmer_group', 'cooperative', 'agribusiness'])
@@ -64,6 +65,18 @@ export async function POST(request: Request) {
     })
 
     const body = await parseBody(RegisterFarmerBodySchema, request)
+    const identityObjectKey = assertOwnedObjectKey(
+      body.identityObjectKey,
+      'farmer_identity',
+      session.userId,
+      'KTP'
+    )
+    const farmObjectKey = assertOwnedObjectKey(
+      body.farmObjectKey,
+      'farmer_farm_doc',
+      session.userId,
+      'kebun'
+    )
     const db = getDb()
 
     const result = await db.transaction(async (tx) => {
@@ -214,8 +227,8 @@ export async function POST(request: Request) {
             .update(farmerVerifications)
             .set({
               idCardNumber: body.idCardNumber,
-              identityObjectKey: body.identityObjectKey,
-              farmObjectKey: body.farmObjectKey,
+              identityObjectKey,
+              farmObjectKey,
               status: 'pending',
               updatedAt: new Date(),
             })
@@ -225,11 +238,14 @@ export async function POST(request: Request) {
         await tx.insert(farmerVerifications).values({
           farmerId: session.userId,
           idCardNumber: body.idCardNumber,
-          identityObjectKey: body.identityObjectKey,
-          farmObjectKey: body.farmObjectKey,
+          identityObjectKey,
+          farmObjectKey,
           status: 'pending',
         })
       }
+
+      const nextVerificationStatus =
+        existingVerification?.status === 'approved' ? ('approved' as const) : ('pending' as const)
 
       const nowIso = new Date().toISOString()
       const updatedAtIso = savedProfile ? savedProfile.updatedAt.toISOString() : nowIso
@@ -252,7 +268,7 @@ export async function POST(request: Request) {
         organization: savedProfile?.organization ?? body.farmName,
         avatarUrl: savedProfile?.avatarUrl ?? undefined,
         isVerifiedFarmer: savedProfile?.isVerifiedFarmer ?? false,
-        verificationStatus: existingVerification?.status ?? ('pending' as const),
+        verificationStatus: nextVerificationStatus,
         onboardingCompleted: true,
         farmerType: mappedFarmerType,
         createdAt: savedProfile ? savedProfile.createdAt.toISOString() : nowIso,

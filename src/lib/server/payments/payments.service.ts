@@ -17,6 +17,7 @@ import { invalidateOrderCaches } from '@/lib/server/orders/orders-cache'
 import type { OwnerOrderDTO } from '@/lib/server/orders/orders.dto'
 import { getOrderForSession } from '@/lib/server/orders/orders.service'
 import { createSignedPrivateReadUrl, isR2Configured } from '@/lib/server/storage/r2'
+import { assertOwnedObjectKey } from '@/lib/server/storage/upload-key'
 import {
   createMidtransSnapTransaction,
   fetchMidtransOrderStatus,
@@ -626,6 +627,13 @@ export async function submitPaymentProofForOrder(
     throw new ApiError(409, 'Batas waktu pembayaran 30 menit telah berakhir', 'PAYMENT_EXPIRED')
   }
 
+  const proofObjectKey = assertOwnedObjectKey(
+    body.proofObjectKey,
+    'payment_proof',
+    session.userId,
+    'bukti pembayaran'
+  )
+
   const db = getDb()
   const now = new Date()
 
@@ -650,7 +658,7 @@ export async function submitPaymentProofForOrder(
       .update(payments)
       .set({
         status: 'under_review',
-        proofObjectKey: body.proofObjectKey,
+        proofObjectKey,
         notes: body.notes ?? null,
         updatedAt: now,
       })
