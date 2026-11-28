@@ -136,12 +136,12 @@ export async function verifyAdminFarmer(
     {
       userId: farmerId,
       eventKey: `farmer:verify:${farmerId}:${body.isVerifiedFarmer}:${now.getTime()}`,
-      type: 'system_alert',
+      type: 'farmer_verification_update',
       title: body.isVerifiedFarmer ? 'Akun petani terverifikasi' : 'Status verifikasi diperbarui',
       message: body.isVerifiedFarmer
         ? 'Selamat! Akun petani Anda telah diverifikasi dan dapat menerbitkan penawaran.'
         : 'Status verifikasi petani Anda memerlukan peninjauan ulang.',
-      href: '/dashboard',
+      href: '/dashboard/verifikasi',
     },
   ])
 

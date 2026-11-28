@@ -6,7 +6,7 @@ import {
   FarmerRestockDecisionBodySchema,
   OrderIdParamsSchema,
 } from '@/lib/server/orders/orders.dto'
-import { applyFarmerRestockDecision } from '@/lib/server/orders/orders.service'
+import { applyFarmerRestockDecision } from '@/lib/server/orders/orders-fulfillment.service'
 
 type RouteContext = {
   params: Promise<{ id: string }>

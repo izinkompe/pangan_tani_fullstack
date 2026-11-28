@@ -2,7 +2,7 @@ import 'server-only'
 import { and, desc, eq } from 'drizzle-orm'
 import { ApiError } from '@/lib/api/errors'
 import { getDb } from '@/lib/db'
-import { needRequests, needResponses } from '@/lib/db/schema'
+import { needRequests, needResponses, offers } from '@/lib/db/schema'
 import type { ServerSession } from '@/lib/server/http/auth-guard'
 import { emitNotifications } from '@/lib/server/notifications/notifications.service'
 import type {
@@ -101,6 +101,34 @@ export async function createNeedResponse(
 
   if (!need) {
     throw new ApiError(404, 'Kebutuhan tidak ditemukan atau sudah ditutup', 'NOT_FOUND')
+  }
+
+  const [ownedOffer] = await db
+    .select({
+      id: offers.id,
+      status: offers.status,
+      availableStockKg: offers.availableStockKg,
+    })
+    .from(offers)
+    .where(and(eq(offers.id, body.offerId), eq(offers.farmerId, session.userId)))
+    .limit(1)
+
+  if (!ownedOffer) {
+    throw new ApiError(404, 'Penawaran tidak ditemukan untuk akun petani Anda', 'OFFER_NOT_FOUND')
+  }
+  if (ownedOffer.status !== 'active') {
+    throw new ApiError(
+      409,
+      'Pilih penawaran yang berstatus aktif untuk menanggapi kebutuhan',
+      'OFFER_NOT_ACTIVE'
+    )
+  }
+  if (Number(ownedOffer.availableStockKg) + 0.0001 < body.offeredQuantityKg) {
+    throw new ApiError(
+      409,
+      'Jumlah yang ditawarkan melebihi stok tersedia pada penawaran terpilih',
+      'INSUFFICIENT_OFFER_STOCK'
+    )
   }
 
   const [created] = await db

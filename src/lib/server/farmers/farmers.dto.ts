@@ -1,26 +1,33 @@
 import { z } from 'zod'
+import { CommodityCategorySchema } from '@/types/api/auth'
 
 export const FarmerIdParamsSchema = z.object({
-  farmerId: z.string().uuid('ID petani harus berupa UUID yang valid'),
+  farmerId: z.string().check(z.uuid({ error: 'ID petani harus berupa UUID yang valid' })),
 })
 
 export const FarmIdParamsSchema = z.object({
-  farmId: z.string().uuid('ID kebun harus berupa UUID yang valid'),
+  farmId: z.string().check(z.uuid({ error: 'ID kebun harus berupa UUID yang valid' })),
 })
 
+const SafeImageRefSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((value) => /^https:\/\/.+/.test(value) || value.startsWith('/api/uploads/'), {
+    error: 'URL gambar harus menggunakan HTTPS atau jalur unggahan internal',
+  })
+
 export const UpdateFarmerStoreBodySchema = z.object({
-  storeName: z.string().trim().min(2).max(120).optional(),
-  bio: z.string().trim().max(500).nullable().optional(),
-  logoUrl: z.string().url().nullable().optional(),
-  coverUrl: z.string().url().nullable().optional(),
-  areaName: z.string().trim().min(2).max(120).optional(),
-  operatingHours: z.string().trim().max(120).nullable().optional(),
-  pickupInstructions: z.string().trim().max(500).nullable().optional(),
-  isOpen: z.boolean().optional(),
+  storeName: z.string().trim().min(3).max(100).optional(),
+  description: z.string().trim().max(500).optional(),
+  publicPickupNotes: z.string().trim().max(240).optional(),
+  primaryCommodities: z.array(CommodityCategorySchema).max(5).optional(),
+  logoImage: SafeImageRefSchema.nullable().optional(),
+  coverImage: SafeImageRefSchema.nullable().optional(),
 })
 
 export const ToggleFeaturedOfferBodySchema = z.object({
-  offerId: z.string().uuid(),
+  offerId: z.uuid(),
   featured: z.boolean(),
 })
 
@@ -29,25 +36,26 @@ export const UpdateFarmerBankAccountBodySchema = z.object({
   accountNumber: z
     .string()
     .trim()
-    .regex(/^\d{8,20}$/, 'Nomor rekening harus 8–20 digit'),
+    .regex(/^\d{8,20}$/, { error: 'Nomor rekening harus 8–20 digit' }),
   accountHolderName: z.string().trim().min(3).max(120),
 })
 
 export const SaveFarmerFarmBodySchema = z.object({
-  name: z.string().trim().min(2).max(120),
-  areaName: z.string().trim().min(2).max(120),
-  fullAddress: z.string().trim().min(5).max(300),
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
-  commodities: z.array(z.string().trim().min(1)).max(30).default([]),
-  pickupNotes: z.string().trim().max(500).nullable().optional(),
+  name: z.string().trim().min(3, { error: 'Nama kebun minimal 3 karakter' }).max(100),
+  areaName: z.string().trim().min(3, { error: 'Isi kecamatan atau kabupaten' }).max(120),
+  fullAddress: z.string().trim().min(8, { error: 'Alamat lengkap minimal 8 karakter' }).max(300),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  primaryCommodities: z.array(CommodityCategorySchema).min(1).max(5),
+  pickupNotes: z.string().trim().max(240).optional(),
+  status: z.enum(['active', 'archived']).optional(),
   isPrimary: z.boolean().optional(),
 })
 
-export type UpdateFarmerStoreBodyDTO = z.infer<typeof UpdateFarmerStoreBodySchema>
-export type ToggleFeaturedOfferBodyDTO = z.infer<typeof ToggleFeaturedOfferBodySchema>
-export type UpdateFarmerBankAccountBodyDTO = z.infer<typeof UpdateFarmerBankAccountBodySchema>
-export type SaveFarmerFarmBodyDTO = z.infer<typeof SaveFarmerFarmBodySchema>
+export type UpdateFarmerStoreBodyDTO = z.output<typeof UpdateFarmerStoreBodySchema>
+export type ToggleFeaturedOfferBodyDTO = z.output<typeof ToggleFeaturedOfferBodySchema>
+export type UpdateFarmerBankAccountBodyDTO = z.output<typeof UpdateFarmerBankAccountBodySchema>
+export type SaveFarmerFarmBodyDTO = z.output<typeof SaveFarmerFarmBodySchema>
 
 export interface PublicFarmerStoreDTO {
   farmerId: string
@@ -64,6 +72,18 @@ export interface PublicFarmerStoreDTO {
   featuredOfferIds: string[]
 }
 
+export interface OwnerFarmerStoreDTO {
+  farmerId: string
+  storeName: string
+  description: string
+  publicPickupNotes: string
+  primaryCommodities: z.infer<typeof CommodityCategorySchema>[]
+  featuredOfferIds: string[]
+  logoImage?: string
+  coverImage?: string
+  updatedAt: string
+}
+
 export interface OwnerFarmerBankAccountDTO {
   bankName: string
   accountNumber: string
@@ -73,12 +93,15 @@ export interface OwnerFarmerBankAccountDTO {
 
 export interface OwnerFarmerFarmDTO {
   id: string
+  farmerId: string
   name: string
   areaName: string
   fullAddress: string
-  latitude: number
-  longitude: number
-  commodities: string[]
-  pickupNotes: string | null
-  isPrimary: boolean
+  latitude?: number
+  longitude?: number
+  primaryCommodities: z.infer<typeof CommodityCategorySchema>[]
+  pickupNotes?: string
+  status: 'active' | 'archived'
+  createdAt: string
+  updatedAt: string
 }

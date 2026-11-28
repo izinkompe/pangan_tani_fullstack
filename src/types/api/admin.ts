@@ -26,7 +26,7 @@ export type CarbonFactor = z.infer<typeof CarbonFactorSchema>
 export const AdminFarmerItemSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
   phone: z.string(),
   organization: z.string().optional(),
   farmerType: FarmerTypeSchema.optional(),
@@ -68,7 +68,7 @@ export type ModerateOfferRequest = z.infer<typeof ModerateOfferRequestSchema>
 export const AdminUserItemSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
   phone: z.string(),
   role: UserRoleSchema,
   organization: z.string().optional(),

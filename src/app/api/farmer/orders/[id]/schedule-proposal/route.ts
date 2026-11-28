@@ -6,7 +6,7 @@ import {
   FarmerProposeScheduleBodySchema,
   OrderIdParamsSchema,
 } from '@/lib/server/orders/orders.dto'
-import { proposeOrderSchedule } from '@/lib/server/orders/orders.service'
+import { proposeOrderSchedule } from '@/lib/server/orders/orders-schedule.service'
 
 type RouteContext = {
   params: Promise<{ id: string }>

@@ -70,7 +70,7 @@ export async function submitPaymentProofForOrder(
   if (order.status !== 'pending_payment') {
     throw new ApiError(409, 'Pesanan tidak dalam status menunggu pembayaran', 'INVALID_ORDER_STATE')
   }
-  if (Date.now() > Date.parse(order.paymentDeadlineAt)) {
+  if (Date.now() > Date.parse(order.paymentDeadline)) {
     throw new ApiError(409, 'Batas waktu pembayaran 30 menit telah berakhir', 'PAYMENT_EXPIRED')
   }
 

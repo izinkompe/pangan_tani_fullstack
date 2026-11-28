@@ -1,20 +1,20 @@
 import { z } from 'zod'
 
 export const BookmarkListIdParamsSchema = z.object({
-  listId: z.string().uuid(),
+  listId: z.uuid(),
 })
 
 export const BookmarkListOfferParamsSchema = z.object({
-  listId: z.string().uuid(),
-  offerId: z.string().uuid(),
+  listId: z.uuid(),
+  offerId: z.uuid(),
 })
 
 export const OfferIdParamSchema = z.object({
-  offerId: z.string().uuid(),
+  offerId: z.uuid(),
 })
 
 export const ReviewIdParamSchema = z.object({
-  reviewId: z.string().uuid(),
+  reviewId: z.uuid(),
 })
 
 export const CreateBookmarkListBodySchema = z.object({
@@ -25,5 +25,5 @@ export const ReplyFarmerReviewBodySchema = z.object({
   reply: z.string().trim().min(2).max(1000),
 })
 
-export type CreateBookmarkListBodyDTO = z.infer<typeof CreateBookmarkListBodySchema>
-export type ReplyFarmerReviewBodyDTO = z.infer<typeof ReplyFarmerReviewBodySchema>
+export type CreateBookmarkListBodyDTO = z.output<typeof CreateBookmarkListBodySchema>
+export type ReplyFarmerReviewBodyDTO = z.output<typeof ReplyFarmerReviewBodySchema>

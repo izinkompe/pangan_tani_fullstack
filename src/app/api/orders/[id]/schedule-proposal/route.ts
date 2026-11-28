@@ -6,7 +6,7 @@ import {
   OrderIdParamsSchema,
   RespondScheduleProposalBodySchema,
 } from '@/lib/server/orders/orders.dto'
-import { respondToScheduleProposal } from '@/lib/server/orders/orders.service'
+import { respondToScheduleProposal } from '@/lib/server/orders/orders-schedule.service'
 
 type RouteContext = {
   params: Promise<{ id: string }>

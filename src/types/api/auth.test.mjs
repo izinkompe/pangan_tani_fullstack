@@ -12,18 +12,19 @@ import {
 describe('Farmer auth and 6-step non-skippable onboarding schemas', () => {
   test('validates farmer login credentials', () => {
     expect(
-      LoginRequestSchema.safeParse({
-        email: 'joko@suburmakmur.id',
+      LoginRequestSchema.parse({
+        email: '  joko@suburmakmur.id  ',
         password: 'Password1',
-      }).success
-    ).toBe(true)
+      }).email
+    ).toBe('joko@suburmakmur.id')
 
-    expect(
-      LoginRequestSchema.safeParse({
-        email: 'bukan-email',
-        password: '123',
-      }).success
-    ).toBe(false)
+    const invalid = LoginRequestSchema.safeParse({ email: 'bukan-email', password: '123' })
+    expect(invalid.error?.issues).toMatchObject([
+      {
+        path: ['email'],
+        message: 'Masukkan alamat email yang benar, contoh: budi@email.com',
+      },
+    ])
   })
 
   test('requires farmer type and farm name on step 1', () => {

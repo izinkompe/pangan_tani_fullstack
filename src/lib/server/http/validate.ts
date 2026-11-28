@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api/errors'
 function parseWithSchema<T>(schema: z.ZodType<T>, data: unknown, message: string): T {
   const result = schema.safeParse(data)
   if (!result.success) {
-    throw new ApiError(400, message, 'VALIDATION_ERROR', result.error.flatten())
+    throw new ApiError(400, message, 'VALIDATION_ERROR', z.flattenError(result.error))
   }
   return result.data
 }

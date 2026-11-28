@@ -4,8 +4,15 @@ import { CommodityConditionSchema, DynamicPriceRuleSchema, ScheduleSlotSchema } 
 
 const StoreImageSchema = z
   .string()
-  .max(1_450_000, 'Ukuran gambar maksimal 1 MB')
-  .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/, 'Format gambar tidak valid')
+  .trim()
+  .max(1_450_000, 'Ukuran atau panjang URL gambar melebihi batas')
+  .refine(
+    (value) =>
+      /^https:\/\/.+/.test(value) ||
+      value.startsWith('/api/uploads/') ||
+      /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value),
+    'Format URL atau gambar tidak valid'
+  )
 
 export const FarmerStoreSettingsSchema = z.object({
   farmerId: z.string(),
@@ -92,6 +99,7 @@ export type UpdateFarmerFarmRequest = z.infer<typeof UpdateFarmerFarmRequestSche
 export const SaveFarmerOfferRequestSchema = z
   .object({
     farmId: z.string().trim().min(1, 'Pilih kebun asal panen'),
+    harvestLotId: z.string().trim().optional(),
     commodityName: z.string().trim().min(3, 'Nama komoditas minimal 3 karakter').max(120),
     category: z.string().trim().min(1, 'Pilih kategori komoditas'),
     condition: CommodityConditionSchema,
@@ -124,7 +132,7 @@ export const SaveFarmerOfferRequestSchema = z
     (data) =>
       !data.dynamicPriceRule || data.dynamicPriceRule.minPrice <= data.dynamicPriceRule.startPrice,
     {
-      message: 'Harga minimum tidak boleh melebihi harga awal',
+      error: 'Harga minimum tidak boleh melebihi harga awal',
       path: ['dynamicPriceRule', 'minPrice'],
     }
   )
@@ -136,6 +144,12 @@ export const AdjustOfferStockRequestSchema = z.object({
     .min(0, 'Stok tidak boleh negatif')
     .max(100_000, 'Stok maksimal 100.000 kg')
     .multipleOf(0.001, 'Ketelitian berat maksimal 3 angka di belakang koma'),
+  unfitDeltaKg: z
+    .number()
+    .min(0, 'Stok tidak layak tidak boleh negatif')
+    .max(100_000, 'Stok maksimal 100.000 kg')
+    .multipleOf(0.001, 'Ketelitian berat maksimal 3 angka di belakang koma')
+    .optional(),
   condition: CommodityConditionSchema,
   conditionNote: z.string().trim().max(240, 'Catatan perubahan maksimal 240 karakter').optional(),
   closeOffer: z.boolean().optional(),

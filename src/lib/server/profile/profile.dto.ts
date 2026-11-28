@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { AccountPreferences } from '@/types/api/auth'
 
 export const AddressIdParamsSchema = z.object({
-  addressId: z.string().uuid('ID alamat harus berupa UUID yang valid'),
+  addressId: z.string().check(z.uuid({ error: 'ID alamat harus berupa UUID yang valid' })),
 })
 
 export const UpdateProfileBodySchema = z.object({
@@ -17,10 +17,10 @@ export const UpdateProfileBodySchema = z.object({
       notifyOrderUpdates: z.boolean().optional(),
       notifyNeedsBoard: z.boolean().optional(),
       preferredCategories: z.array(z.string().trim().min(1)).max(20).optional(),
-      maxRadiusKm: z.number().int().min(1).max(200).optional(),
+      maxRadiusKm: z.int().min(1).max(200).optional(),
       orderStatusUpdates: z.boolean().optional(),
       harvestReminders: z.boolean().optional(),
-      reminderRadiusKm: z.number().int().min(1).max(200).optional(),
+      reminderRadiusKm: z.int().min(1).max(200).optional(),
       marketingEmails: z.boolean().optional(),
       showOrganizationOnReceipts: z.boolean().optional(),
     })
@@ -28,7 +28,7 @@ export const UpdateProfileBodySchema = z.object({
 })
 
 export const SaveAddressBodySchema = z.object({
-  id: z.string().uuid().optional(),
+  id: z.uuid().optional(),
   label: z.string().trim().min(2).max(60),
   areaName: z.string().trim().min(3).max(120),
   fullAddress: z.string().trim().min(8).max(300),
@@ -44,16 +44,16 @@ export const VerifyPhoneBodySchema = z
     code: z
       .string()
       .trim()
-      .regex(/^\d{6}$/, 'Kode verifikasi harus 6 digit')
+      .regex(/^\d{6}$/, { error: 'Kode verifikasi harus 6 digit' })
       .optional(),
     otpCode: z
       .string()
       .trim()
-      .regex(/^\d{6}$/, 'Kode verifikasi harus 6 digit')
+      .regex(/^\d{6}$/, { error: 'Kode verifikasi harus 6 digit' })
       .optional(),
   })
   .refine((data) => Boolean(data.code || data.otpCode), {
-    message: 'Kode verifikasi wajib diisi',
+    error: 'Kode verifikasi wajib diisi',
     path: ['code'],
   })
   .transform((data) => ({
@@ -61,10 +61,10 @@ export const VerifyPhoneBodySchema = z
     code: data.code ?? data.otpCode ?? '',
   }))
 
-export type AddressIdParamsDTO = z.infer<typeof AddressIdParamsSchema>
-export type UpdateProfileBodyDTO = z.infer<typeof UpdateProfileBodySchema>
-export type SaveAddressBodyDTO = z.infer<typeof SaveAddressBodySchema>
-export type VerifyPhoneBodyDTO = z.infer<typeof VerifyPhoneBodySchema>
+export type AddressIdParamsDTO = z.output<typeof AddressIdParamsSchema>
+export type UpdateProfileBodyDTO = z.output<typeof UpdateProfileBodySchema>
+export type SaveAddressBodyDTO = z.output<typeof SaveAddressBodySchema>
+export type VerifyPhoneBodyDTO = z.output<typeof VerifyPhoneBodySchema>
 
 export interface OwnerAddressDTO {
   id: string

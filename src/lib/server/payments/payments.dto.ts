@@ -5,7 +5,7 @@ export const SubmitPaymentProofBodySchema = z.object({
   notes: z.string().trim().max(500).optional(),
 })
 
-export type SubmitPaymentProofBodyDTO = z.infer<typeof SubmitPaymentProofBodySchema>
+export type SubmitPaymentProofBodyDTO = z.output<typeof SubmitPaymentProofBodySchema>
 
 export interface OwnerPaymentDetailDTO {
   id: string

@@ -3,7 +3,7 @@ import { requirePermission } from '@/lib/server/http/auth-guard'
 import { handleRouteError } from '@/lib/server/http/error-handler'
 import { parseParams } from '@/lib/server/http/validate'
 import { OrderIdParamsSchema } from '@/lib/server/orders/orders.dto'
-import { markOrderReadyForPickup } from '@/lib/server/orders/orders.service'
+import { markOrderReadyForPickup } from '@/lib/server/orders/orders-fulfillment.service'
 
 type RouteContext = {
   params: Promise<{ id: string }>

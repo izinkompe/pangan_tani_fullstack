@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'bun:test'
 import { z } from 'zod'
 import { ApiError } from '@/lib/api/errors'
+import { OrderIdParamsSchema } from '@/lib/server/orders/orders.dto'
 import { handleRouteError } from './error-handler'
 import { parseBody, parseParams, parseQuery } from './validate'
 
 describe('HTTP DTO validators and error handler', () => {
   it('validates params, query, and JSON body with Zod schemas', async () => {
-    const ParamsSchema = z.object({ id: z.string().uuid() })
     const validId = '00000000-0000-4000-8000-000000000001'
-    expect(parseParams(ParamsSchema, { id: validId })).toEqual({ id: validId })
+    expect(parseParams(OrderIdParamsSchema, { id: validId })).toEqual({ id: validId })
 
     const QuerySchema = z.object({ limit: z.coerce.number().int().min(1).max(50) })
     expect(parseQuery(QuerySchema, 'http://localhost:3000/api/offers?limit=20')).toEqual({
@@ -21,6 +21,41 @@ describe('HTTP DTO validators and error handler', () => {
       body: JSON.stringify({ name: 'Tomat' }),
     })
     expect(await parseBody(BodySchema, req)).toEqual({ name: 'Tomat' })
+  })
+
+  it('keeps field and form errors in the validation response', async () => {
+    const response = handleRouteError(OrderIdParamsSchema.safeParse({ id: 'invalid' }).error)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({
+      message: 'Data permintaan tidak valid',
+      code: 'VALIDATION_ERROR',
+      details: {
+        formErrors: [],
+        fieldErrors: { id: ['ID pesanan harus berupa UUID yang valid'] },
+      },
+    })
+
+    expect(() => parseParams(OrderIdParamsSchema, { id: 123 })).toThrow(
+      expect.objectContaining({
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        details: {
+          formErrors: [],
+          fieldErrors: { id: ['Invalid input: expected string, received number'] },
+        },
+      })
+    )
+
+    expect(() => parseParams(OrderIdParamsSchema, null)).toThrow(
+      expect.objectContaining({
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        details: {
+          formErrors: ['Invalid input: expected object, received null'],
+          fieldErrors: {},
+        },
+      })
+    )
   })
 
   it('maps ApiError, ZodError, and Postgres codes to safe HTTP responses', async () => {

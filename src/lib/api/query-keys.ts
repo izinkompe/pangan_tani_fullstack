@@ -65,8 +65,19 @@ export const queryKeys = {
     offers: (farmerId?: string) => ['farmer-management', 'offers', farmerId] as const,
     offer: (offerId: string, farmerId?: string) =>
       ['farmer-management', 'offer', offerId, farmerId] as const,
+    harvestLots: (farmerId?: string) => ['farmer-management', 'harvest-lots', farmerId] as const,
+    harvestLot: (lotId: string, farmerId?: string) =>
+      ['farmer-management', 'harvest-lot', lotId, farmerId] as const,
     complaints: (farmerId?: string, orderId?: string) =>
       ['farmer-management', 'complaints', farmerId, orderId] as const,
+    distributionReport: (
+      farmerId?: string,
+      params?: { from?: string; to?: string; farmId?: string }
+    ) => ['farmer-management', 'distribution-report', farmerId, params] as const,
+    earningsSummary: (farmerId?: string, params?: { from?: string; to?: string }) =>
+      ['farmer-management', 'earnings-summary', farmerId, params] as const,
+    payoutHistory: (farmerId?: string) =>
+      ['farmer-management', 'payout-history', farmerId] as const,
   },
   admin: {
     complaints: (params?: Record<string, unknown>) => ['admin', 'complaints', params] as const,

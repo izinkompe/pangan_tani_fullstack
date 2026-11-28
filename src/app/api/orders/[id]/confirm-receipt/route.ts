@@ -3,7 +3,7 @@ import { requireRole } from '@/lib/server/http/auth-guard'
 import { handleRouteError } from '@/lib/server/http/error-handler'
 import { parseBody, parseParams } from '@/lib/server/http/validate'
 import { ConfirmReceiptBodySchema, OrderIdParamsSchema } from '@/lib/server/orders/orders.dto'
-import { confirmBuyerReceipt } from '@/lib/server/orders/orders.service'
+import { confirmBuyerReceipt } from '@/lib/server/orders/orders-fulfillment.service'
 
 type RouteContext = {
   params: Promise<{ id: string }>

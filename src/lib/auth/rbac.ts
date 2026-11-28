@@ -50,10 +50,14 @@ interface RoutePolicy {
 const DASHBOARD_ROUTE_POLICIES: ReadonlyArray<RoutePolicy> = [
   { prefix: '/dashboard/admin', roles: ['admin'] },
   { prefix: '/dashboard/profil', roles: ['farmer', 'admin'] },
+  { prefix: '/dashboard/verifikasi', roles: ['farmer'] },
   { prefix: '/dashboard/toko', roles: ['farmer'] },
   { prefix: '/dashboard/kebun', roles: ['farmer'] },
+  { prefix: '/dashboard/panen', roles: ['farmer'] },
   { prefix: '/dashboard/penawaran', roles: ['farmer'] },
   { prefix: '/dashboard/pesanan', roles: ['farmer'] },
+  { prefix: '/dashboard/pengaduan', roles: ['farmer'] },
+  { prefix: '/dashboard/laporan', roles: ['farmer'] },
   { prefix: '/dashboard/papan-kebutuhan', roles: ['farmer'] },
 ]
 

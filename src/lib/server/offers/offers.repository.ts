@@ -8,38 +8,20 @@ import type {
   OwnerOfferDTO,
   PublicOfferDTO,
 } from './offers.dto'
-
-interface OfferRow {
-  id: string
-  farmerId: string
-  farmerName: string
-  farmId: string | null
-  commodityName: string
-  category: string
-  condition: PublicOfferDTO['condition']
-  status: PublicOfferDTO['status']
-  description: string
-  pricePerKg: number
-  minOrderKg: string
-  availableStockKg: string
-  reservedStockKg: string
-  soldStockKg: string
-  harvestDate: Date
-  orderDeadline: Date
-  pickupAddressArea: string
-  pickupFullAddress: string
-  latitude: number
-  longitude: number
-}
+import { toOwnerOfferDTO, toPublicOfferDTO } from './offers.mapper'
 
 const OFFER_SELECT = {
   id: offers.id,
   farmerId: offers.farmerId,
   farmerName: userProfiles.name,
   farmId: offers.farmId,
+  harvestLotId: offers.harvestLotId,
   commodityName: offers.commodityName,
   category: offers.category,
   condition: offers.condition,
+  conditionNote: offers.conditionNote,
+  surplusReason: offers.surplusReason,
+  estimatedPortionNote: offers.estimatedPortionNote,
   status: offers.status,
   description: offers.description,
   pricePerKg: offers.pricePerKg,
@@ -47,12 +29,17 @@ const OFFER_SELECT = {
   availableStockKg: offers.availableStockKg,
   reservedStockKg: offers.reservedStockKg,
   soldStockKg: offers.soldStockKg,
+  unfitStockKg: offers.unfitStockKg,
+  dynamicPriceRule: offers.dynamicPriceRule,
+  dynamicPriceStartsAt: offers.dynamicPriceStartsAt,
   harvestDate: offers.harvestDate,
   orderDeadline: offers.orderDeadline,
   pickupAddressArea: offers.pickupAddressArea,
   pickupFullAddress: offers.pickupFullAddress,
   latitude: offers.latitude,
   longitude: offers.longitude,
+  createdAt: offers.createdAt,
+  updatedAt: offers.updatedAt,
 }
 
 async function hydrateOfferRelations(offerIds: string[]) {
@@ -108,47 +95,6 @@ async function hydrateOfferRelations(offerIds: string[]) {
   }
 
   return { slotsByOffer, photosByOffer }
-}
-
-function toPublicOfferDTO(
-  row: OfferRow,
-  slotsByOffer: Map<string, OfferScheduleSlotDTO[]>,
-  photosByOffer: Map<string, string[]>
-): PublicOfferDTO {
-  return {
-    id: row.id,
-    farmerId: row.farmerId,
-    farmerName: row.farmerName,
-    commodityName: row.commodityName,
-    category: row.category,
-    condition: row.condition,
-    status: row.status,
-    description: row.description,
-    pricePerKg: row.pricePerKg,
-    minOrderKg: Number(row.minOrderKg),
-    availableStockKg: Number(row.availableStockKg),
-    harvestDate: row.harvestDate.toISOString(),
-    orderDeadline: row.orderDeadline.toISOString(),
-    pickupAddressArea: row.pickupAddressArea,
-    pickupFullAddress: row.pickupFullAddress,
-    latitude: row.latitude,
-    longitude: row.longitude,
-    photos: photosByOffer.get(row.id) ?? [],
-    pickupScheduleSlots: slotsByOffer.get(row.id) ?? [],
-  }
-}
-
-function toOwnerOfferDTO(
-  row: OfferRow,
-  slotsByOffer: Map<string, OfferScheduleSlotDTO[]>,
-  photosByOffer: Map<string, string[]>
-): OwnerOfferDTO {
-  return {
-    ...toPublicOfferDTO(row, slotsByOffer, photosByOffer),
-    farmId: row.farmId,
-    reservedStockKg: Number(row.reservedStockKg),
-    soldStockKg: Number(row.soldStockKg),
-  }
 }
 
 export async function findPublicOffers(query: OfferListQueryDTO): Promise<PublicOfferDTO[]> {

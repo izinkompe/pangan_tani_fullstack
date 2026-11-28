@@ -1,3 +1,4 @@
+import { and, desc, eq } from 'drizzle-orm'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getDb } from '@/lib/db'
@@ -124,25 +125,69 @@ export async function POST(request: Request) {
         })
         .onConflictDoNothing()
 
-      await tx.insert(farmerFarms).values({
-        farmerId: session.userId,
-        name: body.farmName,
-        areaName: body.areaName,
-        fullAddress: body.fullAddress,
-        latitude: body.latitude,
-        longitude: body.longitude,
-        commodities: body.commodities,
-        pickupNotes: body.pickupNotes,
-        isPrimary: true,
-      })
+      const [existingPrimaryFarm] = await tx
+        .select({ id: farmerFarms.id })
+        .from(farmerFarms)
+        .where(and(eq(farmerFarms.farmerId, session.userId), eq(farmerFarms.isPrimary, true)))
+        .limit(1)
 
-      await tx.insert(farmerVerifications).values({
-        farmerId: session.userId,
-        idCardNumber: body.idCardNumber,
-        identityObjectKey: body.identityObjectKey,
-        farmObjectKey: body.farmObjectKey,
-        status: 'pending',
-      })
+      if (existingPrimaryFarm) {
+        await tx
+          .update(farmerFarms)
+          .set({
+            name: body.farmName,
+            areaName: body.areaName,
+            fullAddress: body.fullAddress,
+            latitude: body.latitude,
+            longitude: body.longitude,
+            commodities: body.commodities,
+            pickupNotes: body.pickupNotes,
+            updatedAt: new Date(),
+          })
+          .where(eq(farmerFarms.id, existingPrimaryFarm.id))
+      } else {
+        await tx.insert(farmerFarms).values({
+          farmerId: session.userId,
+          name: body.farmName,
+          areaName: body.areaName,
+          fullAddress: body.fullAddress,
+          latitude: body.latitude,
+          longitude: body.longitude,
+          commodities: body.commodities,
+          pickupNotes: body.pickupNotes,
+          isPrimary: true,
+        })
+      }
+
+      const [existingVerification] = await tx
+        .select({ id: farmerVerifications.id, status: farmerVerifications.status })
+        .from(farmerVerifications)
+        .where(eq(farmerVerifications.farmerId, session.userId))
+        .orderBy(desc(farmerVerifications.createdAt))
+        .limit(1)
+
+      if (existingVerification) {
+        if (existingVerification.status !== 'approved') {
+          await tx
+            .update(farmerVerifications)
+            .set({
+              idCardNumber: body.idCardNumber,
+              identityObjectKey: body.identityObjectKey,
+              farmObjectKey: body.farmObjectKey,
+              status: 'pending',
+              updatedAt: new Date(),
+            })
+            .where(eq(farmerVerifications.id, existingVerification.id))
+        }
+      } else {
+        await tx.insert(farmerVerifications).values({
+          farmerId: session.userId,
+          idCardNumber: body.idCardNumber,
+          identityObjectKey: body.identityObjectKey,
+          farmObjectKey: body.farmObjectKey,
+          status: 'pending',
+        })
+      }
 
       const nowIso = new Date().toISOString()
 

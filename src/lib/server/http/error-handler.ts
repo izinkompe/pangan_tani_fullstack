@@ -60,7 +60,7 @@ export function handleRouteError(error: unknown, requestId?: string): NextRespon
       {
         message: 'Data permintaan tidak valid',
         code: 'VALIDATION_ERROR',
-        details: error.flatten(),
+        details: z.flattenError(error),
       },
       { status: 400 }
     )

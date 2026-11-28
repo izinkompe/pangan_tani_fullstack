@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'bun:test'
+import { maskBankAccountNumber } from '@/lib/auth/mask-bank-account'
 import { mergedEnvSchema } from '@/lib/env'
+import { UpdateFarmerStoreBodySchema } from '@/lib/server/farmers/farmers.dto'
 import { handleRouteError } from '@/lib/server/http/error-handler'
-import { OfferIdParamsSchema } from '@/lib/server/offers/offers.dto'
-import { OrderIdParamsSchema } from '@/lib/server/orders/orders.dto'
+import { AdjustOfferStockBodySchema, OfferIdParamsSchema } from '@/lib/server/offers/offers.dto'
+import { toPublicOfferDTO } from '@/lib/server/offers/offers.mapper'
+import {
+  FarmerProposeScheduleBodySchema,
+  FarmerRestockDecisionBodySchema,
+  OrderIdParamsSchema,
+  OrderListQuerySchema,
+} from '@/lib/server/orders/orders.dto'
 import { PresignUploadBodySchema } from '@/lib/server/storage/uploads.dto'
 import { MAX_IMAGE_UPLOAD_BYTES } from '@/lib/validation/file-upload'
 import { BuyerRegisterRequestSchema } from '@/types/api/auth'
@@ -65,5 +73,97 @@ describe('Fullstack security regression suite', () => {
     const body = await res.json()
     expect(body.message).not.toContain('postgres://')
     expect(body.code).toBe('INTERNAL_SERVER_ERROR')
+  })
+
+  it('strips precise address and coordinates from PublicOfferDTO', () => {
+    const now = new Date()
+    const dto = toPublicOfferDTO(
+      {
+        id: '00000000-0000-4000-8000-000000000201',
+        farmerId: '00000000-0000-4000-8000-000000000002',
+        farmerName: 'Budi Santoso',
+        farmId: '00000000-0000-4000-8000-000000000101',
+        commodityName: 'Tomat Ceri',
+        category: 'sayuran',
+        condition: 'surplus',
+        conditionNote: null,
+        surplusReason: null,
+        estimatedPortionNote: null,
+        status: 'active',
+        description: 'Surplus panen pagi',
+        pricePerKg: 14000,
+        minOrderKg: '1.000',
+        availableStockKg: '20.000',
+        reservedStockKg: '0.000',
+        soldStockKg: '0.000',
+        dynamicPriceRule: null,
+        dynamicPriceStartsAt: null,
+        harvestDate: now,
+        orderDeadline: now,
+        pickupAddressArea: 'Lembang, Bandung Barat',
+        pickupFullAddress: 'Jl. Rahasia No. 123',
+        latitude: -6.8167,
+        longitude: 107.6167,
+        createdAt: now,
+        updatedAt: now,
+      },
+      new Map(),
+      new Map()
+    )
+
+    expect('pickupFullAddress' in dto).toBe(false)
+    expect('pickupAddressFull' in dto).toBe(false)
+    expect('latitude' in dto).toBe(false)
+    expect('longitude' in dto).toBe(false)
+    expect(dto.pickupAddressArea).toBe('Lembang, Bandung Barat')
+  })
+
+  it('enforces aligned farmer order and stock adjustment contracts', () => {
+    expect(OrderListQuerySchema.safeParse({ status: 'processing' }).success).toBe(true)
+    expect(OrderListQuerySchema.safeParse({ status: 'payment_verified' }).success).toBe(false)
+    expect(
+      FarmerRestockDecisionBodySchema.safeParse({ decision: 'restocked', note: 'Masih segar' })
+        .success
+    ).toBe(true)
+    expect(
+      AdjustOfferStockBodySchema.safeParse({
+        availableStockKg: 12.5,
+        condition: 'grade_b',
+        closeOffer: false,
+      }).success
+    ).toBe(true)
+    expect(
+      FarmerProposeScheduleBodySchema.safeParse({
+        date: '2026-11-29',
+        startTime: '09:00',
+        endTime: '11:00',
+        reason: 'Panen mundur karena hujan',
+      }).success
+    ).toBe(true)
+  })
+
+  it('validates store media URLs and masks bank account numbers safely', () => {
+    expect(
+      UpdateFarmerStoreBodySchema.safeParse({
+        storeName: 'Kebun Sejahtera',
+        logoImage: 'https://cdn.pangantani.id/store_logo/123.webp',
+      }).success
+    ).toBe(true)
+
+    expect(
+      UpdateFarmerStoreBodySchema.safeParse({
+        storeName: 'Kebun Sejahtera',
+        logoImage: 'javascript:alert(1)',
+      }).success
+    ).toBe(false)
+
+    expect(
+      UpdateFarmerStoreBodySchema.safeParse({
+        storeName: 'Kebun Sejahtera',
+        coverImage: 'data:text/html,<script>alert(1)</script>',
+      }).success
+    ).toBe(false)
+
+    expect(maskBankAccountNumber('123401002345501')).toBe('•••• 5501')
   })
 })

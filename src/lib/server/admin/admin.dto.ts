@@ -1,11 +1,11 @@
 import { z } from 'zod'
 
 export const AdminFarmerIdParamsSchema = z.object({
-  farmerId: z.string().uuid(),
+  farmerId: z.uuid(),
 })
 
 export const AdminOfferIdParamsSchema = z.object({
-  offerId: z.string().uuid(),
+  offerId: z.uuid(),
 })
 
 export const VerifyAdminFarmerBodySchema = z.object({
@@ -17,5 +17,5 @@ export const ModerateAdminOfferBodySchema = z.object({
   status: z.enum(['active', 'closed']),
 })
 
-export type VerifyAdminFarmerBodyDTO = z.infer<typeof VerifyAdminFarmerBodySchema>
-export type ModerateAdminOfferBodyDTO = z.infer<typeof ModerateAdminOfferBodySchema>
+export type VerifyAdminFarmerBodyDTO = z.output<typeof VerifyAdminFarmerBodySchema>
+export type ModerateAdminOfferBodyDTO = z.output<typeof ModerateAdminOfferBodySchema>
