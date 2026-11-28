@@ -201,6 +201,10 @@ export function OrderComplaintDialog({
                   <Field>
                     <FieldLabel htmlFor={id + '-type'}>Jenis masalah</FieldLabel>
                     <Select
+                      items={reportTypes.map((value) => ({
+                        value,
+                        label: complaintTypeLabels[value],
+                      }))}
                       name={field.name}
                       value={field.state.value}
                       onValueChange={(nextType) => {

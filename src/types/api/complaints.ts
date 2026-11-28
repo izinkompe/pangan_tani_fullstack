@@ -35,6 +35,8 @@ export type ComplaintMessage = z.infer<typeof ComplaintMessageSchema>
 export const ComplaintSchema = z.object({
   id: z.string(),
   orderId: z.string(),
+  commodityName: z.string().optional(),
+  orderQuantityKg: z.number().optional(),
   reporterId: z.string(),
   reporterName: z.string(),
   type: ComplaintTypeSchema,

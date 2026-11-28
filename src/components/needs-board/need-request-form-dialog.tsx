@@ -4,6 +4,7 @@ import { useId, useRef } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DatePickerField } from '@/components/ui/date-picker'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -53,7 +54,7 @@ export function NeedRequestFormDialog({
   const commodityRef = useRef<HTMLInputElement | null>(null)
   const weightRef = useRef<HTMLInputElement | null>(null)
   const priceRef = useRef<HTMLInputElement | null>(null)
-  const dateRef = useRef<HTMLInputElement | null>(null)
+  const dateRef = useRef<HTMLButtonElement | null>(null)
   const areaRef = useRef<HTMLInputElement | null>(null)
 
   const form = useForm({
@@ -196,6 +197,10 @@ export function NeedRequestFormDialog({
                   <Field data-invalid={isInvalid || undefined}>
                     <FieldLabel htmlFor={id + '-category'}>Kategori</FieldLabel>
                     <Select
+                      items={mainCategories.map((item) => ({
+                        value: item.slug,
+                        label: item.label,
+                      }))}
                       value={field.state.value}
                       onValueChange={(value) => field.handleChange(value ?? '')}
                       name={field.name}
@@ -337,17 +342,16 @@ export function NeedRequestFormDialog({
                   return (
                     <Field data-invalid={isInvalid || undefined}>
                       <FieldLabel htmlFor={id + '-date'}>Tanggal dibutuhkan</FieldLabel>
-                      <Input
+                      <DatePickerField
                         ref={dateRef}
                         id={id + '-date'}
                         name={field.name}
-                        type='date'
                         min={today}
                         value={field.state.value}
                         aria-invalid={isInvalid ? 'true' : 'false'}
                         aria-describedby={isInvalid ? `${id}-date-error` : undefined}
                         onBlur={field.handleBlur}
-                        onChange={(event) => field.handleChange(event.target.value)}
+                        onValueChange={field.handleChange}
                       />
                       {isInvalid && <FieldError id={id + '-date-error'} errors={errors} />}
                     </Field>

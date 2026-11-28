@@ -44,12 +44,21 @@ async function hydrateComplaints(
   const db = getDb()
   const complaintIds = rows.map((row) => row.id)
   const reporterIds = Array.from(new Set(rows.map((row) => row.buyerId)))
+  const orderIds = Array.from(new Set(rows.map((row) => row.orderId)))
 
-  const [reporters, messages, attachments] = await Promise.all([
+  const [reporters, relatedOrders, messages, attachments] = await Promise.all([
     db
       .select({ userId: userProfiles.userId, name: userProfiles.name })
       .from(userProfiles)
       .where(inArray(userProfiles.userId, reporterIds)),
+    db
+      .select({
+        id: orders.id,
+        commodityName: orders.commodityNameSnapshot,
+        quantityKg: orders.quantityKg,
+      })
+      .from(orders)
+      .where(inArray(orders.id, orderIds)),
     db
       .select({
         id: complaintMessages.id,
@@ -75,6 +84,7 @@ async function hydrateComplaints(
   ])
 
   const reporterNameById = new Map(reporters.map((r) => [r.userId, r.name]))
+  const orderById = new Map(relatedOrders.map((o) => [o.id, o]))
   const resolvedUrls = await Promise.all(
     attachments.map(async (att) => ({
       ...att,
@@ -121,23 +131,28 @@ async function hydrateComplaints(
     messagesByComplaint.set(msg.complaintId, list)
   }
 
-  return rows.map((row) => ({
-    id: row.id,
-    orderId: row.orderId,
-    reporterId: row.buyerId,
-    reporterName: reporterNameById.get(row.buyerId) ?? 'Pembeli',
-    type: row.type,
-    description: row.description,
-    evidencePhotos: evidenceByComplaint.get(row.id),
-    status: row.status,
-    adminResolution: row.resolutionNote ?? undefined,
-    clarificationMessages: messagesByComplaint.get(row.id),
-    createdAt: row.createdAt.toISOString(),
-    resolvedAt:
-      row.status === 'resolved' || row.status === 'closed'
-        ? row.updatedAt.toISOString()
-        : undefined,
-  }))
+  return rows.map((row) => {
+    const orderInfo = orderById.get(row.orderId)
+    return {
+      id: row.id,
+      orderId: row.orderId,
+      commodityName: orderInfo?.commodityName,
+      orderQuantityKg: orderInfo?.quantityKg ? Number(orderInfo.quantityKg) : undefined,
+      reporterId: row.buyerId,
+      reporterName: reporterNameById.get(row.buyerId) ?? 'Pembeli',
+      type: row.type,
+      description: row.description,
+      evidencePhotos: evidenceByComplaint.get(row.id),
+      status: row.status,
+      adminResolution: row.resolutionNote ?? undefined,
+      clarificationMessages: messagesByComplaint.get(row.id),
+      createdAt: row.createdAt.toISOString(),
+      resolvedAt:
+        row.status === 'resolved' || row.status === 'closed'
+          ? row.updatedAt.toISOString()
+          : undefined,
+    }
+  })
 }
 
 export async function listComplaintsForActor(

@@ -12,10 +12,10 @@ export const NeedResponseParamsSchema = z.object({
 export const CreateNeedBodySchema = z.object({
   commodityName: z.string().trim().min(2).max(120),
   category: z.string().trim().min(2).max(60),
-  quantityKg: z.number().positive(),
+  neededQuantityKg: z.number().positive(),
   maxPricePerKg: z.int().positive().nullable().optional(),
-  areaName: z.string().trim().min(2).max(120),
-  neededBy: z.iso.datetime(),
+  targetArea: z.string().trim().min(2).max(120),
+  targetDate: z.iso.date(),
   notes: z.string().trim().max(500).optional(),
 })
 
@@ -26,7 +26,8 @@ export const UpdateNeedStatusBodySchema = z.object({
 export const SaveNeedResponseBodySchema = z.object({
   offerId: z.uuid(),
   offeredQuantityKg: z.number().positive(),
-  pricePerKg: z.int().positive(),
+  offeredPricePerKg: z.int().positive(),
+  availableDate: z.iso.date().optional(),
   message: z.string().trim().max(500).optional(),
 })
 

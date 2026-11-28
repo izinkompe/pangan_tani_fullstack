@@ -2,7 +2,7 @@ import 'server-only'
 import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm'
 
 import { getDb } from '@/lib/db'
-import { offers, orders, payments } from '@/lib/db/schema'
+import { offers, orders, payments, userProfiles } from '@/lib/db/schema'
 import { env } from '@/lib/env'
 import { buildKvKey, getOrSetKvCache } from '@/lib/server/cache/kv-cache'
 import type {
@@ -183,6 +183,7 @@ export async function getFarmerPayoutHistory(farmerId: string): Promise<FarmerPa
       paymentId: payments.id,
       orderId: orders.id,
       commodityName: orders.commodityNameSnapshot,
+      buyerName: userProfiles.name,
       totalPrice: orders.totalPrice,
       orderStatus: orders.status,
       verifiedAt: payments.verifiedAt,
@@ -190,6 +191,7 @@ export async function getFarmerPayoutHistory(farmerId: string): Promise<FarmerPa
     })
     .from(orders)
     .innerJoin(payments, eq(payments.orderId, orders.id))
+    .leftJoin(userProfiles, eq(orders.buyerId, userProfiles.userId))
     .where(
       and(
         eq(orders.farmerId, farmerId),
@@ -206,6 +208,7 @@ export async function getFarmerPayoutHistory(farmerId: string): Promise<FarmerPa
       id: row.paymentId,
       orderId: row.orderId,
       commodityName: row.commodityName,
+      buyerName: row.buyerName ?? undefined,
       grossAmountIdr: row.totalPrice,
       netAmountIdr: row.totalPrice,
       status: row.orderStatus === 'completed' ? 'completed' : 'paid',

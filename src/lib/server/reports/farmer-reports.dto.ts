@@ -50,6 +50,7 @@ export const FarmerPayoutItemSchema = z.object({
   id: z.string(),
   orderId: z.string(),
   commodityName: z.string(),
+  buyerName: z.string().optional(),
   grossAmountIdr: z.int().nonnegative(),
   netAmountIdr: z.int().nonnegative(),
   status: FarmerPayoutStatusSchema,
