@@ -28,3 +28,10 @@ CD saat ini melewati job deploy sampai target tersedia. Hubungkan target melalui
 1. Siapkan environment staging dan production dengan konfigurasi terpisah. Gunakan build yang lulus CT jika format artefak dan nilai publik saat build sesuai dengan target. Jika konfigurasi publik mengharuskan build ulang, jalankan CT pada build pengganti sebelum merilisnya. [Variabel lingkungan Next.js](https://nextjs.org/docs/app/guides/environment-variables)
 2. Jalankan verifikasi melalui URL HTTPS target setelah deploy. Periksa halaman utama, pemuatan aset, dan alur yang terkena perubahan. Jika menjalankan `next start` sendiri, tempatkan server di belakang reverse proxy. [Checklist production Next.js](https://nextjs.org/docs/app/guides/production-checklist) · [Panduan self-hosting](https://nextjs.org/docs/app/guides/self-hosting)
 3. Catat SHA commit dan ID rilis yang aktif. Pantau ketersediaan, rasio HTTP 5xx, dan latensi. Simpan versi terakhir yang sehat di target untuk rollback karena artefak CI saat ini hanya disimpan tujuh hari. Setelah rollback, ulangi verifikasi melalui URL target.
+
+## Fullstack Stack (Neon PostgreSQL, Drizzle, Neon Auth, Cloudflare KV & R2)
+
+- **Migrasi Database**: Jalankan `bun run db:migrate` menggunakan `DATABASE_URL` sebelum rilis produksi. Skema `neon_auth` dikelola otomatis oleh Neon Auth.
+- **Autentikasi**: Konfigurasikan `NEON_AUTH_BASE_URL` dan `NEON_AUTH_COOKIE_SECRET` (min. 32 karakter) serta pastikan `NEXT_PUBLIC_AUTH_RELAXED=false` di produksi.
+- **Cloudflare KV & R2**: Konfigurasikan `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_KV_NAMESPACE_ID`, serta kredensial dan bucket publik/privat R2 (batas ketat gambar 2 MB).
+- **Cron Kedaluwarsa**: Jadwalkan `POST /api/internal/cron/expire` dengan header `Authorization: Bearer <CRON_SECRET>` setiap 5 menit untuk menandai penawaran kedaluwarsa dan membatalkan pesanan melewati tenggat pembayaran 30 menit.

@@ -1,6 +1,15 @@
 import Link from 'next/link'
 import { AccountLink } from '@/components/auth/account-link'
 import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import {
   PROHIBITED_ACTIVITIES,
   PROHIBITED_CONTENT_RULES,
   TRANSACTION_RULES_ROWS,
@@ -43,7 +52,7 @@ export function TermsIntroAndUsageSections() {
           individu, pelaku usaha, badan hukum, pembeli, maupun petani mitra yang membuat akun dan
           menggunakan Layanan. Layanan disediakan secara berkelanjutan untuk:
         </p>
-        <ol className='list-outside list-upper-alpha space-y-2 pl-6'>
+        <ol className='list-outside list-upper-alpha flex flex-col gap-2 pl-6'>
           <li>
             Membantu pembeli mencari, membandingkan, dan melakukan reservasi hasil panen langsung
             dari petani mitra berdasarkan lokasi, harga, dan jadwal pengambilan; dan
@@ -132,7 +141,7 @@ export function TermsIntroAndUsageSections() {
           <p>
             Pembayaran dilakukan melalui transfer bank manual sesuai nominal tagihan dan rekening
             tujuan yang tertera pada detail pesanan. Anda wajib mengunggah bukti transfer berformat
-            JPEG atau PNG dengan ukuran maksimal 5 MB dalam waktu 30 menit setelah reservasi dibuat.
+            JPEG atau PNG dengan ukuran maksimal 2 MB dalam waktu 30 menit setelah reservasi dibuat.
             Administrator memeriksa keabsahan bukti pembayaran tersebut. Apabila bukti ditolak, Anda
             dapat mengunggah ulang bukti yang valid sebelum tenggat waktu berakhir.
           </p>
@@ -142,45 +151,45 @@ export function TermsIntroAndUsageSections() {
           <h3 className='text-base font-semibold text-foreground'>
             Ringkasan Batasan dan Ketentuan Transaksi
           </h3>
-          <div
-            tabIndex={0}
-            role='region'
+          <Table
+            responsiveLayout='scroll'
             aria-labelledby='tabel-ketentuan-transaksi'
-            className='table-scroll-region bg-card'
+            containerClassName='table-scroll-region bg-card'
+            className='min-w-[600px]'
           >
-            <table className='w-full min-w-[600px] border-collapse text-left text-sm'>
-              <caption
-                id='tabel-ketentuan-transaksi'
-                className='border-b border-border bg-muted/40 px-4 py-3 text-left text-sm font-semibold text-foreground'
-              >
-                Ringkasan Aturan Reservasi, Pembayaran Transfer, dan Pengembalian Dana
-              </caption>
-              <thead>
-                <tr className='border-b border-border bg-muted/60'>
-                  <th scope='col' className='w-1/4 px-4 py-3 font-semibold text-foreground'>
-                    Aspek
-                  </th>
-                  <th scope='col' className='w-3/8 px-4 py-3 font-semibold text-foreground'>
-                    Reservasi &amp; Pembayaran
-                  </th>
-                  <th scope='col' className='w-3/8 px-4 py-3 font-semibold text-foreground'>
-                    Pembatalan &amp; Pengembalian Dana
-                  </th>
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-border'>
-                {TRANSACTION_RULES_ROWS.map((row) => (
-                  <tr key={row.aspect} className='align-top'>
-                    <th scope='row' className='px-4 py-3 font-semibold text-foreground'>
-                      {row.aspect}
-                    </th>
-                    <td className='px-4 py-3 text-muted-foreground'>{row.reservationAndPayment}</td>
-                    <td className='px-4 py-3 text-muted-foreground'>{row.cancellationAndRefund}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+            <TableCaption
+              id='tabel-ketentuan-transaksi'
+              className='mt-0 caption-top border-b border-border bg-muted/40 px-4 py-3 text-left text-sm font-semibold text-foreground'
+            >
+              Ringkasan Aturan Reservasi, Pembayaran Transfer, dan Pengembalian Dana
+            </TableCaption>
+            <TableHeader>
+              <TableRow className='bg-muted/60 hover:bg-muted/60'>
+                <TableHead className='w-1/4 px-4 py-3 font-semibold'>Aspek</TableHead>
+                <TableHead className='w-3/8 px-4 py-3 font-semibold'>
+                  Reservasi &amp; Pembayaran
+                </TableHead>
+                <TableHead className='w-3/8 px-4 py-3 font-semibold'>
+                  Pembatalan &amp; Pengembalian Dana
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {TRANSACTION_RULES_ROWS.map((row) => (
+                <TableRow key={row.aspect} className='align-top'>
+                  <TableHead scope='row' className='px-4 py-3 font-semibold whitespace-normal'>
+                    {row.aspect}
+                  </TableHead>
+                  <TableCell className='px-4 py-3 text-muted-foreground'>
+                    {row.reservationAndPayment}
+                  </TableCell>
+                  <TableCell className='px-4 py-3 text-muted-foreground'>
+                    {row.cancellationAndRefund}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
 
         <div id='pembatalan-dan-pengembalian' className='flex scroll-mt-24 flex-col gap-2.5'>
@@ -221,7 +230,7 @@ export function TermsIntroAndUsageSections() {
           untuk tidak memodifikasi, menyalin, mendistribusikan, menjual, atau mengeksploitasi bagian
           mana pun dari Layanan. Secara khusus, Anda dilarang melakukan tindakan berikut:
         </p>
-        <ul className='list-disc space-y-2 pl-6'>
+        <ul className='list-disc flex flex-col gap-2 pl-6'>
           {PROHIBITED_ACTIVITIES.map((item) => (
             <li key={item}>{item}</li>
           ))}
@@ -264,7 +273,7 @@ export function TermsIntroAndUsageSections() {
         <div id='batasan-konten-pengguna' className='flex scroll-mt-24 flex-col gap-2.5'>
           <h3 className='text-base font-semibold text-foreground'>Batasan Konten yang Diunggah</h3>
           <p>Anda secara tegas menyetujui untuk tidak mengunggah atau mengirimkan Konten yang:</p>
-          <ol className='list-outside list-lower-alpha space-y-2 pl-6'>
+          <ol className='list-outside list-lower-alpha flex flex-col gap-2 pl-6'>
             {PROHIBITED_CONTENT_RULES.map((rule) => (
               <li key={rule}>{rule}</li>
             ))}

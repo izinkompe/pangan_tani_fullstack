@@ -15,7 +15,8 @@ const OrderIdParamSchema = z
 
 export const metadata: Metadata = buildNoIndexMetadata({
   title: 'Pembayaran Pesanan',
-  description: 'Instruksi transfer bank manual dan unggah bukti pembayaran pesanan panen.',
+  description:
+    'Selesaikan pembayaran pesanan panen melalui Midtrans Snap sebelum tenggat berakhir.',
 })
 
 interface OrderPaymentPageProps {

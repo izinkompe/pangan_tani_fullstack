@@ -8,12 +8,12 @@ import {
   bankOptions,
   formatBankNameInput,
   getBankOptionLabel,
-  getFieldErrorMessages,
   isCustomBankName,
   normalizeBankName,
 } from '@/components/auth/farmer/farmer-form-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import {
@@ -27,6 +27,8 @@ import {
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
 import { useUpdateFarmerBankAccount } from '@/hooks/api/use-farmer-management'
+import { maskBankAccountNumber } from '@/lib/auth/mask-bank-account'
+import { getFieldErrorMessages } from '@/lib/form-errors'
 import type { FarmerBankAccount } from '@/types/api/auth'
 import { UpdateFarmerBankAccountRequestSchema } from '@/types/api/farmer-management'
 
@@ -50,17 +52,27 @@ function BankAccountForm({
   const [isOtherBankSelected, setIsOtherBankSelected] = useState(() =>
     isCustomBankName(initialAccount.bankName)
   )
+  const [confirmed, setConfirmed] = useState(false)
+  const [confirmError, setConfirmError] = useState<string | null>(null)
+  const maskedExisting = initialAccount.accountNumber
+    ? maskBankAccountNumber(initialAccount.accountNumber)
+    : ''
 
   const form = useForm({
     defaultValues: {
       bankName: initialAccount.bankName || 'BRI',
-      accountNumber: initialAccount.accountNumber || '',
+      accountNumber: '',
       accountHolderName: initialAccount.accountHolderName || '',
     },
     validators: {
       onSubmit: UpdateFarmerBankAccountRequestSchema,
     },
     onSubmit: async ({ value }) => {
+      if (!confirmed) {
+        setConfirmError('Centang pernyataan kebenaran rekening sebelum menyimpan.')
+        return
+      }
+      setConfirmError(null)
       await updateBank.mutateAsync({
         bankName: normalizeBankName(value.bankName),
         accountNumber: value.accountNumber.trim(),
@@ -172,14 +184,22 @@ function BankAccountForm({
                     id='bank-account-number'
                     name={field.name}
                     inputMode='numeric'
-                    placeholder='Contoh: 123401002345501'
+                    placeholder={
+                      maskedExisting
+                        ? `Tersimpan ${maskedExisting} — isi nomor baru`
+                        : 'Contoh: 123401002345501'
+                    }
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value.replace(/\D/g, ''))}
                     maxLength={20}
                     aria-invalid={isInvalid || undefined}
                   />
-                  <FieldDescription>8 sampai 20 angka tanpa spasi.</FieldDescription>
+                  <FieldDescription>
+                    {maskedExisting
+                      ? `Nomor rekening tersimpan: ${maskedExisting}. Isi nomor rekening baru untuk mengganti (8–20 angka).`
+                      : '8 sampai 20 angka tanpa spasi.'}
+                  </FieldDescription>
                   {isInvalid && <FieldError errors={errors} />}
                 </Field>
               )
@@ -208,6 +228,23 @@ function BankAccountForm({
               )
             }}
           </form.Field>
+
+          <Field data-invalid={Boolean(confirmError) || undefined}>
+            <div className='flex items-start gap-2.5'>
+              <Checkbox
+                id='bank-confirm-owner'
+                checked={confirmed}
+                onCheckedChange={(checked) => {
+                  setConfirmed(Boolean(checked))
+                  if (checked) setConfirmError(null)
+                }}
+              />
+              <FieldLabel htmlFor='bank-confirm-owner' className='text-sm leading-snug font-normal'>
+                Saya memastikan data rekening ini benar dan milik usaha tani saya.
+              </FieldLabel>
+            </div>
+            {confirmError && <FieldError errors={[{ message: confirmError }]} />}
+          </Field>
         </FieldGroup>
       </div>
 

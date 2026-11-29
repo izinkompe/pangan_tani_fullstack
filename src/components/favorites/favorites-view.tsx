@@ -23,17 +23,9 @@ import { useHydrated } from '@/hooks/use-hydrated'
 import { useCurrentUser } from '@/hooks/api/use-auth'
 import { useToggleFollowFarmer } from '@/hooks/api/use-farmer-store'
 import { useFavorites } from '@/hooks/api/use-favorites'
+import { getInitials } from '@/lib/data/profile-helpers'
 import type { FarmerStoreProfile } from '@/types/api/farmers'
 import { SavedOfferList } from './saved-offer-list'
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-}
 
 function FollowedFarmerRow({ farmer }: { farmer: FarmerStoreProfile }) {
   const follow = useToggleFollowFarmer(farmer.id)

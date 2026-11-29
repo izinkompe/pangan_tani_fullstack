@@ -65,6 +65,13 @@ const reviewSortLabels: Record<FarmerReviewSort, string> = {
   membantu: 'Paling membantu',
 }
 
+const reviewSortOptions: ReadonlyArray<{ value: FarmerReviewSort; label: string }> = [
+  { value: 'terbaru', label: reviewSortLabels.terbaru },
+  { value: 'rating-tinggi', label: reviewSortLabels['rating-tinggi'] },
+  { value: 'rating-rendah', label: reviewSortLabels['rating-rendah'] },
+  { value: 'membantu', label: reviewSortLabels.membantu },
+]
+
 function ReviewFilterControls({
   idPrefix,
   filters,
@@ -278,6 +285,7 @@ export function FarmerReviewsTab({
             </div>
 
             <Select
+              items={reviewSortOptions}
               value={filters.sort}
               onValueChange={(value) => {
                 if (value) {
@@ -290,10 +298,11 @@ export function FarmerReviewsTab({
               </SelectTrigger>
               <SelectContent align='end'>
                 <SelectGroup>
-                  <SelectItem value='terbaru'>{reviewSortLabels.terbaru}</SelectItem>
-                  <SelectItem value='rating-tinggi'>{reviewSortLabels['rating-tinggi']}</SelectItem>
-                  <SelectItem value='rating-rendah'>{reviewSortLabels['rating-rendah']}</SelectItem>
-                  <SelectItem value='membantu'>{reviewSortLabels.membantu}</SelectItem>
+                  {reviewSortOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>

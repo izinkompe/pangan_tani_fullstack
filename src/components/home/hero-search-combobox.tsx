@@ -2,7 +2,13 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Search, Sprout, Store, X } from 'lucide-react'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Button } from '@/components/ui/button'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group'
 import { cn } from '@/lib/utils'
 import type { Offer } from '@/types/api/offers'
 import {
@@ -193,18 +199,18 @@ export function HeroSearchCombobox({
           />
           {query.length > 0 && (
             <InputGroupAddon align='inline-end' className='pr-1.5'>
-              <button
-                type='button'
+              <InputGroupButton
+                size='icon-xs'
                 onClick={() => {
                   onQueryChange('')
                   setOpen(false)
                   setActiveIndex(-1)
                 }}
                 aria-label='Hapus kata kunci pencarian'
-                className='inline-flex touch-target items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+                className='text-muted-foreground hover:text-foreground'
               >
-                <X className='icon-sm' aria-hidden='true' />
-              </button>
+                <X aria-hidden='true' />
+              </InputGroupButton>
             </InputGroupAddon>
           )}
         </InputGroup>
@@ -216,23 +222,24 @@ export function HeroSearchCombobox({
             aria-label='Saran jenis komoditas dan penawaran PanganTani'
             className='max-h-[min(22rem,55dvh)] overflow-y-auto text-left text-popover-foreground'
           >
-            <button
+            <Button
               id={`${listboxId}-option-0`}
               type='button'
+              variant='default'
               role='option'
               aria-selected={activeIndex === 0}
               onMouseDown={(event) => event.preventDefault()}
               onMouseEnter={() => setActiveIndex(0)}
               onClick={() => runAction(flatActions[0])}
               className={cn(
-                'flex w-full items-center gap-2 bg-primary px-4 py-3 text-left text-sm text-primary-foreground transition-colors hover:bg-primary/90 sm:text-base',
+                'h-auto w-full justify-start gap-2 rounded-none px-4 py-3 text-left text-sm font-normal sm:text-base',
                 activeIndex === 0 && 'bg-primary/90 ring-2 ring-inset ring-primary-foreground/30'
               )}
             >
               <span className='truncate'>
                 Cari: &ldquo;<strong className='font-semibold'>{trimmedQuery}</strong>&rdquo;
               </span>
-            </button>
+            </Button>
 
             <div className='max-h-80 overflow-y-auto'>
               {suggestions.commodities.length > 0 && (
@@ -249,17 +256,18 @@ export function HeroSearchCombobox({
                       const flatIdx = commodityStartIndex + idx
                       const isActive = activeIndex === flatIdx
                       return (
-                        <button
+                        <Button
                           key={item.id}
                           id={`${listboxId}-option-${flatIdx}`}
                           type='button'
+                          variant='ghost'
                           role='option'
                           aria-selected={isActive}
                           onMouseDown={(event) => event.preventDefault()}
                           onMouseEnter={() => setActiveIndex(flatIdx)}
                           onClick={() => runAction(flatActions[flatIdx])}
                           className={cn(
-                            'flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm text-foreground/80 transition-colors hover:bg-accent hover:text-accent-foreground',
+                            'h-auto min-h-0 w-full justify-between gap-3 rounded-none px-4 py-2.5 text-left text-sm font-normal text-foreground/80 hover:bg-accent hover:text-accent-foreground',
                             isActive && 'bg-accent text-accent-foreground'
                           )}
                         >
@@ -269,7 +277,7 @@ export function HeroSearchCombobox({
                           <span className='shrink-0 text-xs text-muted-foreground'>
                             {item.categoryLabel}
                           </span>
-                        </button>
+                        </Button>
                       )
                     })}
                   </div>
@@ -295,17 +303,18 @@ export function HeroSearchCombobox({
                       const flatIdx = offerStartIndex + idx
                       const isActive = activeIndex === flatIdx
                       return (
-                        <button
+                        <Button
                           key={item.id}
                           id={`${listboxId}-option-${flatIdx}`}
                           type='button'
+                          variant='ghost'
                           role='option'
                           aria-selected={isActive}
                           onMouseDown={(event) => event.preventDefault()}
                           onMouseEnter={() => setActiveIndex(flatIdx)}
                           onClick={() => runAction(flatActions[flatIdx])}
                           className={cn(
-                            'flex w-full flex-col gap-0.5 px-4 py-2.5 text-left text-sm text-foreground/80 transition-colors hover:bg-accent hover:text-accent-foreground',
+                            'h-auto min-h-0 w-full flex-col items-start justify-start gap-0.5 rounded-none px-4 py-2.5 text-left text-sm font-normal whitespace-normal text-foreground/80 hover:bg-accent hover:text-accent-foreground',
                             isActive && 'bg-accent text-accent-foreground'
                           )}
                         >
@@ -315,7 +324,7 @@ export function HeroSearchCombobox({
                           <span className='truncate text-xs text-muted-foreground'>
                             <HighlightedText text={item.subtitle} query={trimmedQuery} />
                           </span>
-                        </button>
+                        </Button>
                       )
                     })}
                   </div>

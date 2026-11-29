@@ -161,6 +161,10 @@ export function AccountSettingsView() {
                             Radius pengingat dari alamat utama
                           </FieldLabel>
                           <Select
+                            items={[5, 10, 25, 50].map((radius) => ({
+                              value: String(radius),
+                              label: `${radius} km`,
+                            }))}
                             value={String(field.state.value ?? 10)}
                             onValueChange={(value) => {
                               if (value !== null) {

@@ -12,6 +12,7 @@ import {
   useToggleBookmarkListOffer,
   type HydratedBookmarkList,
 } from '@/hooks/api/use-favorites'
+import { getInitials } from '@/lib/data/profile-helpers'
 import type { FarmerStoreProfile } from '@/types/api/farmers'
 import type { Offer } from '@/types/api/offers'
 
@@ -21,15 +22,6 @@ function formatRupiah(amount: number) {
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(amount)
-}
-
-function getInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
 }
 
 export function SidebarOfferRow({

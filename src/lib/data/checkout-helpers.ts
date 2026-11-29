@@ -1,14 +1,16 @@
+import {
+  ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  validateImageFile,
+  type UploadFileInput,
+} from '@/lib/validation/file-upload'
 import type { Order, OrderStatus } from '@/types/api/orders'
 
-export const MAX_PAYMENT_PROOF_BYTES = 5 * 1024 * 1024
+export const MAX_PAYMENT_PROOF_BYTES = MAX_IMAGE_UPLOAD_BYTES
 
-export const ALLOWED_PAYMENT_PROOF_TYPES = ['image/jpeg', 'image/png'] as const
+export const ALLOWED_PAYMENT_PROOF_TYPES = ALLOWED_DOCUMENT_IMAGE_MIME_TYPES
 
-export interface PaymentProofFileInput {
-  name: string
-  type: string
-  size: number
-}
+export type PaymentProofFileInput = UploadFileInput
 
 export interface CheckoutQueryState {
   offerId: string
@@ -37,23 +39,14 @@ const DEFAULT_BANK_ACCOUNT = {
 }
 
 export function validatePaymentProofFile(file: PaymentProofFileInput | null): string | null {
-  if (!file) {
-    return 'Pilih foto bukti transfer berformat JPG atau PNG.'
-  }
-
-  if (!ALLOWED_PAYMENT_PROOF_TYPES.includes(file.type as 'image/jpeg' | 'image/png')) {
-    return 'Format file harus JPG atau PNG.'
-  }
-
-  if (!Number.isFinite(file.size) || file.size <= 0) {
-    return 'Ukuran file bukti transfer tidak valid.'
-  }
-
-  if (file.size > MAX_PAYMENT_PROOF_BYTES) {
-    return 'Ukuran file maksimal 5 MB.'
-  }
-
-  return null
+  return validateImageFile(file, {
+    allowedTypes: ALLOWED_PAYMENT_PROOF_TYPES,
+    maxBytes: MAX_PAYMENT_PROOF_BYTES,
+    requiredMessage: 'Pilih foto bukti transfer berformat JPG atau PNG.',
+    formatMessage: 'Format file harus JPG atau PNG.',
+    invalidSizeMessage: 'Ukuran file bukti transfer tidak valid.',
+    maxSizeMessage: 'Ukuran file maksimal 2 MB.',
+  })
 }
 
 export function validateCheckoutContact(input: {

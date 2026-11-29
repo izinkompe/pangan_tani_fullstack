@@ -19,7 +19,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { BuyerAuthDialog } from '@/components/auth/buyer-auth-dialog'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { ProfileAvatar } from '@/components/account/profile-avatar'
 import { BreadcrumbTrail } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -36,12 +36,7 @@ import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useCurrentUser } from '@/hooks/api/use-auth'
-import {
-  calculateProfileCompletion,
-  formatUserRoleLabel,
-  getUserInitials,
-  isSafeAvatarUrl,
-} from '@/lib/data/profile-helpers'
+import { calculateProfileCompletion, formatUserRoleLabel } from '@/lib/data/profile-helpers'
 import { cn } from '@/lib/utils'
 
 interface AccountNavItem {
@@ -194,7 +189,6 @@ export function AccountShell({ children }: { children: ReactNode }) {
   }
 
   const completion = calculateProfileCompletion(currentUser)
-  const avatarSrc = isSafeAvatarUrl(currentUser.avatarUrl)
   const needsVerificationAttention = !currentUser.phone || !currentUser.isPhoneVerified
   const canAccessDashboard = currentUser.role === 'farmer' || currentUser.role === 'admin'
 
@@ -217,10 +211,12 @@ export function AccountShell({ children }: { children: ReactNode }) {
           <Card>
             <CardContent className='flex flex-col gap-4'>
               <div className='flex items-center gap-3'>
-                <Avatar className='size-14 shrink-0'>
-                  {avatarSrc && <AvatarImage src={avatarSrc} alt={currentUser.name} />}
-                  <AvatarFallback>{getUserInitials(currentUser.name)}</AvatarFallback>
-                </Avatar>
+                <ProfileAvatar
+                  userId={currentUser.id}
+                  name={currentUser.name}
+                  avatarUrl={currentUser.avatarUrl}
+                  className='size-14 shrink-0'
+                />
                 <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
                   <p className='truncate text-base font-semibold text-foreground'>
                     {currentUser.name}

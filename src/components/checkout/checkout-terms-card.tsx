@@ -32,21 +32,21 @@ export function CheckoutTermsCard({
           <li className='flex items-start gap-2.5'>
             <Clock className='mt-0.5 size-4 shrink-0 text-primary' aria-hidden='true' />
             <span>
-              Stok dikunci selama 30 menit untuk menyelesaikan transfer manual dan unggah bukti.
+              Stok dikunci selama 30 menit untuk menyelesaikan pembayaran melalui Midtrans Snap.
             </span>
           </li>
           <li className='flex items-start gap-2.5'>
             <ShieldCheck className='mt-0.5 size-4 shrink-0 text-primary' aria-hidden='true' />
             <span>
               Alamat lengkap pengambilan terbuka setelah reservasi dibuat. Pembatalan dapat
-              dilakukan sebelum batas bayar berakhir.
+              dilakukan sebelum pembayaran berhasil.
             </span>
           </li>
         </ul>
 
         <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
           <div className='flex flex-col gap-0.5'>
-            <span className='text-xs text-muted-foreground'>Total estimasi tagihan</span>
+            <span className='text-meta text-muted-foreground'>Total estimasi tagihan</span>
             <span className='text-xl font-bold text-foreground tabular-nums'>
               {estimatedTotal !== null ? formatPlainRupiah(estimatedTotal) : '—'}
             </span>

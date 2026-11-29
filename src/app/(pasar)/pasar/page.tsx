@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { CatalogLoadingSkeleton } from '@/components/catalog/catalog-loading-skeleton'
 import { CatalogView } from '@/components/catalog/catalog-view'
 import { JsonLd } from '@/components/seo/json-ld'
+import { DynamicSuspenseContent } from '@/components/shared/dynamic-suspense-content'
 import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd, buildPublicMetadata } from '@/lib/seo'
 
 const pageTitle = 'Eksplorasi Panen Surplus'
@@ -33,7 +34,9 @@ export default function PasarPage() {
         ])}
       />
       <Suspense fallback={<CatalogLoadingSkeleton />}>
-        <CatalogView />
+        <DynamicSuspenseContent>
+          <CatalogView />
+        </DynamicSuspenseContent>
       </Suspense>
     </>
   )

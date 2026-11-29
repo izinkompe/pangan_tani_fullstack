@@ -46,7 +46,7 @@ export function OrderPickupLocationCard({
         <div className='flex items-start gap-2.5 pt-1'>
           <CalendarClock className='mt-0.5 size-4 shrink-0 text-primary' aria-hidden='true' />
           <div className='flex flex-col gap-0.5'>
-            <span className='text-xs text-muted-foreground'>Jadwal ambil</span>
+            <span className='text-meta text-muted-foreground'>Jadwal ambil</span>
             <span className='font-medium text-foreground tabular-nums'>
               {formatPickupSlotLabel(order.scheduleSlot)}
             </span>

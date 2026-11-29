@@ -63,7 +63,7 @@ export function OrderStatusTimeline({ steps }: OrderStatusTimelineProps) {
                 {step.label}
               </span>
               {step.timestamp && (
-                <span className='text-xs text-muted-foreground tabular-nums'>
+                <span className='text-meta text-muted-foreground tabular-nums'>
                   {formatDateTimeId(step.timestamp)}
                 </span>
               )}

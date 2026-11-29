@@ -50,6 +50,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [previewRoleOverride, setPreviewRoleOverride] = useState<UserRole | null>(null)
   const relaxed = isAuthRelaxed()
 
+  if (pathname === '/dashboard/akses-ditolak') {
+    return <>{children}</>
+  }
+
   if (!hydrated || isLoading) {
     return (
       <>
@@ -93,16 +97,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const organization = currentUser?.organization ?? previewMeta.organization
   const isPathAllowed = canAccessDashboardPath(activeRole, pathname)
 
-  if (activeRole === 'buyer' && !isPathAllowed) {
-    return (
-      <div className='mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-4 p-4 sm:p-6'>
-        <RelaxedAuthBanner
-          activeRole={activeRole}
-          onPreviewRoleChange={(next) => setPreviewRoleOverride(next)}
-        />
-        <DashboardAccessDenied roleLabel={getRoleLabel(activeRole)} homeHref='/' />
-      </div>
-    )
+  if (!isPathAllowed) {
+    return <DashboardAccessDenied roleLabel={getRoleLabel(activeRole)} homeHref='/' />
   }
 
   return (
@@ -117,26 +113,25 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             role={activeRole}
             userName={userName}
             userEmail={userEmail}
+            userId={currentUser?.id}
             avatarUrl={currentUser?.avatarUrl}
             isAuthenticatedSession={Boolean(currentUser)}
           />
           <div
             data-dashboard-content='true'
-            className='flex min-w-0 flex-1 flex-col gap-5 p-3 sm:gap-6 sm:p-6'
+            className='flex w-full min-w-0 flex-1 flex-col gap-5 p-3 sm:gap-6 sm:p-6'
           >
             <RelaxedAuthBanner
               activeRole={activeRole}
               onPreviewRoleChange={(next) => setPreviewRoleOverride(next)}
             />
-            {isPathAllowed ? (
-              <main id='konten-utama' tabIndex={-1} className='flex min-w-0 flex-1 flex-col gap-6'>
-                {children}
-              </main>
-            ) : (
-              <main id='konten-utama' tabIndex={-1} className='flex min-w-0 flex-1 flex-col'>
-                <DashboardAccessDenied roleLabel={getRoleLabel(activeRole)} homeHref='/' />
-              </main>
-            )}
+            <main
+              id='konten-utama'
+              tabIndex={-1}
+              className='flex w-full min-w-0 flex-1 flex-col gap-6'
+            >
+              {children}
+            </main>
           </div>
         </SidebarInset>
       </SidebarProvider>

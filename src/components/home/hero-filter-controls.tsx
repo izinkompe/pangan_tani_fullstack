@@ -40,7 +40,7 @@ export function HeroFilterSelect<T extends string>({
   const SelectedIcon: LucideIcon = icons[value]
 
   return (
-    <Select value={value} onValueChange={onValueChange}>
+    <Select items={options} value={value} onValueChange={onValueChange}>
       <SelectTrigger id={id} className={controlTriggerClassName} aria-label={ariaLabel}>
         <SelectValue>
           <SelectedIcon className={controlIconClassName} aria-hidden='true' />

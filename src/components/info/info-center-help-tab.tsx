@@ -49,7 +49,7 @@ export function InfoCenterHelpTab() {
         <h2 className='text-xl font-bold text-foreground'>Bayar lewat transfer</h2>
         <p>
           Transfer sesuai nominal dan rekening tujuan pada tagihan. Unggah bukti JPEG atau PNG
-          maksimal 5 MB dalam 30 menit setelah reservasi. Administrator memeriksa bukti. Jika
+          maksimal 2 MB dalam 30 menit setelah reservasi. Administrator memeriksa bukti. Jika
           ditolak, unggah ulang sebelum tenggat.
         </p>
       </section>

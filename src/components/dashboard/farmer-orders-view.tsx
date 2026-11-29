@@ -9,10 +9,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFarmerOrders, useMarkOrderReady } from '@/hooks/api/use-farmer'
+import { useFarmerFarms } from '@/hooks/api/use-farmer-management'
 import { getJakartaDate } from '@/lib/data/needs-board-helpers'
 import type { Order, OrderStatus } from '@/types/api/orders'
 import { DashboardFilterSelect } from './dashboard-filter-select'
 import { DashboardPageHeader } from './dashboard-page-header'
+import { DailyPickupSchedule } from './farmer/daily-pickup-schedule'
 import { createFarmerColumnHelper, FarmerDataTable } from './farmer/farmer-data-table'
 import { OrderDetailSheet } from './farmer/order-detail-sheet'
 
@@ -47,6 +49,7 @@ function QuickReadyButton({ orderId }: { orderId: string }) {
 
 export function FarmerOrdersView() {
   const { data: orders = [], isLoading, isError } = useFarmerOrders()
+  const { data: farms = [] } = useFarmerFarms()
   const [statusFilter, setStatusFilter] = useState<'all' | OrderStatus>('all')
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null)
 
@@ -74,18 +77,23 @@ export function FarmerOrdersView() {
     [orders, today]
   )
 
+  const farmNameById = useMemo(() => new Map(farms.map((farm) => [farm.id, farm.name])), [farms])
+
   const columns = useMemo(
     () => [
       columnHelper.accessor('commodityName', {
         id: 'commodityName',
-        header: 'Komoditas & ID',
-        meta: { label: 'Komoditas & ID' },
+        header: 'Komoditas & Kebun',
+        meta: { label: 'Komoditas & Kebun' },
         cell: (info) => {
           const order = info.row.original
+          const sourceLabel =
+            (order.farmId ? farmNameById.get(order.farmId) : undefined) ??
+            order.pickupLocation.address
           return (
             <div className='flex min-w-0 flex-col gap-0.5'>
               <span className='font-medium text-foreground'>{order.commodityName}</span>
-              <span className='font-mono text-meta text-muted-foreground'>{order.id}</span>
+              <span className='text-meta text-muted-foreground'>{sourceLabel}</span>
             </div>
           )
         },
@@ -195,88 +203,7 @@ export function FarmerOrdersView() {
         },
       }),
     ],
-    []
-  )
-
-  const dailyColumns = useMemo(
-    () => [
-      columnHelper.accessor((row) => `${row.scheduleSlot.startTime}-${row.scheduleSlot.endTime}`, {
-        id: 'slotTime',
-        header: 'Slot jam',
-        meta: { label: 'Slot jam', nowrap: true },
-        cell: (info) => (
-          <span className='font-mono font-semibold tabular-nums'>{info.getValue()}</span>
-        ),
-      }),
-      columnHelper.accessor('commodityName', {
-        header: 'Komoditas & Berat',
-        meta: { label: 'Komoditas & Berat' },
-        cell: (info) => {
-          const order = info.row.original
-          return (
-            <div className='flex flex-col gap-0.5'>
-              <span className='font-medium text-foreground'>{order.commodityName}</span>
-              <span className='font-mono text-meta text-muted-foreground tabular-nums'>
-                {order.quantityKg.toLocaleString('id-ID')} kg
-              </span>
-            </div>
-          )
-        },
-      }),
-      columnHelper.accessor('buyerContactName', {
-        header: 'Pembeli & Kontak',
-        meta: { label: 'Pembeli & Kontak' },
-        cell: (info) => {
-          const order = info.row.original
-          return (
-            <div className='flex flex-col gap-0.5'>
-              <span className='text-foreground'>{order.buyerContactName || '-'}</span>
-              <span className='font-mono text-meta text-muted-foreground'>
-                {order.buyerContactPhone || '-'}
-              </span>
-            </div>
-          )
-        },
-      }),
-      columnHelper.accessor((row) => row.pickupLocation.address, {
-        id: 'pickupAddress',
-        header: 'Lokasi kebun',
-        meta: { label: 'Lokasi kebun' },
-      }),
-      columnHelper.accessor('status', {
-        header: 'Status',
-        meta: { label: 'Status', nowrap: true },
-        cell: (info) => (
-          <Badge variant={info.getValue() === 'processing' ? 'default' : 'secondary'}>
-            {ORDER_STATUS_LABELS[info.getValue()]}
-          </Badge>
-        ),
-      }),
-      columnHelper.display({
-        id: 'dailyActions',
-        header: 'Aksi',
-        meta: { label: 'Aksi' },
-        cell: (info) => {
-          const order = info.row.original
-          return (
-            <div className='flex items-center gap-1.5'>
-              {order.status === 'processing' && <QuickReadyButton orderId={order.id} />}
-              <Button
-                type='button'
-                variant='outline'
-                size='icon-sm'
-                aria-label={`Detail pesanan ${order.commodityName}`}
-                title='Detail'
-                onClick={() => setSelectedOrderId(order.id)}
-              >
-                <Eye aria-hidden='true' />
-              </Button>
-            </div>
-          )
-        },
-      }),
-    ],
-    []
+    [farmNameById]
   )
 
   return (
@@ -307,7 +234,7 @@ export function FarmerOrdersView() {
               columns={columns}
               caption='Daftar pesanan masuk milik petani'
               rowHeaderColumnId='commodityName'
-              searchPlaceholder='Cari komoditas, ID pesanan, atau pembeli...'
+              searchPlaceholder='Cari komoditas, kebun, atau pembeli...'
               searchAriaLabel='Cari pesanan masuk'
               filterSlot={
                 <DashboardFilterSelect
@@ -316,6 +243,7 @@ export function FarmerOrdersView() {
                   onValueChange={setStatusFilter}
                   options={[
                     { value: 'all', label: 'Semua status' },
+                    { value: 'pending_payment', label: 'Menunggu Pembayaran' },
                     { value: 'processing', label: 'Perlu Disiapkan' },
                     { value: 'ready_for_pickup', label: 'Siap Diambil' },
                     { value: 'disputed', label: 'Sengketa' },
@@ -330,15 +258,11 @@ export function FarmerOrdersView() {
           </TabsContent>
 
           <TabsContent value='today'>
-            <FarmerDataTable
-              data={dailyPickupOrders}
-              columns={dailyColumns}
-              caption={`Daftar siap serah pengambilan mandiri tanggal ${today}`}
-              rowHeaderColumnId='slotTime'
-              searchPlaceholder='Cari jadwal serah hari ini...'
-              searchAriaLabel='Cari jadwal serah hari ini'
-              emptyTitle='Tidak ada pengambilan terjadwal hari ini'
-              emptyDescription='Pesanan aktif dengan slot pengambilan hari ini akan dikelompokkan di sini.'
+            <DailyPickupSchedule
+              orders={orders}
+              farms={farms}
+              defaultDate={today}
+              onSelectOrder={setSelectedOrderId}
             />
           </TabsContent>
         </Tabs>
@@ -346,6 +270,7 @@ export function FarmerOrdersView() {
 
       <OrderDetailSheet
         order={selectedOrder}
+        farmName={selectedOrder?.farmId ? farmNameById.get(selectedOrder.farmId) : undefined}
         onOpenChange={(open) => {
           if (!open) setSelectedOrderId(null)
         }}

@@ -1,9 +1,8 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useForm } from '@tanstack/react-form'
-import { AlertCircle, CheckCircle2, Clock, Lock, MapPin, ShieldCheck, Truck } from 'lucide-react'
+import { AlertCircle, Clock, Lock, ShieldCheck, Truck } from 'lucide-react'
 import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
 import {
   formatPlainRupiah,
@@ -13,14 +12,7 @@ import {
 } from '@/components/home/offer-card-helpers'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import {
   InputGroup,
@@ -40,7 +32,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { buildCheckoutHref } from '@/lib/data/checkout-helpers'
 import {
-  formatDateTimeId,
   formatPickupSlotLabel,
   getWeightPresetsKg,
   parseWeightInputKg,
@@ -320,15 +311,23 @@ export function OfferReservationForm({
                       </ToggleGroup>
                     ) : (
                       <Select
+                        items={availableSlots.map((slot) => ({
+                          value: slot.id,
+                          label: formatPickupSlotLabel(slot),
+                        }))}
                         value={activeSlotId}
                         onValueChange={(value) => {
-                          if (value) {
-                            field.handleChange(value)
-                          }
+                          if (value) field.handleChange(value)
                         }}
                       >
                         <SelectTrigger className='w-full'>
-                          <SelectValue placeholder='Pilih slot pengambilan' />
+                          <SelectValue placeholder='Pilih slot pengambilan'>
+                            {availableSlots.find((s) => s.id === activeSlotId)
+                              ? formatPickupSlotLabel(
+                                  availableSlots.find((s) => s.id === activeSlotId)!
+                                )
+                              : undefined}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           <SelectGroup>
@@ -347,27 +346,29 @@ export function OfferReservationForm({
               }}
             </form.Field>
 
-            <details className='group'>
-              <summary className='cursor-pointer text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground'>
+            <Collapsible className='group'>
+              <CollapsibleTrigger className='cursor-pointer text-left text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground'>
                 Tambah catatan pengambilan (opsional)
-              </summary>
-              <form.Field name='notes'>
-                {(field) => (
-                  <Field className='mt-2.5'>
-                    <FieldLabel htmlFor={notesInputId}>Catatan pengambilan</FieldLabel>
-                    <Textarea
-                      id={notesInputId}
-                      name={field.name}
-                      rows={2}
-                      placeholder='Misal: bawa keranjang atau datang awal slot'
-                      value={field.state.value}
-                      onBlur={field.handleBlur}
-                      onChange={(event) => field.handleChange(event.target.value)}
-                    />
-                  </Field>
-                )}
-              </form.Field>
-            </details>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <form.Field name='notes'>
+                  {(field) => (
+                    <Field className='mt-2.5'>
+                      <FieldLabel htmlFor={notesInputId}>Catatan pengambilan</FieldLabel>
+                      <Textarea
+                        id={notesInputId}
+                        name={field.name}
+                        rows={2}
+                        placeholder='Misal: bawa keranjang atau datang awal slot'
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        onChange={(event) => field.handleChange(event.target.value)}
+                      />
+                    </Field>
+                  )}
+                </form.Field>
+              </CollapsibleContent>
+            </Collapsible>
           </FieldGroup>
 
           <form.Subscribe selector={(state) => state.values.weightText}>
@@ -418,78 +419,7 @@ export function OfferReservationForm({
   )
 }
 
-interface OfferOrderSuccessDialogProps {
-  order: Order | null
-  onOpenChange: (open: boolean) => void
-}
-
-export function OfferOrderSuccessDialog({ order, onOpenChange }: OfferOrderSuccessDialogProps) {
-  return (
-    <Dialog open={Boolean(order)} onOpenChange={onOpenChange}>
-      <DialogContent className='gap-5 p-6 sm:max-w-lg'>
-        <DialogHeader className='gap-1.5 pr-10'>
-          <div className='flex items-center gap-2 text-primary'>
-            <CheckCircle2 className='size-5 shrink-0' aria-hidden='true' />
-            <DialogTitle>Reservasi stok dibuat</DialogTitle>
-          </div>
-          <DialogDescription>
-            Stok sudah dikunci untuk pesanan Anda. Lanjutkan transfer manual sebelum tenggat bayar
-            berakhir.
-          </DialogDescription>
-        </DialogHeader>
-
-        {order && (
-          <dl className='grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm'>
-            <div className='flex items-baseline justify-between gap-2'>
-              <dt className='text-muted-foreground'>ID pesanan</dt>
-              <dd className='font-mono font-medium text-foreground'>{order.id}</dd>
-            </div>
-            <div className='flex items-baseline justify-between gap-2'>
-              <dt className='text-muted-foreground'>Komoditas</dt>
-              <dd className='text-right font-medium text-foreground'>
-                {order.commodityName} ({formatWeightKg(order.quantityKg)})
-              </dd>
-            </div>
-            <div className='flex items-baseline justify-between gap-2'>
-              <dt className='text-muted-foreground'>Total tagihan</dt>
-              <dd className='text-base font-bold text-primary tabular-nums'>
-                {formatPlainRupiah(order.totalPrice)}
-              </dd>
-            </div>
-            <div className='flex items-baseline justify-between gap-2'>
-              <dt className='text-muted-foreground'>Tenggat bayar</dt>
-              <dd className='font-medium text-destructive tabular-nums'>
-                {formatDateTimeId(order.paymentDeadline)}
-              </dd>
-            </div>
-            <div className='flex items-baseline justify-between gap-2'>
-              <dt className='text-muted-foreground'>Jadwal ambil</dt>
-              <dd className='text-right font-medium text-foreground tabular-nums'>
-                {formatPickupSlotLabel(order.scheduleSlot)}
-              </dd>
-            </div>
-            <div className='flex flex-col gap-1 pt-1'>
-              <dt className='flex items-center gap-1.5 text-muted-foreground'>
-                <MapPin className='size-4 text-primary' aria-hidden='true' />
-                <span>Alamat lengkap pengambilan</span>
-              </dt>
-              <dd className='font-medium text-foreground'>{order.pickupLocation.address}</dd>
-            </div>
-          </dl>
-        )}
-
-        <DialogFooter>
-          <Button variant='outline' onClick={() => onOpenChange(false)}>
-            Tutup
-          </Button>
-          <Button
-            nativeButton={false}
-            render={<Link href={order ? `/pesanan/${order.id}/bayar` : '/pasar'} />}
-          >
-            {order ? 'Lanjut ke pembayaran' : 'Kembali ke katalog'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
+export {
+  OfferOrderSuccessDialog,
+  type OfferOrderSuccessDialogProps,
+} from './offer-order-success-dialog'

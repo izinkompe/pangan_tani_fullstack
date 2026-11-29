@@ -250,10 +250,11 @@ export function FavoritesSidebar({ open, onOpenChange }: FavoritesSidebarProps) 
               />
             ) : (
               <div className='flex flex-col gap-3'>
-                <button
+                <Button
                   type='button'
+                  variant='outline'
                   onClick={() => setSelectedView('default')}
-                  className='flex w-full items-center gap-3.5 rounded-xl border border-border p-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                  className='h-auto w-full justify-start gap-3.5 rounded-xl p-3 text-left font-normal hover:bg-muted/50'
                 >
                   <div className='flex size-16 shrink-0 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950/60'>
                     <Heart className='size-6 fill-rose-500 text-rose-500' aria-hidden='true' />
@@ -264,18 +265,19 @@ export function FavoritesSidebar({ open, onOpenChange }: FavoritesSidebarProps) 
                       Daftar bawaan · {defaultTotalCount} item
                     </p>
                   </div>
-                </button>
+                </Button>
 
                 {lists.length > 0 && <Separator className='my-1' />}
 
                 {lists.map((list) => {
                   const coverImage = list.offers[0]?.photos[0]
                   return (
-                    <button
+                    <Button
                       key={list.id}
                       type='button'
+                      variant='outline'
                       onClick={() => setSelectedView(list.id)}
-                      className='flex w-full items-center gap-3.5 rounded-xl border border-border p-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                      className='h-auto w-full justify-start gap-3.5 rounded-xl p-3 text-left font-normal hover:bg-muted/50'
                     >
                       <div className='relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted'>
                         {coverImage ? (
@@ -298,7 +300,7 @@ export function FavoritesSidebar({ open, onOpenChange }: FavoritesSidebarProps) 
                           {list.description || `${list.offers.length} item`}
                         </p>
                       </div>
-                    </button>
+                    </Button>
                   )
                 })}
               </div>
@@ -323,10 +325,11 @@ export function FavoritesSidebar({ open, onOpenChange }: FavoritesSidebarProps) 
                   </Button>
                 </div>
               ) : (
-                <button
+                <Button
                   type='button'
+                  variant='ghost'
                   onClick={() => setCreateDialogOpen(true)}
-                  className='flex w-full items-center gap-3 rounded-lg text-left transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                  className='h-auto w-full justify-start gap-3 rounded-lg p-0 text-left hover:bg-transparent hover:opacity-80'
                 >
                   <span className='flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground'>
                     <Plus className='size-5' aria-hidden='true' />
@@ -334,7 +337,7 @@ export function FavoritesSidebar({ open, onOpenChange }: FavoritesSidebarProps) 
                   <span className='text-sm font-semibold text-foreground'>
                     Buat daftar bookmark baru
                   </span>
-                </button>
+                </Button>
               )}
             </div>
           )}

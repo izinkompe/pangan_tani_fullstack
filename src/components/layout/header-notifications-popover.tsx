@@ -56,7 +56,7 @@ export function HeaderNotificationsPopover({
         {signedIn ? (
           <>
             <ScrollArea className='overflow-hidden [&_[data-slot=scroll-area-viewport]]:max-h-[min(24rem,46dvh)]'>
-              <div className='px-4 py-2'>
+              <div className='p-3'>
                 <NotificationList limit={5} onNavigate={() => setOpen(false)} />
               </div>
             </ScrollArea>

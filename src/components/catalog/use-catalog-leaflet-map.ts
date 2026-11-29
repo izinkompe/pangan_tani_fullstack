@@ -5,6 +5,7 @@ import type L from 'leaflet'
 import type { BuyerRadiusOption } from '@/components/home/hero-search-params'
 import { formatPricePerKg, type Coordinates } from '@/components/home/offer-card-helpers'
 import { radiusKmToMeters, type CatalogMapCluster } from '@/lib/data/catalog-map-helpers'
+import { addLeafletTiles } from '@/lib/maps/leaflet-tiles'
 import {
   buildClusterMapPillHtml,
   buildReferencePinHtml,
@@ -135,19 +136,37 @@ export function useCatalogLeafletMap(params: UseCatalogLeafletMapParams) {
     const container = containerRef.current
     if (!container) return
 
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      callbacksRef.current.onMapFailure(
-        'Koneksi internet terputus sehingga peta tidak dapat dimuat. Daftar penawaran tetap tersedia di bawah.'
-      )
-      return
+    let cancelled = false
+    let started = false
+
+    function releaseMap() {
+      const map = mapRef.current
+      mapRef.current = null
+      referenceLayerRef.current = null
+      markersLayerRef.current = null
+      markerRecordsRef.current = []
+      leafletRef.current = null
+      lastFittedBoundsKeyRef.current = null
+      suppressMoveDirtyRef.current = false
+      map?.remove()
     }
 
-    let cancelled = false
+    async function initMap(container: HTMLDivElement) {
+      if (!navigator.onLine) {
+        callbacksRef.current.onMapFailure(
+          'Perangkat sedang luring. Daftar penawaran tetap tersedia.'
+        )
+        return
+      }
 
-    async function initMap() {
       try {
         const leafletModule = await import('leaflet')
-        if (cancelled || !containerRef.current) return
+        if (cancelled || containerRef.current !== container) return
+
+        if (!container.clientWidth || !container.clientHeight) {
+          started = false
+          return
+        }
 
         const leaflet = leafletModule.default
         leafletRef.current = leaflet
@@ -157,44 +176,30 @@ export function useCatalogLeafletMap(params: UseCatalogLeafletMapParams) {
           ? [initialCoords.lat, initialCoords.lng]
           : [-6.8167, 107.6167]
 
-        const map = leaflet.map(containerRef.current, {
+        const map = leaflet.map(container, {
           center: initialCenter,
           zoom: 11,
           zoomControl: false,
           scrollWheelZoom: true,
         })
 
+        mapRef.current = map
         leaflet.control.zoom({ position: 'topright' }).addTo(map)
-
-        let hasLoadedTile = false
-        let tileErrorCount = 0
-
-        const tileLayer = leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap',
-          maxZoom: 18,
+        addLeafletTiles(leaflet, map, 18, () => {
+          if (cancelled) return
+          callbacksRef.current.onMapFailure(
+            'Peta sedang tidak dapat dijangkau. Daftar penawaran tetap tersedia.'
+          )
         })
-
-        tileLayer.on('tileload', () => {
-          hasLoadedTile = true
-        })
-
-        tileLayer.on('tileerror', () => {
-          tileErrorCount += 1
-          if (!cancelled && !hasLoadedTile && tileErrorCount >= 4) {
-            callbacksRef.current.onMapFailure(
-              'Peta sedang tidak dapat dijangkau. Daftar penawaran tetap diurutkan dari jarak garis lurus terdekat.'
-            )
-          }
-        })
-
-        tileLayer.addTo(map)
 
         map.on('zoomend', () => {
+          if (cancelled) return
           setViewportVersion((prev) => prev + 1)
           callbacksRef.current.onCloseClusterPopover()
         })
 
         map.on('moveend', () => {
+          if (cancelled) return
           setViewportVersion((prev) => prev + 1)
           if (suppressMoveDirtyRef.current) {
             suppressMoveDirtyRef.current = false
@@ -210,33 +215,38 @@ export function useCatalogLeafletMap(params: UseCatalogLeafletMapParams) {
         const referenceLayer = leaflet.layerGroup().addTo(map)
         const markersLayer = leaflet.layerGroup().addTo(map)
 
-        mapRef.current = map
         referenceLayerRef.current = referenceLayer
         markersLayerRef.current = markersLayer
 
         setMapInstance(map)
       } catch {
-        if (!cancelled) {
-          callbacksRef.current.onMapFailure(
-            'Komponen peta gagal dimuat di perangkat ini. Menampilkan daftar penawaran sebagai pengganti.'
-          )
-        }
+        if (cancelled) return
+        cancelled = true
+        releaseMap()
+        callbacksRef.current.onMapFailure('Peta gagal dimuat. Daftar penawaran tetap tersedia.')
       }
     }
 
-    void initMap()
+    function syncMapSize() {
+      if (cancelled || !container?.clientWidth || !container.clientHeight) return
+      if (started) {
+        suppressMoveDirtyRef.current = true
+        mapRef.current?.invalidateSize()
+        suppressMoveDirtyRef.current = false
+        return
+      }
+      started = true
+      void initMap(container)
+    }
+
+    const resizeObserver = new ResizeObserver(syncMapSize)
+    resizeObserver.observe(container)
+    syncMapSize()
 
     return () => {
       cancelled = true
-      if (mapRef.current) {
-        mapRef.current.remove()
-        mapRef.current = null
-      }
-      referenceLayerRef.current = null
-      markersLayerRef.current = null
-      markerRecordsRef.current = []
-      leafletRef.current = null
-      lastFittedBoundsKeyRef.current = null
+      resizeObserver.disconnect()
+      releaseMap()
       setMapInstance(null)
     }
   }, [])

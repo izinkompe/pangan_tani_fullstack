@@ -1,15 +1,125 @@
 'use client'
 
 import { Plus, Trash2 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { DatePickerField } from '@/components/ui/date-picker'
+import { Spinner } from '@/components/ui/spinner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { getDynamicPriceScheduleSteps } from '@/lib/data/offer-detail-helpers'
+import { formatWeightKg } from '@/lib/format'
 import { createUniqueId } from '@/lib/utils'
-import type { CommodityCondition, ScheduleSlot } from '@/types/api/offers'
+import type { HarvestLot } from '@/types/api/harvest-lots'
+import type { CommodityCondition, Offer, ScheduleSlot } from '@/types/api/offers'
+import { mainCategories } from '@/lib/data/categories'
+import { DynamicPricePreview } from './dynamic-price-preview'
+
+interface OfferFieldProps {
+  name: string
+  value: string
+  onBlur: () => void
+  onValueChange: (value: string) => void
+}
+
+export function OfferHarvestDateField(props: OfferFieldProps) {
+  return (
+    <Field>
+      <FieldLabel htmlFor='offer-harvest-date'>Tanggal panen</FieldLabel>
+      <DatePickerField id='offer-harvest-date' {...props} />
+    </Field>
+  )
+}
+
+export function OfferDeadlineField({ onValueChange, ...props }: OfferFieldProps) {
+  return (
+    <Field>
+      <FieldLabel htmlFor='offer-deadline'>Batas waktu pemesanan</FieldLabel>
+      <Input
+        id='offer-deadline'
+        type='datetime-local'
+        onChange={(event) => onValueChange(event.target.value)}
+        {...props}
+      />
+    </Field>
+  )
+}
+
+export function OfferPortionNoteField({ onValueChange, ...props }: OfferFieldProps) {
+  return (
+    <Field>
+      <FieldLabel htmlFor='offer-portion-note'>Catatan estimasi isi per kg (opsional)</FieldLabel>
+      <Input
+        id='offer-portion-note'
+        onChange={(event) => onValueChange(event.target.value)}
+        placeholder='Contoh: Estimasi ±6–8 buah ukuran campur per kg'
+        maxLength={160}
+        {...props}
+      />
+      <FieldDescription>Tidak mengubah satuan transaksi kg.</FieldDescription>
+    </Field>
+  )
+}
+
+export function buildOfferFormDefaults({
+  existingOffer,
+  copySource,
+  initialLot,
+  defaultFarmId,
+  defaultSlots,
+}: {
+  existingOffer?: Offer
+  copySource?: Offer
+  initialLot?: HarvestLot
+  defaultFarmId: string
+  defaultSlots: ScheduleSlot[]
+}) {
+  const source = existingOffer ?? copySource
+  return {
+    farmId: defaultFarmId,
+    harvestLotId: existingOffer?.harvestLotId ?? initialLot?.id ?? '',
+    commodityName: copySource
+      ? `${copySource.commodityName} (Salinan)`
+      : (existingOffer?.commodityName ?? initialLot?.commodityName ?? ''),
+    category: source?.category ?? initialLot?.category ?? mainCategories[0].label,
+    condition: (existingOffer?.condition ??
+      initialLot?.condition ??
+      'surplus') as CommodityCondition,
+    conditionNote: existingOffer?.conditionNote ?? '',
+    surplusReason: source?.surplusReason ?? '',
+    estimatedPortionNote: source?.estimatedPortionNote ?? '',
+    harvestDate: existingOffer
+      ? toOfferDateInputValue(existingOffer.harvestDate)
+      : initialLot
+        ? toOfferDateInputValue(initialLot.harvestDate)
+        : '',
+    availableStockKg: existingOffer
+      ? String(existingOffer.availableStockKg)
+      : initialLot
+        ? String(initialLot.remainingKg)
+        : '',
+    pricePerKg: source ? String(source.pricePerKg) : '',
+    dynamicEnabled: Boolean(source?.dynamicPriceRule),
+    startPrice: source?.dynamicPriceRule ? String(source.dynamicPriceRule.startPrice) : '',
+    minPrice: source?.dynamicPriceRule ? String(source.dynamicPriceRule.minPrice) : '',
+    dropIntervalHours: source?.dynamicPriceRule
+      ? String(source.dynamicPriceRule.dropIntervalHours)
+      : '4',
+    dropAmount: source?.dynamicPriceRule ? String(source.dynamicPriceRule.dropAmount) : '1000',
+    orderDeadline: existingOffer ? toOfferDateTimeLocalValue(existingOffer.orderDeadline) : '',
+    pickupScheduleSlots: defaultSlots,
+    photos: source?.photos ?? ([] as string[]),
+  }
+}
 
 export const OFFER_CONDITION_OPTIONS: ReadonlyArray<{
   value: CommodityCondition
@@ -69,20 +179,6 @@ export function DynamicPriceSection({
   onIntervalChange: (value: string) => void
   onAmountChange: (value: string) => void
 }) {
-  const start = Number(startPrice)
-  const min = Number(minPrice)
-  const interval = Number(dropIntervalHours)
-  const amount = Number(dropAmount)
-  const steps =
-    enabled && start > 0 && min > 0 && interval > 0 && amount > 0
-      ? getDynamicPriceScheduleSteps(start, {
-          startPrice: start,
-          minPrice: min,
-          dropIntervalHours: interval,
-          dropAmount: amount,
-        })
-      : []
-
   return (
     <Card size='sm' className='bg-muted/30'>
       <CardContent className='flex flex-col gap-4'>
@@ -142,19 +238,15 @@ export function DynamicPriceSection({
               </Field>
             </div>
 
-            {steps.length > 0 && (
-              <div className='flex flex-col gap-2'>
-                <span className='text-meta font-medium text-foreground'>
-                  Pratinjau tahapan harga
-                </span>
-                <div className='flex flex-wrap gap-2'>
-                  {steps.slice(0, 6).map((step) => (
-                    <Badge key={step.stepNumber} variant='outline'>
-                      Jam +{step.hoursFromStart}: {step.priceFormatted}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
+            {enabled && Number(startPrice) > 0 && Number(minPrice) > 0 && (
+              <DynamicPricePreview
+                rule={{
+                  startPrice: Number(startPrice),
+                  minPrice: Number(minPrice),
+                  dropIntervalHours: Number(dropIntervalHours) || 1,
+                  dropAmount: Number(dropAmount) || 0,
+                }}
+              />
             )}
           </div>
         )}
@@ -204,13 +296,12 @@ export function ScheduleSlotsEditor({
             <CardContent className='grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_auto]'>
               <Field>
                 <FieldLabel htmlFor={`slot-date-${index}`}>Tanggal</FieldLabel>
-                <Input
+                <DatePickerField
                   id={`slot-date-${index}`}
-                  type='date'
                   value={slot.date}
-                  onChange={(event) => {
+                  onValueChange={(date) => {
                     const next = [...slots]
-                    next[index] = { ...slot, date: event.target.value }
+                    next[index] = { ...slot, date }
                     onChange(next)
                   }}
                 />
@@ -258,5 +349,94 @@ export function ScheduleSlotsEditor({
         ))}
       </CardContent>
     </Card>
+  )
+}
+
+export function HarvestLotSelector({
+  lots,
+  selectedLotId,
+  onSelectLot,
+}: {
+  lots: HarvestLot[]
+  selectedLotId: string
+  onSelectLot: (lotId: string) => void
+}) {
+  const availableLots = lots.filter((lot) => lot.remainingKg > 0 || lot.id === selectedLotId)
+  if (availableLots.length === 0) return null
+
+  const lotItems = [
+    { value: '__none__', label: 'Tidak ditautkan (isi manual)' },
+    ...availableLots.map((lot) => ({
+      value: lot.id,
+      label: `${lot.commodityName} · Sisa ${formatWeightKg(lot.remainingKg)}`,
+    })),
+  ]
+
+  return (
+    <Field>
+      <FieldLabel htmlFor='offer-harvest-lot-id'>Ambil dari Catatan Panen (Opsional)</FieldLabel>
+      <Select
+        items={lotItems}
+        value={selectedLotId || '__none__'}
+        onValueChange={(value) => onSelectLot(value === '__none__' || !value ? '' : value)}
+      >
+        <SelectTrigger id='offer-harvest-lot-id'>
+          <SelectValue placeholder='Pilih lot panen atau isi manual' />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {lotItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+      <FieldDescription>
+        Jika dipilih, stok penawaran akan mengurangi sisa alokasi lot panen secara otomatis.
+      </FieldDescription>
+    </Field>
+  )
+}
+
+export function OfferFormActions({
+  isSubmitting,
+  isPending,
+  isVerified,
+  onSelectStatus,
+}: {
+  isSubmitting: boolean
+  isPending: boolean
+  isVerified: boolean
+  onSelectStatus: (status: 'draft' | 'active') => void
+}) {
+  return (
+    <div className='flex flex-col-reverse gap-2 sm:flex-row sm:justify-end'>
+      <Button
+        type='button'
+        variant='outline'
+        nativeButton={false}
+        render={<Link href='/dashboard/penawaran' />}
+      >
+        Batal
+      </Button>
+      <Button
+        type='submit'
+        variant='outline'
+        disabled={isSubmitting || isPending}
+        onClick={() => onSelectStatus('draft')}
+      >
+        <span>Simpan sebagai draf</span>
+      </Button>
+      <Button
+        type='submit'
+        disabled={!isVerified || isSubmitting || isPending}
+        onClick={() => onSelectStatus('active')}
+      >
+        {(isSubmitting || isPending) && <Spinner data-icon='inline-start' />}
+        <span>Terbitkan penawaran</span>
+      </Button>
+    </div>
   )
 }

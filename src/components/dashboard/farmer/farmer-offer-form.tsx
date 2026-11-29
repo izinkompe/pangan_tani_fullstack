@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCurrentUser } from '@/hooks/api/use-auth'
 import { useFarmerFarms, useFarmerOffer } from '@/hooks/api/use-farmer-management'
+import { useFarmerHarvestLots } from '@/hooks/api/use-harvest-lots'
 import { DashboardPageHeader } from '../dashboard-page-header'
 import { OfferFormBody } from './farmer-offer-form-body'
 import { FarmerVerificationBanner } from './farmer-verification-banner'
@@ -15,13 +16,16 @@ import { FarmerVerificationBanner } from './farmer-verification-banner'
 export function FarmerOfferFormView({
   offerId,
   copyFromOfferId,
+  lotId,
 }: {
   offerId?: string
   copyFromOfferId?: string
+  lotId?: string
 }) {
   const isEdit = Boolean(offerId)
   const { data: user } = useCurrentUser()
   const { data: farms = [], isLoading: farmsLoading } = useFarmerFarms()
+  const { data: harvestLots = [], isLoading: lotsLoading } = useFarmerHarvestLots()
   const {
     data: existingOffer,
     isLoading: offerLoading,
@@ -31,7 +35,10 @@ export function FarmerOfferFormView({
 
   const activeFarms = useMemo(() => farms.filter((farm) => farm.status === 'active'), [farms])
   const isLoading =
-    farmsLoading || (isEdit && offerLoading) || (Boolean(copyFromOfferId) && copyLoading)
+    farmsLoading ||
+    lotsLoading ||
+    (isEdit && offerLoading) ||
+    (Boolean(copyFromOfferId) && copyLoading)
 
   return (
     <div className='flex flex-col gap-6'>
@@ -49,7 +56,11 @@ export function FarmerOfferFormView({
         }
       />
 
-      <FarmerVerificationBanner isVerified={user?.isVerifiedFarmer} context='offers' />
+      <FarmerVerificationBanner
+        isVerified={user?.isVerifiedFarmer}
+        verificationStatus={user?.verificationStatus}
+        context='offers'
+      />
 
       {isLoading ? (
         <Skeleton className='h-96 max-w-4xl' />
@@ -70,8 +81,10 @@ export function FarmerOfferFormView({
         </Alert>
       ) : (
         <OfferFormBody
-          key={`${existingOffer?.id ?? 'new'}-${copySource?.id ?? ''}`}
+          key={`${existingOffer?.id ?? 'new'}-${copySource?.id ?? ''}-${lotId ?? ''}`}
           activeFarms={activeFarms}
+          harvestLots={harvestLots}
+          initialLotId={lotId}
           existingOffer={existingOffer}
           copySource={copySource}
           isVerified={Boolean(user?.isVerifiedFarmer)}

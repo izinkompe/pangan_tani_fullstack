@@ -3,19 +3,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { apiClient } from '@/lib/api/client'
+import { DirectOfferSchema } from '@/lib/api/offer-response'
 import { queryKeys } from '@/lib/api/query-keys'
 import { FarmerStoreProfileSchema } from '@/types/api/farmers'
-import { OfferSchema, type Offer } from '@/types/api/offers'
+import { type Offer } from '@/types/api/offers'
 import { BookmarkListSchema, type CreateBookmarkListRequest, type User } from '@/types/api/auth'
 import { useCurrentUser } from './use-auth'
 
 const FavoritesSchema = z.object({
-  offers: z.array(OfferSchema),
+  offers: z.array(DirectOfferSchema),
   farmers: z.array(FarmerStoreProfileSchema),
 })
 
 export const HydratedBookmarkListSchema = BookmarkListSchema.extend({
-  offers: z.array(OfferSchema),
+  offers: z.array(DirectOfferSchema),
 })
 export type HydratedBookmarkList = z.infer<typeof HydratedBookmarkListSchema>
 

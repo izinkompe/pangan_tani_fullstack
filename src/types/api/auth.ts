@@ -1,10 +1,26 @@
 import { z } from 'zod'
+import {
+  ALLOWED_DOCUMENT_IMAGE_MIME_TYPES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_MB,
+} from '@/lib/validation/file-upload'
 
 export const UserRoleSchema = z.enum(['buyer', 'farmer', 'admin'])
 export type UserRole = z.infer<typeof UserRoleSchema>
 
 export const FarmerTypeSchema = z.enum(['individual', 'poktan', 'cooperative'])
 export type FarmerType = z.infer<typeof FarmerTypeSchema>
+
+export const FarmerVerificationStatusSchema = z.enum([
+  'draft',
+  'pending',
+  'under_review',
+  'revision_needed',
+  'revision_required',
+  'approved',
+  'rejected',
+])
+export type FarmerVerificationStatus = z.infer<typeof FarmerVerificationStatusSchema>
 
 export const CommodityCategorySchema = z.enum([
   'sayuran',
@@ -31,13 +47,13 @@ export type FarmerBankAccount = z.infer<typeof FarmerBankAccountSchema>
 
 export const FarmerDocumentMetaSchema = z.object({
   name: z.string().trim().min(1, 'Dokumen wajib diunggah'),
-  type: z.enum(['image/jpeg', 'image/png'], {
-    message: 'Format foto harus JPG atau PNG',
+  type: z.enum(ALLOWED_DOCUMENT_IMAGE_MIME_TYPES, {
+    error: 'Format foto harus JPG atau PNG',
   }),
   size: z
     .number()
     .positive('Ukuran file tidak valid')
-    .max(5 * 1024 * 1024, 'Ukuran foto maksimal 5 MB'),
+    .max(MAX_IMAGE_UPLOAD_BYTES, `Ukuran foto maksimal ${MAX_IMAGE_UPLOAD_MB} MB`),
 })
 export type FarmerDocumentMeta = z.infer<typeof FarmerDocumentMetaSchema>
 
@@ -95,7 +111,7 @@ export type CreateBookmarkListRequest = z.infer<typeof CreateBookmarkListRequest
 export const UserSchema = z.object({
   id: z.string(),
   name: z.string(),
-  email: z.string().email(),
+  email: z.email(),
   phone: z.string(),
   role: UserRoleSchema,
   organization: z.string().optional(),
@@ -104,6 +120,7 @@ export const UserSchema = z.object({
   emailVerifiedAt: z.string().nullable().optional(),
   isPhoneVerified: z.boolean().optional(),
   isVerifiedFarmer: z.boolean().optional(),
+  verificationStatus: FarmerVerificationStatusSchema.optional(),
   onboardingCompleted: z.boolean().optional(),
   farmerType: FarmerTypeSchema.optional(),
   primaryCommodities: z.array(CommodityCategorySchema).optional(),
@@ -170,7 +187,10 @@ export const StrongPasswordSchema = z
   .regex(/\d/, 'Kata sandi harus mengandung angka')
 
 export const LoginRequestSchema = z.object({
-  email: z.string().trim().email('Masukkan alamat email yang benar, contoh: budi@email.com'),
+  email: z
+    .string()
+    .trim()
+    .check(z.email({ error: 'Masukkan alamat email yang benar, contoh: budi@email.com' })),
   password: z.string().min(1, 'Kata sandi wajib diisi'),
 })
 export type LoginRequest = z.infer<typeof LoginRequestSchema>
@@ -178,16 +198,18 @@ export type LoginRequest = z.infer<typeof LoginRequestSchema>
 export const BuyerRegisterRequestSchema = z
   .object({
     name: z.string().trim().min(2, 'Nama minimal 2 karakter'),
-    email: z.string().trim().email('Format email tidak valid'),
+    email: z
+      .string()
+      .trim()
+      .check(z.email({ error: 'Format email tidak valid' })),
     password: StrongPasswordSchema,
     password_confirmation: z.string().min(1, 'Ulangi kata sandi Anda').optional(),
-    role: UserRoleSchema.default('buyer').optional(),
   })
   .refine(
     (data) =>
       data.password_confirmation === undefined || data.password === data.password_confirmation,
     {
-      message: 'Konfirmasi kata sandi tidak cocok',
+      error: 'Konfirmasi kata sandi tidak cocok',
       path: ['password_confirmation'],
     }
   )
@@ -196,7 +218,7 @@ export type BuyerRegisterRequest = z.infer<typeof BuyerRegisterRequestSchema>
 export const RegisterRequestSchema = z
   .object({
     name: z.string().min(2),
-    email: z.string().email(),
+    email: z.email(),
     phone: z.string().min(8).optional(),
     password: StrongPasswordSchema,
     password_confirmation: z.string().min(1),
@@ -204,7 +226,7 @@ export const RegisterRequestSchema = z
     organization: z.string().optional(),
   })
   .refine((data) => data.password === data.password_confirmation, {
-    message: 'Konfirmasi kata sandi tidak cocok',
+    error: 'Konfirmasi kata sandi tidak cocok',
     path: ['password_confirmation'],
   })
 export type RegisterRequest = z.infer<typeof RegisterRequestSchema>
@@ -230,24 +252,24 @@ export const FarmerStep2Schema = z
       .max(80, 'Nama kategori baru maksimal 80 karakter')
       .optional(),
   })
-  .superRefine((data, ctx) => {
-    if (data.primaryCommodities.includes('lainnya')) {
-      const custom = (data.customCommodity ?? '').trim()
-      if (custom.length < 2) {
-        ctx.addIssue({
-          code: 'custom',
-          path: ['customCommodity'],
-          message: 'Tuliskan nama kategori hasil panen lainnya (minimal 2 karakter)',
-        })
-      }
+  .refine(
+    (data) =>
+      !data.primaryCommodities.includes('lainnya') ||
+      (data.customCommodity ?? '').trim().length >= 2,
+    {
+      error: 'Tuliskan nama kategori hasil panen lainnya (minimal 2 karakter)',
+      path: ['customCommodity'],
     }
-  })
+  )
 export type FarmerStep2Values = z.infer<typeof FarmerStep2Schema>
 
 export const FarmerStep3Schema = z
   .object({
     name: z.string().trim().min(2, 'Nama lengkap minimal 2 karakter'),
-    email: z.string().trim().email('Masukkan alamat email yang benar, contoh: pakbudi@email.com'),
+    email: z
+      .string()
+      .trim()
+      .check(z.email({ error: 'Masukkan alamat email yang benar, contoh: pakbudi@email.com' })),
     phone: z
       .string()
       .trim()
@@ -263,7 +285,7 @@ export const FarmerStep3Schema = z
     confirmPassword: z.string().min(1, 'Ulangi kata sandi Anda'),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: 'Kata sandi yang diulang tidak sama, mohon periksa kembali',
+    error: 'Kata sandi yang diulang tidak sama, mohon periksa kembali',
     path: ['confirmPassword'],
   })
 export type FarmerStep3Values = z.infer<typeof FarmerStep3Schema>
@@ -292,7 +314,7 @@ export const FarmerStep6Schema = z.object({
   identityDocument: FarmerDocumentMetaSchema,
   farmDocument: FarmerDocumentMetaSchema,
   agreedToTerms: z.literal(true, {
-    message: 'Centang persetujuan syarat, privasi, dan kebenaran data untuk melanjutkan',
+    error: 'Centang persetujuan syarat, privasi, dan kebenaran data untuk melanjutkan',
   }),
 })
 export type FarmerStep6Values = z.infer<typeof FarmerStep6Schema>
@@ -303,9 +325,9 @@ export const FarmerRegisterRequestSchema = z.object({
   customCommodity: z.string().trim().max(80).optional(),
   farmName: z.string().trim().min(3).max(100),
   name: z.string().trim().min(2),
-  email: z.string().trim().email(),
+  email: z.string().trim().check(z.email()),
   phone: z.string().trim().min(10),
-  password: z.string().min(8),
+  password: z.string().min(8).optional(),
   provinceId: z.string().trim().min(1),
   areaName: z.string().trim().min(3),
   fullAddress: z.string().trim().min(10),
@@ -339,7 +361,7 @@ export const ResetPasswordRequestSchema = ForgotPasswordRequestSchema.extend({
   (data) =>
     data.password_confirmation === undefined || data.password === data.password_confirmation,
   {
-    message: 'Konfirmasi kata sandi tidak cocok',
+    error: 'Konfirmasi kata sandi tidak cocok',
     path: ['password_confirmation'],
   }
 )
@@ -354,12 +376,15 @@ export const VerifyEmailOtpRequestSchema = z.object({
 export type VerifyEmailOtpRequest = z.infer<typeof VerifyEmailOtpRequestSchema>
 
 export const VerifyEmailUrlRequestSchema = z.object({
-  verificationUrl: z.string().url('URL verifikasi tidak valid'),
+  verificationUrl: z.string().check(z.url({ error: 'URL verifikasi tidak valid' })),
 })
 export type VerifyEmailUrlRequest = z.infer<typeof VerifyEmailUrlRequestSchema>
 
 export const UpdateEmailRequestSchema = z.object({
-  email: z.string().trim().email('Masukkan alamat email yang valid'),
+  email: z
+    .string()
+    .trim()
+    .check(z.email({ error: 'Masukkan alamat email yang valid' })),
   current_password: z.string().min(1, 'Kata sandi saat ini wajib diisi'),
 })
 export type UpdateEmailRequest = z.infer<typeof UpdateEmailRequestSchema>

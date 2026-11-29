@@ -8,6 +8,7 @@ import type { UserRole } from '@/types/api/auth'
 
 interface DashboardHeaderProps {
   role: UserRole
+  userId?: string
   userName: string
   userEmail: string
   avatarUrl?: string
@@ -16,6 +17,7 @@ interface DashboardHeaderProps {
 
 export function DashboardHeader({
   role,
+  userId,
   userName,
   userEmail,
   avatarUrl,
@@ -37,6 +39,7 @@ export function DashboardHeader({
 
         <DashboardUserMenu
           role={role}
+          userId={userId}
           userName={userName}
           userEmail={userEmail}
           avatarUrl={avatarUrl}

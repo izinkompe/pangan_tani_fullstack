@@ -112,14 +112,14 @@ export function OrderScheduleProposalCard({ order }: OrderScheduleProposalCardPr
 
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
           <div className='flex flex-col gap-1 rounded-lg border border-border bg-muted/40 p-3.5'>
-            <span className='text-xs font-medium text-muted-foreground'>Jadwal saat ini</span>
+            <span className='text-meta font-medium text-muted-foreground'>Jadwal saat ini</span>
             <span className='text-sm font-medium text-foreground tabular-nums'>
               {formatPickupSlotLabel(order.scheduleSlot)}
             </span>
           </div>
 
           <div className='flex flex-col gap-1 rounded-lg border border-primary/50 bg-primary/8 p-3.5'>
-            <span className='text-xs font-medium text-primary'>Usulan jadwal petani</span>
+            <span className='text-meta font-medium text-primary'>Usulan jadwal petani</span>
             <span className='text-sm font-semibold text-foreground tabular-nums'>
               {formatPickupSlotLabel(proposedSlot)}
             </span>

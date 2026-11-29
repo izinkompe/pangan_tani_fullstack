@@ -7,19 +7,14 @@ import { AccountProfileForm } from '@/components/account/account-profile-form'
 import { AccountVerificationView } from '@/components/account/account-verification-view'
 import { DashboardPageHeader } from '@/components/dashboard/dashboard-page-header'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { ProfileAvatar } from '@/components/account/profile-avatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCurrentUser } from '@/hooks/api/use-auth'
-import {
-  calculateProfileCompletion,
-  formatUserRoleLabel,
-  getUserInitials,
-  isSafeAvatarUrl,
-} from '@/lib/data/profile-helpers'
+import { calculateProfileCompletion, formatUserRoleLabel } from '@/lib/data/profile-helpers'
 
 export function DashboardProfileView() {
   const { data: currentUser, isLoading } = useCurrentUser()
@@ -60,7 +55,6 @@ export function DashboardProfileView() {
   }
 
   const completion = calculateProfileCompletion(currentUser)
-  const avatarSrc = isSafeAvatarUrl(currentUser.avatarUrl)
 
   return (
     <div className='flex flex-col gap-6'>
@@ -71,10 +65,12 @@ export function DashboardProfileView() {
           <Card>
             <CardContent className='flex flex-col gap-4'>
               <div className='flex items-center gap-3'>
-                <Avatar className='size-14 shrink-0'>
-                  {avatarSrc && <AvatarImage src={avatarSrc} alt={currentUser.name} />}
-                  <AvatarFallback>{getUserInitials(currentUser.name)}</AvatarFallback>
-                </Avatar>
+                <ProfileAvatar
+                  userId={currentUser.id}
+                  name={currentUser.name}
+                  avatarUrl={currentUser.avatarUrl}
+                  className='size-14 shrink-0'
+                />
                 <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
                   <p className='truncate text-base font-semibold text-foreground'>
                     {currentUser.name}

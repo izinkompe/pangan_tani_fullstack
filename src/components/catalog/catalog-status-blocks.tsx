@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { BreadcrumbTrail } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import type { MainCategoryMeta } from '@/lib/data/categories'
-import type { ActiveFilterChip, CatalogFilterState } from '@/lib/data/catalog-filters'
+import type { ActiveFilterChip, CatalogFilterState } from '@/lib/data/catalog-params'
 import { CatalogCardsGridSkeleton } from './catalog-loading-skeleton'
 
 interface CatalogBreadcrumbProps {

@@ -8,8 +8,6 @@ import { matchesOfferCategory, type BuyerCategorySlug } from '@/lib/data/categor
 import type { Offer } from '@/types/api/offers'
 import type { CatalogFilterState } from './catalog-params'
 
-export * from './catalog-params'
-
 export interface CatalogOfferItem {
   offer: Offer
   distanceKm: number | null

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ERROR_PRESETS, resolveErrorPreset } from '../../lib/data/error-presets.ts'
+import { DashboardAccessDenied } from '../dashboard/role-gate.tsx'
 import { ErrorPageShell } from './error-page-shell.tsx'
 
 test('resolves common HTTP, auth, session, and network errors to presets', () => {
@@ -62,4 +63,13 @@ test('renders retry action when onRetry is provided', () => {
   expect(html).toContain('500')
   expect(html).toContain('Coba lagi')
   expect(html).toContain('Kembali ke beranda')
+})
+
+test('renders DashboardAccessDenied inside standalone ErrorPageShell without dashboard chrome', () => {
+  const html = renderToStaticMarkup(createElement(DashboardAccessDenied, { homeHref: '/' }))
+
+  expect(html).toContain('403')
+  expect(html).toContain('Akses ditolak')
+  expect(html).toContain('Kembali ke Pasar Panen')
+  expect(html).not.toContain('data-sidebar')
 })

@@ -33,6 +33,7 @@ export function DashboardFilterSelect<T extends string>({
 
   return (
     <Select
+      items={options}
       value={value}
       onValueChange={(next) => {
         if (next) onValueChange(next as T)

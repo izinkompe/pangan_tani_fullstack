@@ -33,6 +33,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/in
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -210,10 +211,11 @@ export function FarmerDataTable<TData extends RowData>({
           {emptyAction && <EmptyContent>{emptyAction}</EmptyContent>}
         </Empty>
       ) : (
-        <div className='flex w-full min-w-0 flex-col gap-3 rounded-xl border border-border bg-card'>
+        <div className='flex w-full min-w-0 flex-col rounded-xl border border-border bg-card'>
           <Table
             responsiveLayout='scroll'
             stickyRowHeader={Boolean(rowHeaderColumnId)}
+            containerClassName='rounded-b-none'
             aria-labelledby={captionId}
           >
             <TableCaption id={captionId} className='sr-only'>
@@ -328,6 +330,10 @@ export function FarmerDataTable<TData extends RowData>({
               <div className='flex items-center gap-2'>
                 <span className='text-meta text-muted-foreground'>Tampilkan</span>
                 <Select
+                  items={pageSizeOptions.map((size) => ({
+                    value: String(size),
+                    label: String(size),
+                  }))}
                   value={String(pagination.pageSize)}
                   onValueChange={(value) => {
                     if (!value) return
@@ -338,11 +344,13 @@ export function FarmerDataTable<TData extends RowData>({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {pageSizeOptions.map((size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {size}
-                      </SelectItem>
-                    ))}
+                    <SelectGroup>
+                      {pageSizeOptions.map((size) => (
+                        <SelectItem key={size} value={String(size)}>
+                          {size}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
               </div>

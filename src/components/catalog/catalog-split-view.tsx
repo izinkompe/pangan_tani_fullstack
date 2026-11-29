@@ -8,7 +8,8 @@ import type { Coordinates } from '@/components/home/offer-card-helpers'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import type { CatalogOfferItem, CatalogViewMode } from '@/lib/data/catalog-filters'
+import type { CatalogOfferItem } from '@/lib/data/catalog-filters'
+import type { CatalogViewMode } from '@/lib/data/catalog-params'
 import { cn } from '@/lib/utils'
 import type { Offer } from '@/types/api/offers'
 import { CatalogOfferCard } from './catalog-offer-card'
@@ -170,10 +171,7 @@ export function CatalogSplitView({
                 onRadiusChange={onRadiusChange}
                 onSelectOffer={handleSelectOfferFromMap}
                 onHoverOffer={setHoveredOfferId}
-                onMapFailure={(reason) => {
-                  setMobileMapOpen(false)
-                  onMapFailure(reason)
-                }}
+                onMapFailure={onMapFailure}
               />
             </div>
 

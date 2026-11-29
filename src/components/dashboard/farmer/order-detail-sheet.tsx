@@ -6,16 +6,18 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Spinner } from '@/components/ui/spinner'
+import { toast } from '@/components/ui/toast'
 import { useFarmerOrderComplaints, useMarkOrderReady } from '@/hooks/api/use-farmer'
 import { analyzeWeightDiscrepancy } from '@/lib/data/order-pickup-helpers'
+import { formatDate } from '@/lib/format'
 import type { Order, OrderStatus } from '@/types/api/orders'
-import {
-  ComplaintClarificationForm,
-  RestockDecisionForm,
-  ScheduleProposalForm,
-} from './order-action-forms'
+import { ComplaintClarificationCard } from './complaint-clarification-card'
+import { ScheduleProposalForm } from './order-action-forms'
+import { PickupChecklist } from './pickup-checklist'
+import { RestockDecisionCard } from './restock-decision-card'
 
 const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   pending_payment: 'Menunggu Pembayaran',
@@ -27,11 +29,19 @@ const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   disputed: 'Dalam Tinjauan',
 }
 
+const SCHEDULE_PROPOSAL_STATUS_LABELS: Record<'pending' | 'accepted' | 'rejected', string> = {
+  pending: 'Menunggu persetujuan',
+  accepted: 'Disetujui',
+  rejected: 'Ditolak',
+}
+
 export function OrderDetailSheet({
   order,
+  farmName,
   onOpenChange,
 }: {
   order: Order | null
+  farmName?: string
   onOpenChange: (open: boolean) => void
 }) {
   const [notice, setNotice] = useState<string | null>(null)
@@ -67,7 +77,9 @@ export function OrderDetailSheet({
           )}
 
           <div className='flex flex-wrap items-center justify-between gap-2'>
-            <span className='font-mono text-meta text-muted-foreground'>{order.id}</span>
+            <span className='text-meta text-muted-foreground'>
+              {farmName ?? order.pickupLocation.address} · {formatDate(order.createdAt)}
+            </span>
             <Badge variant={order.status === 'processing' ? 'default' : 'secondary'}>
               {ORDER_STATUS_LABELS[order.status]}
             </Badge>
@@ -120,7 +132,7 @@ export function OrderDetailSheet({
               <AlertDescription>
                 Usulan jadwal baru: {order.proposedScheduleSlot.date} (
                 {order.proposedScheduleSlot.startTime}–{order.proposedScheduleSlot.endTime}) ·
-                Status: {order.scheduleProposalStatus ?? 'pending'}
+                Status: {SCHEDULE_PROPOSAL_STATUS_LABELS[order.scheduleProposalStatus ?? 'pending']}
               </AlertDescription>
             </Alert>
           )}
@@ -137,12 +149,26 @@ export function OrderDetailSheet({
             </Alert>
           )}
 
+          {order.status === 'pending_payment' && (
+            <Alert>
+              <AlertDescription>
+                Menunggu pembayaran pembeli. Aksi penyiapan pesanan akan terbuka otomatis setelah
+                pembayaran terkonfirmasi.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {order.status === 'processing' && <PickupChecklist orderId={order.id} />}
+
           {order.status === 'processing' && (
             <Button
               disabled={markReady.isPending}
               onClick={() =>
                 markReady.mutate(undefined, {
-                  onSuccess: () => setNotice('Pesanan ditandai siap diambil oleh pembeli.'),
+                  onSuccess: () => {
+                    toast.success('Pesanan ditandai siap diambil oleh pembeli.')
+                    setNotice('Pesanan ditandai siap diambil oleh pembeli.')
+                  },
                 })
               }
             >
@@ -156,15 +182,17 @@ export function OrderDetailSheet({
           )}
 
           {['processing', 'ready_for_pickup'].includes(order.status) && (
-            <div className='pt-2'>
+            <>
+              <Separator />
               <ScheduleProposalForm key={order.id} order={order} onSuccess={setNotice} />
-            </div>
+            </>
           )}
 
           {order.status === 'cancelled' && !order.restockDecision && (
-            <div className='pt-2'>
-              <RestockDecisionForm key={order.id} order={order} onSuccess={setNotice} />
-            </div>
+            <>
+              <Separator />
+              <RestockDecisionCard key={order.id} order={order} onSuccess={setNotice} />
+            </>
           )}
 
           {order.status === 'cancelled' && order.restockDecision && (
@@ -179,8 +207,9 @@ export function OrderDetailSheet({
           )}
 
           {complaints.map((complaint) => (
-            <div key={complaint.id} className='flex flex-col gap-3 pt-2'>
-              <ComplaintClarificationForm complaint={complaint} onSuccess={setNotice} />
+            <div key={complaint.id} className='flex flex-col gap-3'>
+              <Separator />
+              <ComplaintClarificationCard complaint={complaint} onSuccess={setNotice} />
             </div>
           ))}
         </div>

@@ -1,7 +1,12 @@
 'use client'
 
 import { Search, X } from 'lucide-react'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group'
 import { cn } from '@/lib/utils'
 
 interface CommoditySearchInputProps {
@@ -50,14 +55,14 @@ export function CommoditySearchInput({
       />
       {value.length > 0 && (
         <InputGroupAddon align='inline-end' className='pr-1.5'>
-          <button
-            type='button'
+          <InputGroupButton
+            size='icon-xs'
             onClick={handleClear}
             aria-label='Hapus kata kunci pencarian'
-            className='inline-flex touch-target items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+            className='touch-target text-muted-foreground hover:text-foreground'
           >
-            <X className='icon-sm' aria-hidden='true' />
-          </button>
+            <X aria-hidden='true' />
+          </InputGroupButton>
         </InputGroupAddon>
       )}
     </InputGroup>

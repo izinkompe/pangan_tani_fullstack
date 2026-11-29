@@ -155,7 +155,7 @@ function normalizeOfferPayload(raw: z.infer<typeof RawOfferObjectSchema>): Offer
   })
 }
 
-const DirectOfferSchema = z.union([
+export const DirectOfferSchema = z.union([
   OfferSchema,
   RawOfferObjectSchema.transform(normalizeOfferPayload),
 ])

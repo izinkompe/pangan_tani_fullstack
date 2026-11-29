@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { connection } from 'next/server'
 import { FarmerStoreSkeleton } from '@/components/farmer-store/farmer-store-skeleton'
 import { FarmerStoreView } from '@/components/farmer-store/farmer-store-view'
 import { JsonLd } from '@/components/seo/json-ld'
@@ -53,6 +54,7 @@ export async function generateMetadata({ params }: FarmerStorePageProps): Promis
 }
 
 async function FarmerStoreContent({ params }: FarmerStorePageProps) {
+  await connection()
   const { farmerId } = await params
   const parsed = FarmerIdSchema.safeParse(farmerId)
   if (!parsed.success) {

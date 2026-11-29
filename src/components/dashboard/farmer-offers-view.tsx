@@ -36,13 +36,20 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
+import { toast } from '@/components/ui/toast'
 import { useCurrentUser } from '@/hooks/api/use-auth'
-import { useCloseFarmerOffer, useFarmerOffers } from '@/hooks/api/use-farmer-management'
+import {
+  useCloseFarmerOffer,
+  useDuplicateFarmerOffer,
+  useFarmerOffers,
+} from '@/hooks/api/use-farmer-management'
 import type { CommodityCondition, Offer, OfferStatus } from '@/types/api/offers'
 import { DashboardFilterSelect } from './dashboard-filter-select'
+import { ExpiringOfferAlert } from './farmer/expiring-offer-alert'
 import { createFarmerColumnHelper, FarmerDataTable } from './farmer/farmer-data-table'
 import { FarmerVerificationBanner } from './farmer/farmer-verification-banner'
 import { OfferStockSheet } from './farmer/offer-stock-sheet'
+import { StockBreakdown } from './farmer/stock-breakdown'
 
 const columnHelper = createFarmerColumnHelper<Offer>()
 
@@ -65,6 +72,8 @@ export function FarmerOffersView() {
   const { data: user } = useCurrentUser()
   const { data: offers = [], isLoading, isError } = useFarmerOffers()
   const closeOffer = useCloseFarmerOffer()
+  const duplicateOffer = useDuplicateFarmerOffer()
+  const { mutateAsync: duplicateOfferAsync } = duplicateOffer
   const [filter, setFilter] = useState<'all' | OfferStatus>('all')
   const [stockTarget, setStockTarget] = useState<Offer | null>(null)
   const [closeTarget, setCloseTarget] = useState<Offer | null>(null)
@@ -140,15 +149,13 @@ export function FarmerOffersView() {
         cell: (info) => {
           const offer = info.row.original
           return (
-            <div className='flex flex-col items-end gap-0.5 font-mono tabular-nums'>
-              <span className='font-semibold text-foreground'>
-                Tersedia {offer.availableStockKg.toLocaleString('id-ID')} kg
-              </span>
-              <span className='text-meta text-muted-foreground'>
-                Pesan {offer.reservedStockKg.toLocaleString('id-ID')} · Terjual{' '}
-                {offer.soldStockKg.toLocaleString('id-ID')}
-              </span>
-            </div>
+            <StockBreakdown
+              availableStockKg={offer.availableStockKg}
+              reservedStockKg={offer.reservedStockKg}
+              soldStockKg={offer.soldStockKg}
+              unfitStockKg={offer.unfitStockKg}
+              className='justify-end'
+            />
           )
         },
       }),
@@ -242,6 +249,22 @@ export function FarmerOffersView() {
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className='min-h-11 sm:min-h-9'
+                      onClick={async () => {
+                        try {
+                          await duplicateOfferAsync(offer.id)
+                          toast.success(`Salinan draf ${offer.commodityName} berhasil dibuat`)
+                        } catch (err) {
+                          toast.error(
+                            err instanceof Error ? err.message : 'Gagal menduplikasi penawaran'
+                          )
+                        }
+                      }}
+                    >
+                      <Copy className='icon-sm' aria-hidden='true' />
+                      <span>Duplikat cepat</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className='min-h-11 sm:min-h-9'
                       render={
                         <Link
                           href={`/dashboard/penawaran/baru?copyFrom=${encodeURIComponent(offer.id)}`}
@@ -249,7 +272,7 @@ export function FarmerOffersView() {
                       }
                     >
                       <Copy className='icon-sm' aria-hidden='true' />
-                      <span>Salin draf</span>
+                      <span>Salin ke formulir</span>
                     </DropdownMenuItem>
                     {offer.status === 'active' && (
                       <DropdownMenuItem
@@ -277,7 +300,7 @@ export function FarmerOffersView() {
         },
       }),
     ],
-    []
+    [duplicateOfferAsync]
   )
 
   return (
@@ -292,7 +315,13 @@ export function FarmerOffersView() {
         }
       />
 
-      <FarmerVerificationBanner isVerified={user?.isVerifiedFarmer} context='offers' />
+      <FarmerVerificationBanner
+        isVerified={user?.isVerifiedFarmer}
+        verificationStatus={user?.verificationStatus}
+        context='offers'
+      />
+
+      <ExpiringOfferAlert offers={offers} />
 
       {announcement && (
         <Alert role='status' aria-live='polite'>

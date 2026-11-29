@@ -69,6 +69,13 @@ const sortLabels: Record<FarmerOfferSort, string> = {
   terbaru: 'Terbaru',
 }
 
+const sortOptions: ReadonlyArray<{ value: FarmerOfferSort; label: string }> = [
+  { value: 'terdekat', label: sortLabels.terdekat },
+  { value: 'expiring', label: sortLabels.expiring },
+  { value: 'termurah', label: sortLabels.termurah },
+  { value: 'terbaru', label: sortLabels.terbaru },
+]
+
 function ShowcaseList({
   showcases,
   selectedShowcase,
@@ -84,20 +91,21 @@ function ShowcaseList({
         const isSelected = item.id === selectedShowcase
         return (
           <li key={item.id}>
-            <button
+            <Button
               type='button'
+              variant='ghost'
               aria-current={isSelected ? 'true' : undefined}
               onClick={() => onSelect(item.id)}
               className={cn(
-                'flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                'h-auto min-h-10 w-full justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-normal',
                 isSelected
-                  ? 'bg-secondary font-semibold text-foreground'
+                  ? 'bg-secondary font-semibold text-foreground hover:bg-secondary'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground'
               )}
             >
               <span className='truncate'>{item.label}</span>
               <span className='shrink-0 text-xs tabular-nums'>{item.count}</span>
-            </button>
+            </Button>
           </li>
         )
       })}
@@ -200,6 +208,7 @@ export function FarmerOffersTab({
             </InputGroup>
 
             <Select
+              items={sortOptions}
               value={sort}
               onValueChange={(value) => {
                 if (value) {
@@ -212,10 +221,11 @@ export function FarmerOffersTab({
               </SelectTrigger>
               <SelectContent align='end'>
                 <SelectGroup>
-                  <SelectItem value='terdekat'>{sortLabels.terdekat}</SelectItem>
-                  <SelectItem value='expiring'>{sortLabels.expiring}</SelectItem>
-                  <SelectItem value='termurah'>{sortLabels.termurah}</SelectItem>
-                  <SelectItem value='terbaru'>{sortLabels.terbaru}</SelectItem>
+                  {sortOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>

@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { FarmerLoginForm } from '@/components/auth/farmer/farmer-login-form'
+import { DynamicSuspenseContent } from '@/components/shared/dynamic-suspense-content'
 import { buildNoIndexMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = buildNoIndexMetadata({
@@ -11,7 +12,9 @@ export const metadata: Metadata = buildNoIndexMetadata({
 export default function FarmerLoginPage() {
   return (
     <Suspense>
-      <FarmerLoginForm />
+      <DynamicSuspenseContent>
+        <FarmerLoginForm />
+      </DynamicSuspenseContent>
     </Suspense>
   )
 }

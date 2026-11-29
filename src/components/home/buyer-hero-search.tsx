@@ -29,6 +29,7 @@ import { useSelectedLocation } from '@/components/providers/location-provider'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useOffers } from '@/hooks/api/use-offers'
+import { getTodayStart } from '@/lib/date'
 import { HeroFilterSelect, PickupCalendarPopover } from './hero-filter-controls'
 import { HeroSearchCombobox } from './hero-search-combobox'
 import type { CommoditySuggestion, OfferSuggestion } from './hero-search-suggestions'
@@ -84,11 +85,6 @@ const deadlineIcons: Record<BuyerDeadlineOption, LucideIcon> = {
   '3h': AlarmClock,
   '6h': Hourglass,
   today: CalendarClock,
-}
-
-function getTodayStart() {
-  const now = new Date()
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate())
 }
 
 export function BuyerHeroSearch() {
@@ -346,13 +342,15 @@ export function BuyerHeroSearch() {
                 : `Lokasi acuan saat ini di ${selectedLocation.label}. Bukan di sana?`}
             </span>
 
-            <button
+            <Button
               type='button'
+              variant='link'
+              size='sm'
               onClick={() => detectCurrentLocation()}
               disabled={locating}
-              className='inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-primary transition-opacity pointer-coarse:min-h-11 hover:underline underline-offset-4 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-sidebar-primary'
+              className='px-2 text-primary dark:text-sidebar-primary'
             >
-              <Navigation className='size-4 shrink-0 fill-current' aria-hidden='true' />
+              <Navigation data-icon='inline-start' className='fill-current' aria-hidden='true' />
               <span>
                 {locating
                   ? 'Mendeteksi lokasi...'
@@ -360,7 +358,7 @@ export function BuyerHeroSearch() {
                     ? 'Perbarui lokasi'
                     : 'Gunakan lokasi saat ini'}
               </span>
-            </button>
+            </Button>
           </div>
 
           {locationMessage && (

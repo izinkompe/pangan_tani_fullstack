@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { CheckoutReservationView } from '@/components/checkout/checkout-reservation-view'
 import { CheckoutSkeleton } from '@/components/checkout/checkout-skeleton'
+import { DynamicSuspenseContent } from '@/components/shared/dynamic-suspense-content'
 import { buildNoIndexMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = buildNoIndexMetadata({
@@ -12,7 +13,9 @@ export const metadata: Metadata = buildNoIndexMetadata({
 export default function CheckoutPage() {
   return (
     <Suspense fallback={<CheckoutSkeleton />}>
-      <CheckoutReservationView />
+      <DynamicSuspenseContent>
+        <CheckoutReservationView />
+      </DynamicSuspenseContent>
     </Suspense>
   )
 }

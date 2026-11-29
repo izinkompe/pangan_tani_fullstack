@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Plus } from 'lucide-react'
+import { ArrowLeft, Check, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -21,6 +21,7 @@ interface StepFarmProfileProps {
   values: FarmerStep1Values
   errors: Partial<Record<keyof FarmerStep1Values, string>>
   onChange: (next: Partial<FarmerStep1Values>) => void
+  onBack?: () => void
   onNext: () => void
 }
 
@@ -117,7 +118,13 @@ function FarmerTypeIllustration({ type }: { type: FarmerType }) {
   )
 }
 
-export function StepFarmProfile({ values, errors, onChange, onNext }: StepFarmProfileProps) {
+export function StepFarmProfile({
+  values,
+  errors,
+  onChange,
+  onBack,
+  onNext,
+}: StepFarmProfileProps) {
   return (
     <form
       noValidate
@@ -204,9 +211,17 @@ export function StepFarmProfile({ values, errors, onChange, onNext }: StepFarmPr
           </Field>
         </FieldGroup>
 
-        <Button type='submit' size='lg' className='w-full rounded-full'>
-          Lanjut ke Langkah 2: Kategori Hasil Panen
-        </Button>
+        <div className='flex flex-col gap-2.5'>
+          <Button type='submit' size='lg' className='w-full rounded-full'>
+            Lanjut ke Langkah 3: Kategori Hasil Panen
+          </Button>
+          {onBack && (
+            <Button type='button' variant='ghost' className='w-full rounded-full' onClick={onBack}>
+              <ArrowLeft data-icon='inline-start' />
+              <span>Kembali ke Langkah 1</span>
+            </Button>
+          )}
+        </div>
       </div>
     </form>
   )

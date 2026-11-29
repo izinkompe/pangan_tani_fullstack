@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { LayoutDashboard, LogOut, Settings, Store, User as UserIcon } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { ProfileAvatar } from '@/components/account/profile-avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,11 +17,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useLogout } from '@/hooks/api/use-auth'
 import { getRoleLabel, isAuthRelaxed } from '@/lib/auth/rbac'
-import { getUserInitials, isSafeAvatarUrl } from '@/lib/data/profile-helpers'
 import type { UserRole } from '@/types/api/auth'
 
 interface DashboardUserMenuProps {
   role: UserRole
+  userId?: string
   userName: string
   userEmail: string
   avatarUrl?: string
@@ -30,6 +30,7 @@ interface DashboardUserMenuProps {
 
 export function DashboardUserMenu({
   role,
+  userId,
   userName,
   userEmail,
   avatarUrl,
@@ -37,7 +38,6 @@ export function DashboardUserMenu({
 }: DashboardUserMenuProps) {
   const router = useRouter()
   const logoutMutation = useLogout()
-  const avatarSrc = isSafeAvatarUrl(avatarUrl)
   const roleLabel = getRoleLabel(role)
 
   return (
@@ -52,10 +52,7 @@ export function DashboardUserMenu({
           />
         }
       >
-        <Avatar size='lg'>
-          {avatarSrc && <AvatarImage src={avatarSrc} alt={userName} />}
-          <AvatarFallback>{getUserInitials(userName)}</AvatarFallback>
-        </Avatar>
+        <ProfileAvatar userId={userId} name={userName} avatarUrl={avatarUrl} size='lg' />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='end'

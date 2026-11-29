@@ -4,15 +4,18 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { AlertCircle, CheckCircle2, MessageSquarePlus, Pencil } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DatePickerField } from '@/components/ui/date-picker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Toggle } from '@/components/ui/toggle'
 import { useCurrentUser } from '@/hooks/api/use-auth'
 import { useFarmerStoreSettings } from '@/hooks/api/use-farmer-management'
 import { useNeedsBoard } from '@/hooks/api/use-needs-board'
 import { mainCategories, matchesOfferCategory, type BuyerCategorySlug } from '@/lib/data/categories'
 import { getRemainingNeedKg, isActiveNeed, needStatusLabels } from '@/lib/data/needs-board-helpers'
+import type { CommodityCategory } from '@/types/api/auth'
 import type { NeedRequest, NeedResponse } from '@/types/api/needs-board'
 import { DashboardFilterSelect } from './dashboard-filter-select'
 import { DashboardPageHeader } from './dashboard-page-header'
@@ -29,6 +32,43 @@ interface FarmerResponseRow {
 
 const myResponseColumnHelper = createFarmerColumnHelper<FarmerResponseRow>()
 
+export function filterNeedsBoard(
+  needs: NeedRequest[],
+  options: {
+    categoryFilter: 'all' | BuyerCategorySlug
+    areaFilter: string
+    dateFilter: string
+    matchStoreOnly: boolean
+    storeCommodities: readonly CommodityCategory[]
+  }
+): NeedRequest[] {
+  return needs.filter((need) => {
+    if (!isActiveNeed(need)) return false
+    if (
+      options.categoryFilter !== 'all' &&
+      !matchesOfferCategory(need.category, options.categoryFilter)
+    ) {
+      return false
+    }
+    if (options.areaFilter !== 'all' && need.targetArea !== options.areaFilter) {
+      return false
+    }
+    if (options.dateFilter && need.targetDate.slice(0, 10) > options.dateFilter) {
+      return false
+    }
+    if (
+      options.matchStoreOnly &&
+      options.storeCommodities.length > 0 &&
+      !options.storeCommodities.some(
+        (slug) => slug !== 'lainnya' && matchesOfferCategory(need.category, slug)
+      )
+    ) {
+      return false
+    }
+    return true
+  })
+}
+
 export function FarmerNeedsBoardView() {
   const searchParams = useSearchParams()
   const initialRequestId = searchParams.get('request')
@@ -37,6 +77,8 @@ export function FarmerNeedsBoardView() {
   const { data: needs = [], isLoading, isError } = useNeedsBoard()
 
   const [categoryFilter, setCategoryFilter] = useState<'all' | BuyerCategorySlug>('all')
+  const [areaFilter, setAreaFilter] = useState('all')
+  const [dateFilter, setDateFilter] = useState('')
   const [matchStoreOnly, setMatchStoreOnly] = useState(false)
   const [activeNeedId, setActiveNeedId] = useState<string | null>(initialRequestId)
   const [notice, setNotice] = useState<string | null>(null)
@@ -48,23 +90,24 @@ export function FarmerNeedsBoardView() {
     [store?.primaryCommodities, user?.primaryCommodities]
   )
 
+  const areaOptions = useMemo(() => {
+    const areas = Array.from(new Set(needs.filter(isActiveNeed).map((n) => n.targetArea))).sort()
+    return [
+      { value: 'all', label: 'Semua area' },
+      ...areas.map((area) => ({ value: area, label: area })),
+    ]
+  }, [needs])
+
   const filteredNeeds = useMemo(
     () =>
-      needs.filter((need) => {
-        if (!isActiveNeed(need)) return false
-        if (categoryFilter !== 'all' && !matchesOfferCategory(need.category, categoryFilter)) {
-          return false
-        }
-        if (
-          matchStoreOnly &&
-          storeCommodities.length > 0 &&
-          !storeCommodities.some((slug) => matchesOfferCategory(need.category, slug))
-        ) {
-          return false
-        }
-        return true
+      filterNeedsBoard(needs, {
+        categoryFilter,
+        areaFilter,
+        dateFilter,
+        matchStoreOnly,
+        storeCommodities,
       }),
-    [categoryFilter, matchStoreOnly, needs, storeCommodities]
+    [areaFilter, categoryFilter, dateFilter, matchStoreOnly, needs, storeCommodities]
   )
 
   const myResponses = useMemo<FarmerResponseRow[]>(() => {
@@ -292,7 +335,11 @@ export function FarmerNeedsBoardView() {
     <div className='flex flex-col gap-6'>
       <DashboardPageHeader title='Papan Kebutuhan' />
 
-      <FarmerVerificationBanner isVerified={isVerified} context='needs-board' />
+      <FarmerVerificationBanner
+        isVerified={isVerified}
+        verificationStatus={user?.verificationStatus}
+        context='needs-board'
+      />
 
       {notice && (
         <Alert role='status' aria-live='polite'>
@@ -326,12 +373,12 @@ export function FarmerNeedsBoardView() {
               searchPlaceholder='Cari komoditas atau wilayah pembeli...'
               searchAriaLabel='Cari permintaan Papan Kebutuhan'
               filterSlot={
-                <div className='flex w-full items-center gap-2 sm:w-auto'>
+                <div className='flex w-full flex-wrap items-center gap-2 sm:w-auto'>
                   <DashboardFilterSelect
                     ariaLabel='Filter kategori kebutuhan'
                     value={categoryFilter}
                     onValueChange={setCategoryFilter}
-                    className='min-w-0 flex-1 sm:w-48 sm:flex-none'
+                    className='min-w-0 flex-1 sm:w-44 sm:flex-none'
                     options={[
                       { value: 'all', label: 'Semua kategori' },
                       ...mainCategories.map((cat) => ({
@@ -340,21 +387,29 @@ export function FarmerNeedsBoardView() {
                       })),
                     ]}
                   />
+                  <DashboardFilterSelect
+                    ariaLabel='Filter area pembeli'
+                    value={areaFilter}
+                    onValueChange={setAreaFilter}
+                    className='min-w-0 flex-1 sm:w-44 sm:flex-none'
+                    options={areaOptions}
+                  />
+                  <DatePickerField
+                    ariaLabel='Filter batas tanggal kebutuhan'
+                    value={dateFilter}
+                    onValueChange={setDateFilter}
+                    triggerClassName='h-9 w-auto'
+                  />
                   {storeCommodities.length > 0 && (
-                    <Button
-                      type='button'
+                    <Toggle
                       variant='outline'
                       size='sm'
-                      aria-pressed={matchStoreOnly}
-                      className={
-                        matchStoreOnly
-                          ? 'shrink-0 border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground'
-                          : 'shrink-0'
-                      }
-                      onClick={() => setMatchStoreOnly((prev) => !prev)}
+                      pressed={matchStoreOnly}
+                      onPressedChange={setMatchStoreOnly}
+                      className='shrink-0'
                     >
                       Sesuai komoditas toko
-                    </Button>
+                    </Toggle>
                   )}
                 </div>
               }

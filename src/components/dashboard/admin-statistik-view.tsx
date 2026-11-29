@@ -1,20 +1,91 @@
 'use client'
 
-import { AlertCircle } from 'lucide-react'
+import { useState } from 'react'
+import { AlertCircle, FileSpreadsheet } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCarbonFactors, useDistributionStats } from '@/hooks/api/use-admin'
+import { CarbonCoverageCard } from './admin/carbon-coverage'
+import { DistributionCharts } from './admin/distribution-charts'
+import { ExportPreview } from './admin/export-preview'
+import { DashboardFilterSelect } from './dashboard-filter-select'
 import { DashboardPageHeader } from './dashboard-page-header'
 
+const PERIOD_OPTIONS = [
+  { value: 'all', label: 'Semua Periode' },
+  { value: '30d', label: '30 Hari Terakhir' },
+  { value: '90d', label: '90 Hari Terakhir' },
+  { value: 'year', label: 'Tahun 2026' },
+] as const
+
+const CATEGORY_OPTIONS = [
+  { value: 'all', label: 'Semua Kategori' },
+  { value: 'Sayuran', label: 'Sayuran' },
+  { value: 'Buah', label: 'Buah' },
+  { value: 'Padi & Biji-bijian', label: 'Padi & Biji-bijian' },
+  { value: 'Umbi-umbian', label: 'Umbi-umbian' },
+  { value: 'Rempah', label: 'Rempah' },
+] as const
+
 export function AdminStatistikView() {
-  const { data: stats, isLoading: statsLoading, isError: statsError } = useDistributionStats()
+  const [period, setPeriod] = useState<string>('all')
+  const [category, setCategory] = useState<string>('all')
+  const [exportOpen, setExportOpen] = useState(false)
+
+  const dateFrom =
+    period === '30d'
+      ? '2026-10-29T00:00:00.000Z'
+      : period === '90d'
+        ? '2026-08-30T00:00:00.000Z'
+        : period === 'year'
+          ? '2026-01-01T00:00:00.000Z'
+          : undefined
+
+  const activeFilters = {
+    dateFrom,
+    category: category !== 'all' ? category : undefined,
+  }
+
+  const {
+    data: stats,
+    isLoading: statsLoading,
+    isError: statsError,
+  } = useDistributionStats(activeFilters)
+
   const { data: factors = [], isLoading: factorsLoading } = useCarbonFactors()
 
   return (
     <div className='flex flex-col gap-6'>
-      <DashboardPageHeader title='Statistik Distribusi' />
+      <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+        <DashboardPageHeader
+          title='Statistik Distribusi'
+          subtitle='Monitoring penyaluran komoditas, dampak lingkungan, dan cakupan metodologi'
+        />
+        <Button className='min-h-11 w-full sm:w-auto' onClick={() => setExportOpen(true)}>
+          <FileSpreadsheet data-icon='inline-start' />
+          Ekspor Laporan CSV
+        </Button>
+      </div>
+
+      <div className='flex flex-wrap items-center gap-3'>
+        <DashboardFilterSelect
+          ariaLabel='Filter periode statistik'
+          value={period}
+          onValueChange={setPeriod}
+          options={PERIOD_OPTIONS}
+          className='min-h-11 w-full sm:w-48'
+        />
+        <DashboardFilterSelect
+          ariaLabel='Filter kategori komoditas'
+          value={category}
+          onValueChange={setCategory}
+          options={CATEGORY_OPTIONS}
+          className='min-h-11 w-full sm:w-48'
+        />
+      </div>
 
       {statsError && (
         <Alert variant='destructive'>
@@ -40,7 +111,7 @@ export function AdminStatistikView() {
                 </CardTitle>
               </CardHeader>
               <CardContent className='text-meta text-muted-foreground'>
-                Pangan terselamatkan: {stats.totalRescuedFoodKg.toLocaleString('id-ID')} kg
+                Pangan Tersalurkan: {stats.totalRescuedFoodKg.toLocaleString('id-ID')} kg
               </CardContent>
             </Card>
             <Card className='min-w-0'>
@@ -69,9 +140,22 @@ export function AdminStatistikView() {
         )
       )}
 
+      {stats?.carbonCoverage && <CarbonCoverageCard coverage={stats.carbonCoverage} />}
+
+      {stats && (
+        <DistributionCharts
+          byCategory={stats.byCategory ?? []}
+          byArea={stats.byArea ?? []}
+          totalDistributedWeightKg={stats.totalDistributedWeightKg}
+        />
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>Faktor Emisi Karbon Komoditas</CardTitle>
+          <CardDescription>
+            Basis konversi faktor emisi resmi yang digunakan dalam perhitungan karbon tercegah
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {factorsLoading ? (
@@ -100,6 +184,8 @@ export function AdminStatistikView() {
           )}
         </CardContent>
       </Card>
+
+      <ExportPreview open={exportOpen} onOpenChange={setExportOpen} filters={activeFilters} />
     </div>
   )
 }

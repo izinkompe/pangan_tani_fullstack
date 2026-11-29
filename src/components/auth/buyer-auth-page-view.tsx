@@ -19,8 +19,10 @@ import {
 } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useLogin, useRegisterBuyer } from '@/hooks/api/use-auth'
+import { useCurrentUser, useLogin, useRegisterBuyer } from '@/hooks/api/use-auth'
+import { buildVerifyEmailHref, isUserEmailUnverified } from '@/lib/auth/email-verification'
 import { sanitizeCallbackUrl } from '@/lib/auth/rbac'
+import { getFieldErrorMessages } from '@/lib/form-errors'
 import { useAuthStore } from '@/stores/use-auth-store'
 import {
   BuyerRegisterRequestSchema,
@@ -28,18 +30,6 @@ import {
   type BuyerRegisterRequest,
   type User,
 } from '@/types/api/auth'
-
-function getFieldErrorMessages(errors: unknown[]): Array<{ message: string }> {
-  return errors
-    .map((error) => {
-      if (typeof error === 'string') return { message: error }
-      if (error && typeof error === 'object' && 'message' in error) {
-        return { message: String((error as { message?: unknown }).message) }
-      }
-      return undefined
-    })
-    .filter((item): item is { message: string } => Boolean(item?.message))
-}
 
 function getSafeAuthErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) {
@@ -57,17 +47,24 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
   const [showLoginPassword, setShowLoginPassword] = useState(false)
   const [showRegisterPassword, setShowRegisterPassword] = useState(false)
 
+  const { data: currentUser } = useCurrentUser()
   const login = useLogin()
   const register = useRegisterBuyer()
   const setRegisterDraft = useAuthStore((state) => state.setRegisterDraft)
   const clearRegisterDraft = useAuthStore((state) => state.clearRegisterDraft)
 
+  useEffect(() => {
+    if (!currentUser || !isUserEmailUnverified(currentUser)) return
+    router.replace(buildVerifyEmailHref({ email: currentUser.email, next: nextPath }))
+  }, [currentUser, nextPath, router])
+
   const handleAuthSuccess = (user: User) => {
-    if (user.emailVerifiedAt === null || user.isEmailVerified === false) {
-      router.push('/verify-email')
+    if (isUserEmailUnverified(user)) {
+      router.push(buildVerifyEmailHref({ email: user.email, next: nextPath }))
       return
     }
     router.push(nextPath)
+    router.refresh()
   }
 
   const loginForm = useForm({
@@ -76,6 +73,11 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
     onSubmit: async ({ value }) => {
       try {
         const data = await login.mutateAsync(value)
+        if (data.requiresEmailVerification) {
+          setRegisterDraft({ email: data.email })
+          router.push(buildVerifyEmailHref({ email: data.email, next: nextPath }))
+          return
+        }
         handleAuthSuccess(data.user)
       } catch {
         return
@@ -93,7 +95,14 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
     validators: { onSubmit: BuyerRegisterRequestSchema },
     onSubmit: async ({ value }) => {
       try {
-        const data = await register.mutateAsync({ ...value, role: 'buyer' })
+        const data = await register.mutateAsync(value)
+        if (data.requiresEmailVerification) {
+          setRegisterDraft({ email: data.email })
+          router.push(
+            `/verify-email?email=${encodeURIComponent(data.email)}&next=${encodeURIComponent(nextPath)}`
+          )
+          return
+        }
         clearRegisterDraft()
         handleAuthSuccess(data.user)
       } catch {
@@ -156,7 +165,7 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
                     e.preventDefault()
                     loginForm.handleSubmit()
                   }}
-                  className='space-y-4'
+                  className='flex flex-col gap-4'
                 >
                   {login.isError && (
                     <Alert variant='destructive'>
@@ -236,6 +245,13 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
                     {login.isPending && <Spinner className='mr-2 size-4' />}
                     Masuk
                   </Button>
+
+                  <p className='text-center text-sm text-muted-foreground'>
+                    Ingin berjualan hasil panen?{' '}
+                    <Link href='/daftar-petani' className='font-medium text-primary underline'>
+                      Daftar atau aktifkan Mitra Petani
+                    </Link>
+                  </p>
                 </form>
               </TabsContent>
 
@@ -245,7 +261,7 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
                     e.preventDefault()
                     registerForm.handleSubmit()
                   }}
-                  className='space-y-4'
+                  className='flex flex-col gap-4'
                 >
                   {register.isError && (
                     <Alert variant='destructive'>
@@ -356,7 +372,7 @@ export function BuyerAuthPageView({ defaultTab = 'login' }: { defaultTab?: 'logi
                   </Button>
 
                   <p className='text-center text-sm text-muted-foreground'>
-                    Ingin berjualan hasil panen?{' '}
+                    Ingin langsung jualan hasil panen tanpa daftar pembeli dulu?{' '}
                     <Link href='/daftar-petani' className='font-medium text-primary underline'>
                       Daftar sebagai Petani
                     </Link>

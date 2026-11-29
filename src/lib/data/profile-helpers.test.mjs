@@ -4,6 +4,7 @@ import {
   filterAccountOrders,
   filterAccountTransactions,
   formatUserRoleLabel,
+  getInitials,
   getUserInitials,
   isSafeAvatarUrl,
   validateProfileFormInput,
@@ -136,6 +137,7 @@ describe('profile helpers', () => {
     expect(formatUserRoleLabel('farmer')).toBe('Petani Mitra')
     expect(getUserInitials('Ibu Ratna')).toBe('IR')
     expect(getUserInitials('Ratna')).toBe('RA')
+    expect(getInitials('Ibu Ratna')).toBe('IR')
     expect(isSafeAvatarUrl('javascript:alert(1)')).toBeNull()
     expect(isSafeAvatarUrl('https://images.unsplash.com/photo-123')).toBe(
       'https://images.unsplash.com/photo-123'

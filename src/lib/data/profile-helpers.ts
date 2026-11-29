@@ -66,6 +66,8 @@ export function getUserInitials(name: string): string {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
 }
 
+export const getInitials = getUserInitials
+
 export function isSafeAvatarUrl(candidate?: string | null): string | null {
   if (!candidate) return null
   const trimmed = candidate.trim()
@@ -78,6 +80,9 @@ export function isSafeAvatarUrl(candidate?: string | null): string | null {
     return trimmed
   }
   if (/^\/images\/[a-zA-Z0-9/_-]+\.(?:png|jpe?g|webp)$/.test(trimmed)) {
+    return trimmed
+  }
+  if (/^\/api\/uploads\/[a-zA-Z0-9._~%-]+$/.test(trimmed) && !trimmed.includes('..')) {
     return trimmed
   }
 

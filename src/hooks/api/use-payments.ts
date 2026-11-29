@@ -6,7 +6,11 @@ import { queryKeys } from '@/lib/api/query-keys'
 import { OrderSchema, type Order } from '@/types/api/orders'
 import {
   PaymentDetailSchema,
+  PaymentSessionResponseSchema,
+  PaymentSyncResponseSchema,
   type PaymentDetail,
+  type PaymentSessionResponse,
+  type PaymentSyncResponse,
   type SubmitPaymentProof,
 } from '@/types/api/payments'
 
@@ -20,11 +24,63 @@ export function usePaymentDetail(orderId: string) {
       apiClient<PaymentDetail>('/api/orders/' + orderId + '/payment', PaymentDetailSchema),
     enabled: Boolean(orderId) && user?.role === 'buyer',
     refetchInterval: (query) => {
-      const status = query.state.data?.status
-      if (status === 'pending' || status === 'under_review') {
+      const data = query.state.data
+      if (!data) return false
+      if (
+        data.status === 'pending' ||
+        data.status === 'under_review' ||
+        data.attemptStatus === 'pending' ||
+        data.attemptStatus === 'anomaly'
+      ) {
         return 10 * 1000
       }
       return false
+    },
+  })
+}
+
+export function useCreatePaymentSession(orderId: string) {
+  const queryClient = useQueryClient()
+  const { data: user } = useCurrentUser()
+
+  return useMutation({
+    mutationFn: () =>
+      apiClient<PaymentSessionResponse>(
+        '/api/orders/' + orderId + '/payment/session',
+        PaymentSessionResponseSchema,
+        {
+          method: 'POST',
+        }
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.payments.detail(orderId, user?.id),
+      })
+    },
+  })
+}
+
+export function useSyncPaymentStatus(orderId: string) {
+  const queryClient = useQueryClient()
+  const { data: user } = useCurrentUser()
+
+  return useMutation({
+    mutationFn: () =>
+      apiClient<PaymentSyncResponse>(
+        '/api/orders/' + orderId + '/payment/sync',
+        PaymentSyncResponseSchema,
+        {
+          method: 'POST',
+        }
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.payments.detail(orderId, user?.id),
+      })
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.orders.detail(orderId, user?.id),
+      })
+      queryClient.invalidateQueries({ queryKey: queryKeys.orders.all })
     },
   })
 }

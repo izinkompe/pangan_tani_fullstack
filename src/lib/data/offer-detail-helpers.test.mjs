@@ -44,12 +44,14 @@ describe('offer-detail-helpers', () => {
       'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=640',
       'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=640',
       '/images/commodities/tomat.webp',
+      '/api/uploads/offer_photo%2Fuser-1%2Fabc.jpg',
       'https://evil.example.com/payload.jpg',
       'javascript:alert(1)',
     ])
     expect(urls).toEqual([
       'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=640',
       '/images/commodities/tomat.webp',
+      '/api/uploads/offer_photo%2Fuser-1%2Fabc.jpg',
     ])
   })
 

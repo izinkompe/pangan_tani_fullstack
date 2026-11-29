@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, ChevronLeft, ChevronRight, LocateFixed, MapPin } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -82,15 +83,15 @@ export function LocationPicker({ selected, onSelect, variant = 'banner' }: Locat
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
-          <button
+          <Button
             type='button'
+            variant='ghost'
             aria-label={`Pilih lokasi panen, saat ini ${selected.label}`}
             className={cn(
-              'inline-flex min-w-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2',
+              'h-auto min-h-0 min-w-0 gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium',
               variant === 'secondary' &&
-                'min-h-10 bg-secondary text-secondary-foreground pointer-coarse:min-h-11 hover:bg-secondary/80 focus-visible:ring-ring',
-              variant === 'banner' &&
-                'min-h-9 text-secondary-foreground hover:bg-foreground/5 focus-visible:ring-ring',
+                'min-h-10 bg-secondary text-secondary-foreground pointer-coarse:min-h-11 hover:bg-secondary/80',
+              variant === 'banner' && 'min-h-9 text-secondary-foreground hover:bg-foreground/5',
               variant === 'primary' &&
                 'min-h-10 text-primary-foreground/95 pointer-coarse:min-h-11 hover:bg-primary-foreground/10 hover:text-primary-foreground focus-visible:ring-primary-foreground/40',
               variant === 'overlay' &&
@@ -135,14 +136,16 @@ export function LocationPicker({ selected, onSelect, variant = 'banner' }: Locat
 
         <div className='flex min-h-12 items-center border-b border-border px-4 py-2 sm:hidden'>
           {mobileStep === 'region' ? (
-            <button
+            <Button
               type='button'
+              variant='ghost'
+              size='sm'
               onClick={() => setMobileStep('province')}
-              className='inline-flex min-h-10 items-center gap-1.5 rounded-md py-1 pr-2 text-sm font-semibold text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+              className='h-auto min-h-10 justify-start gap-1.5 py-1 pr-2 pl-0 text-sm font-semibold text-foreground hover:bg-transparent hover:text-primary'
             >
               <ChevronLeft className='size-4.5 shrink-0' aria-hidden='true' />
               <span>{activeProvince.name}</span>
-            </button>
+            </Button>
           ) : (
             <span className='text-sm font-semibold text-foreground'>Pilih Provinsi</span>
           )}
@@ -156,21 +159,22 @@ export function LocationPicker({ selected, onSelect, variant = 'banner' }: Locat
               {provinceGroups.map((province) => {
                 const isActive = province.id === activeProvince.id
                 return (
-                  <button
+                  <Button
                     key={province.id}
                     type='button'
+                    variant='ghost'
                     onClick={() => handleSelectProvince(province.id)}
                     onMouseEnter={() => setActiveProvinceId(province.id)}
                     className={cn(
-                      'flex min-h-11 w-full items-center justify-between border-l-2 px-4 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                      'h-auto min-h-11 w-full justify-between rounded-none border-0 border-l-2 px-4 py-2.5 text-left text-sm font-normal',
                       isActive
-                        ? 'border-primary bg-primary/10 font-medium text-primary'
+                        ? 'border-primary bg-primary/10 font-medium text-primary hover:bg-primary/10 hover:text-primary'
                         : 'border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                     )}
                   >
                     <span className='truncate'>{province.name}</span>
                     <ChevronRight className='size-4 shrink-0' aria-hidden='true' />
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -180,13 +184,14 @@ export function LocationPicker({ selected, onSelect, variant = 'banner' }: Locat
             className={cn('h-64 sm:h-72', mobileStep === 'province' ? 'hidden sm:block' : 'block')}
           >
             <div className='flex flex-col'>
-              <button
+              <Button
                 type='button'
+                variant='ghost'
                 onClick={() => handleSelectRegion(activeProvince, null)}
                 className={cn(
-                  'flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                  'h-auto min-h-11 w-full justify-between gap-2 rounded-none px-4 py-2.5 text-left text-sm font-normal hover:bg-muted/60',
                   selected.provinceId === activeProvince.id && selected.regionId === null
-                    ? 'bg-muted/70 font-medium text-primary'
+                    ? 'bg-muted/70 font-medium text-primary hover:bg-muted/70 hover:text-primary'
                     : 'text-foreground'
                 )}
               >
@@ -194,20 +199,21 @@ export function LocationPicker({ selected, onSelect, variant = 'banner' }: Locat
                 <span className='shrink-0 text-sm tabular-nums text-muted-foreground'>
                   {activeProvinceTotal}
                 </span>
-              </button>
+              </Button>
 
               {activeProvince.regions.map((region) => {
                 const isSelected =
                   selected.provinceId === activeProvince.id && selected.regionId === region.id
                 return (
-                  <button
+                  <Button
                     key={region.id}
                     type='button'
+                    variant='ghost'
                     onClick={() => handleSelectRegion(activeProvince, region)}
                     className={cn(
-                      'flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                      'h-auto min-h-11 w-full justify-between gap-2 rounded-none px-4 py-2.5 text-left text-sm font-normal hover:bg-muted/60',
                       isSelected
-                        ? 'bg-muted/70 font-medium text-primary'
+                        ? 'bg-muted/70 font-medium text-primary hover:bg-muted/70 hover:text-primary'
                         : 'text-muted-foreground hover:text-foreground'
                     )}
                   >
@@ -215,7 +221,7 @@ export function LocationPicker({ selected, onSelect, variant = 'banner' }: Locat
                     <span className='shrink-0 text-sm tabular-nums text-muted-foreground'>
                       {region.count}
                     </span>
-                  </button>
+                  </Button>
                 )
               })}
             </div>
@@ -223,15 +229,17 @@ export function LocationPicker({ selected, onSelect, variant = 'banner' }: Locat
         </div>
 
         <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border px-4 py-2'>
-          <button
+          <Button
             type='button'
+            variant='link'
+            size='sm'
             onClick={handleDetectLocation}
             disabled={locating}
-            className='inline-flex min-h-10 items-center gap-1.5 rounded-sm py-1.5 text-sm font-medium text-primary transition-opacity pointer-coarse:min-h-11 hover:underline underline-offset-4 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            className='px-0 text-primary'
           >
-            <LocateFixed className='size-4 shrink-0' aria-hidden='true' />
+            <LocateFixed data-icon='inline-start' aria-hidden='true' />
             <span>{locating ? 'Mendeteksi lokasi...' : 'Gunakan lokasi saat ini'}</span>
-          </button>
+          </Button>
 
           <Link
             href='/pasar'

@@ -80,10 +80,20 @@ function getOrderBadgeVariant(status: OrderStatus, rejectionReason?: string) {
   return 'secondary' as const
 }
 
-function OrderListItem({ order, reorderHref }: { order: Order; reorderHref?: string }) {
+function OrderListItem({
+  order,
+  reorderHref,
+  now,
+}: {
+  order: Order
+  reorderHref?: string
+  now: number | null
+}) {
   const photoUrl = order.commodityPhotoUrl ? isSafeOfferPhotoUrl(order.commodityPhotoUrl) : null
   const statusLabel = formatOrderStatusLabel(order.status, order.rejectionReason)
   const badgeVariant = getOrderBadgeVariant(order.status, order.rejectionReason)
+  const isPaymentExpired = now !== null && Date.parse(order.paymentDeadline) <= now
+  const canContinuePayment = order.status === 'pending_payment' && !isPaymentExpired
 
   return (
     <div className='flex flex-col gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-border/80 sm:flex-row sm:items-start sm:justify-between'>
@@ -106,8 +116,13 @@ function OrderListItem({ order, reorderHref }: { order: Order; reorderHref?: str
         <div className='flex min-w-0 flex-1 flex-col gap-1.5'>
           <div className='flex flex-wrap items-center gap-2'>
             <Badge variant={badgeVariant}>{statusLabel}</Badge>
-            <span className='font-mono text-xs text-muted-foreground'>{order.id}</span>
-            <span className='text-xs text-muted-foreground tabular-nums'>
+            {order.farmerName && (
+              <span className='text-meta font-medium text-foreground'>{order.farmerName}</span>
+            )}
+            <span className='font-mono text-meta text-muted-foreground'>
+              #{order.id.slice(0, 8).toUpperCase()}
+            </span>
+            <span className='text-meta text-muted-foreground tabular-nums'>
               {formatShortDateId(order.createdAt)}
             </span>
           </div>
@@ -135,18 +150,24 @@ function OrderListItem({ order, reorderHref }: { order: Order; reorderHref?: str
         </div>
       </div>
 
-      <div className='flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end'>
-        {order.status === 'pending_payment' && (
+      <div className='flex shrink-0 flex-wrap items-center gap-2 sm:w-32 sm:flex-col sm:items-stretch'>
+        {canContinuePayment && (
           <Button
             size='sm'
             nativeButton={false}
             render={<Link href={`/pesanan/${order.id}/bayar`} />}
+            className='sm:w-full'
           >
             Lanjut bayar
           </Button>
         )}
-        {reorderHref && (
-          <Button size='sm' nativeButton={false} render={<Link href={reorderHref} />}>
+        {reorderHref && !canContinuePayment && (
+          <Button
+            size='sm'
+            nativeButton={false}
+            render={<Link href={reorderHref} />}
+            className='sm:w-full'
+          >
             Pesan lagi
           </Button>
         )}
@@ -155,6 +176,7 @@ function OrderListItem({ order, reorderHref }: { order: Order; reorderHref?: str
           size='sm'
           nativeButton={false}
           render={<Link href={`/pesanan/${order.id}`} />}
+          className='sm:w-full'
         >
           Lihat detail
         </Button>
@@ -332,13 +354,16 @@ export function AccountOrdersView() {
                     </InputGroup>
 
                     <Select
+                      items={statusOptions}
                       value={statusFilter}
                       onValueChange={(value) =>
                         setStatusFilter((value as OrderStatus | 'all') ?? 'all')
                       }
                     >
                       <SelectTrigger className='w-full sm:w-56' aria-label='Filter status pesanan'>
-                        <SelectValue placeholder='Semua status' />
+                        <SelectValue placeholder='Semua status'>
+                          {statusOptions.find((opt) => opt.value === statusFilter)?.label}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectGroup>
@@ -380,6 +405,7 @@ export function AccountOrdersView() {
                         <OrderListItem
                           key={order.id}
                           order={order}
+                          now={now}
                           reorderHref={
                             activeTab === 'riwayat' && !offersPending
                               ? availableOfferIds.has(order.offerId)

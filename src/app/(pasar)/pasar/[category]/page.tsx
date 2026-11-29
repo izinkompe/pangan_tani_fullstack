@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { connection } from 'next/server'
 import { CatalogLoadingSkeleton } from '@/components/catalog/catalog-loading-skeleton'
 import { CatalogView } from '@/components/catalog/catalog-view'
 import { JsonLd } from '@/components/seo/json-ld'
@@ -42,6 +43,7 @@ export async function generateMetadata({ params }: PasarCategoryPageProps): Prom
 }
 
 async function PasarCategoryContent({ params }: PasarCategoryPageProps) {
+  await connection()
   const { category } = await params
   const parsed = BuyerCategorySlugSchema.safeParse(category)
   if (!parsed.success) {

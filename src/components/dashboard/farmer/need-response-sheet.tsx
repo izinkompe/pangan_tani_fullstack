@@ -6,6 +6,7 @@ import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Trash2 } from 'lucide-react'
 import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { DatePickerField } from '@/components/ui/date-picker'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -204,10 +205,15 @@ function NeedResponseForm({
                 {(field) => {
                   const errors = getFieldErrorMessages(field.state.meta.errors)
                   const isInvalid = field.state.meta.isTouched && errors.length > 0
+                  const offerItems = activeOffers.map((offer) => ({
+                    value: offer.id,
+                    label: `${offer.commodityName} (sisa ${offer.availableStockKg} kg)`,
+                  }))
                   return (
                     <Field data-invalid={isInvalid || undefined}>
                       <FieldLabel htmlFor='resp-offer-id'>Tautkan ke penawaran aktif</FieldLabel>
                       <Select
+                        items={offerItems}
                         value={field.state.value}
                         onValueChange={(nextId) => {
                           if (!nextId) return
@@ -227,9 +233,9 @@ function NeedResponseForm({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectGroup>
-                            {activeOffers.map((offer) => (
-                              <SelectItem key={offer.id} value={offer.id}>
-                                {offer.commodityName} (sisa {offer.availableStockKg} kg)
+                            {offerItems.map((offer) => (
+                              <SelectItem key={offer.value} value={offer.value}>
+                                {offer.label}
                               </SelectItem>
                             ))}
                           </SelectGroup>
@@ -296,13 +302,12 @@ function NeedResponseForm({
                   return (
                     <Field data-invalid={isInvalid || undefined}>
                       <FieldLabel htmlFor='resp-date'>Tanggal siap diambil</FieldLabel>
-                      <Input
+                      <DatePickerField
                         id='resp-date'
-                        type='date'
                         min={today}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(e) => field.handleChange(e.target.value)}
+                        onValueChange={field.handleChange}
                         aria-invalid={isInvalid || undefined}
                       />
                       {isInvalid && <FieldError errors={errors} />}

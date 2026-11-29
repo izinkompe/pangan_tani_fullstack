@@ -2,13 +2,17 @@ import {
   BarChart3,
   ClipboardCheck,
   ClipboardList,
+  CreditCard,
   LayoutDashboard,
+  MessageSquareWarning,
   Package,
+  ScrollText,
   ShieldCheck,
   ShoppingBasket,
   Sprout,
   Store,
   Users,
+  Wheat,
   type LucideIcon,
 } from 'lucide-react'
 import { hasPermission, type Permission } from '@/lib/auth/rbac'
@@ -35,6 +39,12 @@ const FARMER_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     permission: 'farmer:overview',
   },
   {
+    title: 'Verifikasi Akun',
+    href: '/dashboard/verifikasi',
+    icon: ShieldCheck,
+    permission: 'farmer:overview',
+  },
+  {
     title: 'Toko Saya',
     href: '/dashboard/toko',
     icon: Store,
@@ -47,6 +57,12 @@ const FARMER_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     permission: 'farmer:farms:manage',
   },
   {
+    title: 'Catatan Panen',
+    href: '/dashboard/panen',
+    icon: Wheat,
+    permission: 'farmer:offers:manage',
+  },
+  {
     title: 'Penawaran Panen',
     href: '/dashboard/penawaran',
     icon: Package,
@@ -57,6 +73,18 @@ const FARMER_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     href: '/dashboard/pesanan',
     icon: ShoppingBasket,
     permission: 'farmer:orders:manage',
+  },
+  {
+    title: 'Pengaduan',
+    href: '/dashboard/pengaduan',
+    icon: MessageSquareWarning,
+    permission: 'farmer:orders:manage',
+  },
+  {
+    title: 'Laporan',
+    href: '/dashboard/laporan',
+    icon: BarChart3,
+    permission: 'farmer:overview',
   },
   {
     title: 'Papan Kebutuhan',
@@ -80,6 +108,24 @@ const ADMIN_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     permission: 'admin:farmers:verify',
   },
   {
+    title: 'Monitoring Pembayaran',
+    href: '/dashboard/admin/pembayaran',
+    icon: CreditCard,
+    permission: 'admin:payments:monitor',
+  },
+  {
+    title: 'Monitoring Pesanan',
+    href: '/dashboard/admin/pesanan',
+    icon: ShoppingBasket,
+    permission: 'admin:orders:view',
+  },
+  {
+    title: 'Pusat Pengaduan',
+    href: '/dashboard/admin/pengaduan',
+    icon: MessageSquareWarning,
+    permission: 'admin:complaints:resolve',
+  },
+  {
     title: 'Moderasi Penawaran',
     href: '/dashboard/admin/moderasi',
     icon: ClipboardCheck,
@@ -96,6 +142,12 @@ const ADMIN_NAV_ITEMS: ReadonlyArray<DashboardNavItem> = [
     href: '/dashboard/admin/pengguna',
     icon: Users,
     permission: 'admin:users:manage',
+  },
+  {
+    title: 'Log Audit',
+    href: '/dashboard/admin/audit-log',
+    icon: ScrollText,
+    permission: 'admin:audit:view',
   },
 ]
 

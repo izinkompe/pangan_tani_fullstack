@@ -91,7 +91,9 @@ export function OrderPickupPassDialog({
         <DialogHeader>
           <div className='flex flex-wrap items-center gap-2 pr-8'>
             <Badge variant='secondary'>{formatOrderStatusLabel(order.status)}</Badge>
-            <span className='font-mono text-xs text-muted-foreground'>{order.id}</span>
+            <span className='font-mono text-meta text-muted-foreground'>
+              #{order.id.slice(0, 8).toUpperCase()}
+            </span>
           </div>
           <DialogTitle>Kartu Pengambilan Panen</DialogTitle>
           <DialogDescription>
@@ -101,7 +103,7 @@ export function OrderPickupPassDialog({
 
         <div className='flex flex-col gap-5 rounded-xl bg-muted/30 p-4 text-sm'>
           <div className='flex flex-col gap-1'>
-            <span className='text-xs text-muted-foreground'>Komoditas</span>
+            <span className='text-meta text-muted-foreground'>Komoditas</span>
             <p className='text-base font-semibold text-foreground'>{order.commodityName}</p>
             <p className='text-sm font-medium text-primary tabular-nums'>
               {formatWeightKg(order.quantityKg)}
@@ -110,24 +112,24 @@ export function OrderPickupPassDialog({
 
           <dl className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
             <div className='flex flex-col gap-0.5'>
-              <dt className='text-xs text-muted-foreground'>Jadwal ambil</dt>
+              <dt className='text-meta text-muted-foreground'>Jadwal ambil</dt>
               <dd className='font-medium text-foreground tabular-nums'>
                 {formatPickupSlotLabel(order.scheduleSlot)}
               </dd>
             </div>
 
             <div className='flex flex-col gap-0.5'>
-              <dt className='text-xs text-muted-foreground'>Petani penyedia</dt>
+              <dt className='text-meta text-muted-foreground'>Petani penyedia</dt>
               <dd className='font-medium text-foreground'>
                 {order.farmerName || 'Petani mitra PanganTani'}
               </dd>
             </div>
 
             <div className='flex flex-col gap-0.5 sm:col-span-2'>
-              <dt className='text-xs text-muted-foreground'>Alamat titik ambil</dt>
+              <dt className='text-meta text-muted-foreground'>Alamat titik ambil</dt>
               <dd className='font-medium text-foreground'>{order.pickupLocation.address}</dd>
               {order.pickupLocation.notes && (
-                <dd className='text-xs text-muted-foreground'>
+                <dd className='text-meta text-muted-foreground'>
                   Patokan: {order.pickupLocation.notes}
                 </dd>
               )}

@@ -34,7 +34,14 @@ export function AccountNotificationsView() {
 
         <Field className='sm:w-52'>
           <FieldLabel htmlFor='notification-category'>Kategori</FieldLabel>
-          <Select value={category} onValueChange={(value) => setCategory(value ?? 'all')}>
+          <Select
+            items={[
+              { value: 'all', label: 'Semua kategori' },
+              ...notificationCategories.map((item) => ({ value: item, label: item })),
+            ]}
+            value={category}
+            onValueChange={(value) => setCategory(value ?? 'all')}
+          >
             <SelectTrigger id='notification-category' className='w-full'>
               <SelectValue>{filter ?? 'Semua kategori'}</SelectValue>
             </SelectTrigger>

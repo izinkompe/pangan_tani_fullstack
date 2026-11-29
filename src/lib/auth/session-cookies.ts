@@ -1,13 +1,9 @@
 import { DASHBOARD_COOKIES, isAuthRelaxed, parseUserRole } from '@/lib/auth/rbac'
-import {
-  clearSessionRoleCookiesAction,
-  setPreviewRoleCookieAction,
-  setSessionRoleCookiesAction,
-} from '@/lib/auth/session-cookies-actions'
 import type { User, UserRole } from '@/types/api/auth'
 
 export async function setSessionRoleCookies(role: UserRole, _token?: string): Promise<void> {
   if (typeof window === 'undefined') return
+  const { setSessionRoleCookiesAction } = await import('@/lib/auth/session-cookies-actions')
   await setSessionRoleCookiesAction(role)
 }
 
@@ -22,11 +18,13 @@ export function setCachedAuthUser(_user: User | null): void {
 export async function clearSessionRoleCookies(): Promise<void> {
   setCachedAuthUser(null)
   if (typeof window === 'undefined') return
+  const { clearSessionRoleCookiesAction } = await import('@/lib/auth/session-cookies-actions')
   await clearSessionRoleCookiesAction()
 }
 
 export async function setPreviewRoleCookie(role: UserRole): Promise<void> {
   if (typeof window === 'undefined' || !isAuthRelaxed()) return
+  const { setPreviewRoleCookieAction } = await import('@/lib/auth/session-cookies-actions')
   await setPreviewRoleCookieAction(role)
 }
 

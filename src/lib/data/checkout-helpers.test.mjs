@@ -14,7 +14,7 @@ import {
 } from './checkout-helpers'
 
 describe('checkout-helpers', () => {
-  it('validates JPG/PNG proof file type and 5 MB limit', () => {
+  it('validates JPG/PNG proof file type and 2 MB limit', () => {
     expect(validatePaymentProofFile(null)).toContain('Pilih foto')
     expect(
       validatePaymentProofFile({ name: 'bukti.pdf', type: 'application/pdf', size: 1024 })
@@ -25,7 +25,7 @@ describe('checkout-helpers', () => {
         type: 'image/jpeg',
         size: MAX_PAYMENT_PROOF_BYTES + 1,
       })
-    ).toContain('5 MB')
+    ).toContain('2 MB')
     expect(
       validatePaymentProofFile({ name: 'bukti.png', type: 'image/png', size: 256_000 })
     ).toBeNull()

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { LayoutDashboard, LogOut, MapPin, Settings, ShoppingBag, User } from 'lucide-react'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { ProfileAvatar } from '@/components/account/profile-avatar'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -15,7 +15,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useLogout } from '@/hooks/api/use-auth'
-import { getUserInitials, isSafeAvatarUrl } from '@/lib/data/profile-helpers'
 import { cn } from '@/lib/utils'
 import type { User as UserType } from '@/types/api/auth'
 
@@ -34,7 +33,6 @@ export function HeaderUserMenu({
 }: HeaderUserMenuProps) {
   const router = useRouter()
   const logoutMutation = useLogout()
-  const avatarSrc = isSafeAvatarUrl(user.avatarUrl)
 
   return (
     <DropdownMenu>
@@ -51,10 +49,7 @@ export function HeaderUserMenu({
           />
         }
       >
-        <Avatar size='lg'>
-          {avatarSrc && <AvatarImage src={avatarSrc} alt={user.name} />}
-          <AvatarFallback>{getUserInitials(user.name)}</AvatarFallback>
-        </Avatar>
+        <ProfileAvatar userId={user.id} name={user.name} avatarUrl={user.avatarUrl} size='lg' />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align='end'

@@ -12,16 +12,21 @@ export const metadata: Metadata = buildNoIndexMetadata({
 async function FarmerRegisterContent({
   searchParams,
 }: {
-  searchParams: Promise<{ lanjut?: string }>
+  searchParams: Promise<{ lanjut?: string; upgrade?: string }>
 }) {
   const params = await searchParams
-  return <FarmerOnboardingFlow resumeNotice={params.lanjut === '1'} />
+  return (
+    <FarmerOnboardingFlow
+      resumeNotice={params.lanjut === '1'}
+      upgradeNotice={params.upgrade === '1'}
+    />
+  )
 }
 
 export default function FarmerRegisterPage({
   searchParams,
 }: {
-  searchParams: Promise<{ lanjut?: string }>
+  searchParams: Promise<{ lanjut?: string; upgrade?: string }>
 }) {
   return (
     <Suspense fallback={<FarmerOnboardingFlow />}>

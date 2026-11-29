@@ -1,39 +1,22 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
 import { AlertCircle, Lock } from 'lucide-react'
+import { queryKeys } from '@/lib/api/query-keys'
 import { formatPricePerKg, formatWeightKg } from '@/components/home/offer-card-helpers'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-  FieldTitle,
-} from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
 } from '@/components/ui/input-group'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@/lib/api/errors'
 import { useCreateOrder } from '@/hooks/api/use-orders'
@@ -44,7 +27,6 @@ import {
   validateCheckoutContact,
 } from '@/lib/data/checkout-helpers'
 import {
-  formatPickupSlotLabel,
   getWeightPresetsKg,
   parseWeightInputKg,
   validateOrderWeightKg,
@@ -53,8 +35,10 @@ import type { User } from '@/types/api/auth'
 import type { Offer } from '@/types/api/offers'
 import type { Order, OrderBuyerAddress } from '@/types/api/orders'
 import { CheckoutBuyerAddressCard } from './checkout-buyer-address-card'
-import { CheckoutContactCard } from './checkout-contact-card'
+import { CheckoutContactSection } from './checkout-contact-section'
+import { CheckoutSchedulePicker } from './checkout-schedule-picker'
 import { CheckoutTermsCard } from './checkout-terms-card'
+import { PriceChangeDialog } from './price-change-dialog'
 
 interface CheckoutReservationFormProps {
   offer: Offer
@@ -85,10 +69,13 @@ export function CheckoutReservationForm({
   onRequireAuth,
   onOrderCreated,
 }: CheckoutReservationFormProps) {
+  const queryClient = useQueryClient()
   const createOrderMutation = useCreateOrder()
   const weightInputRef = useRef<HTMLInputElement | null>(null)
   const contactNameRef = useRef<HTMLInputElement | null>(null)
   const contactPhoneRef = useRef<HTMLInputElement | null>(null)
+  const [priceConflictDialogOpen, setPriceConflictDialogOpen] = useState(false)
+  const [conflictOldPrice, setConflictOldPrice] = useState<number | null>(null)
 
   const availableSlots = offer.pickupScheduleSlots.filter((slot) => slot.isAvailable !== false)
   const defaultSlotId = availableSlots[0]?.id ?? ''
@@ -212,6 +199,9 @@ export function CheckoutReservationForm({
         if (error instanceof ApiError && error.code === 'PRICE_CHANGED') {
           form.setFieldValue('priceConfirmed', false)
           setAcknowledgedPrice(null)
+          setConflictOldPrice(offer.pricePerKg)
+          await queryClient.invalidateQueries({ queryKey: queryKeys.offers.detail(offer.id) })
+          setPriceConflictDialogOpen(true)
         }
       }
     },
@@ -226,15 +216,9 @@ export function CheckoutReservationForm({
       if (!active) return
       const draft = readCheckoutDraft(offer.id)
       if (!draft) return
-      if (draft.selectedAddressId !== undefined) {
-        setSelectedAddressId(draft.selectedAddressId)
-      }
-      if (draft.customBuyerAddress !== undefined) {
-        setCustomBuyerAddress(draft.customBuyerAddress)
-      }
-      if (draft.notes !== undefined) {
-        form.setFieldValue('notes', draft.notes)
-      }
+      if (draft.selectedAddressId !== undefined) setSelectedAddressId(draft.selectedAddressId)
+      if (draft.customBuyerAddress !== undefined) setCustomBuyerAddress(draft.customBuyerAddress)
+      if (draft.notes !== undefined) form.setFieldValue('notes', draft.notes)
       if (draft.contactName !== undefined) {
         setNameTouched(true)
         form.setFieldValue('contactName', draft.contactName)
@@ -406,62 +390,14 @@ export function CheckoutReservationForm({
               )}
             </Field>
 
-            <FieldSet data-invalid={showSlotError || undefined}>
-              <FieldLegend variant='label'>Jadwal pengambilan</FieldLegend>
-
-              {availableSlots.length === 0 ? (
-                <p className='text-sm text-destructive'>Belum ada slot pengambilan tersedia.</p>
-              ) : availableSlots.length <= 5 ? (
-                <RadioGroup
-                  value={activeSlotId}
-                  onValueChange={(value) => {
-                    onSelectedSlotIdChange(String(value))
-                    setSlotTouched(true)
-                  }}
-                >
-                  {availableSlots.map((slot) => {
-                    const slotInputId = `checkout-slot-${slot.id}`
-                    return (
-                      <FieldLabel key={slot.id} htmlFor={slotInputId}>
-                        <Field orientation='horizontal'>
-                          <RadioGroupItem id={slotInputId} value={slot.id} />
-                          <FieldContent>
-                            <FieldTitle className='text-sm font-medium tabular-nums'>
-                              {formatPickupSlotLabel(slot)}
-                            </FieldTitle>
-                          </FieldContent>
-                        </Field>
-                      </FieldLabel>
-                    )
-                  })}
-                </RadioGroup>
-              ) : (
-                <Select
-                  value={activeSlotId}
-                  onValueChange={(value) => {
-                    if (value) {
-                      onSelectedSlotIdChange(value)
-                      setSlotTouched(true)
-                    }
-                  }}
-                >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue placeholder='Pilih slot pengambilan' />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {availableSlots.map((slot) => (
-                        <SelectItem key={slot.id} value={slot.id}>
-                          {formatPickupSlotLabel(slot)}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              )}
-
-              {showSlotError && <FieldError errors={[{ message: slotError as string }]} />}
-            </FieldSet>
+            <CheckoutSchedulePicker
+              availableSlots={availableSlots}
+              activeSlotId={activeSlotId}
+              showSlotError={showSlotError}
+              slotError={slotError}
+              onSelectedSlotIdChange={onSelectedSlotIdChange}
+              setSlotTouched={setSlotTouched}
+            />
 
             <form.Field name='notes'>
               {(field) => (
@@ -493,46 +429,25 @@ export function CheckoutReservationForm({
           contactPhone: state.values.contactPhone,
         })}
       >
-        {({ contactName, contactPhone }) => {
-          const effectiveContactName = nameTouched
-            ? contactName
-            : contactName || currentUser?.name || ''
-          const effectiveContactPhone = phoneTouched
-            ? contactPhone
-            : contactPhone || currentUser?.phone || ''
-          const contactErrors = validateCheckoutContact({
-            contactName: effectiveContactName,
-            contactPhone: effectiveContactPhone,
-          })
-          const showNameError =
-            (nameTouched || submitAttempted) && Boolean(contactErrors.contactName)
-          const showPhoneError =
-            (phoneTouched || submitAttempted) && Boolean(contactErrors.contactPhone)
-
-          return (
-            <CheckoutContactCard
-              contactName={effectiveContactName}
-              contactPhone={effectiveContactPhone}
-              contactNameRef={contactNameRef}
-              contactPhoneRef={contactPhoneRef}
-              contactErrors={contactErrors}
-              showNameError={showNameError}
-              showPhoneError={showPhoneError}
-              onNameBlur={() => setNameTouched(true)}
-              onPhoneBlur={() => setPhoneTouched(true)}
-              onNameChange={(value) => {
-                setNameTouched(true)
-                form.setFieldValue('contactName', value)
-                updateCheckoutDraft(offer.id, { contactName: value })
-              }}
-              onPhoneChange={(value) => {
-                setPhoneTouched(true)
-                form.setFieldValue('contactPhone', value)
-                updateCheckoutDraft(offer.id, { contactPhone: value })
-              }}
-            />
-          )
-        }}
+        {({ contactName, contactPhone }) => (
+          <CheckoutContactSection
+            initialContactName={contactName || currentUser?.name || ''}
+            initialContactPhone={contactPhone || currentUser?.phone || ''}
+            submitAttempted={submitAttempted}
+            contactNameRef={contactNameRef}
+            contactPhoneRef={contactPhoneRef}
+            onContactNameChange={(value) => {
+              setNameTouched(true)
+              form.setFieldValue('contactName', value)
+              updateCheckoutDraft(offer.id, { contactName: value })
+            }}
+            onContactPhoneChange={(value) => {
+              setPhoneTouched(true)
+              form.setFieldValue('contactPhone', value)
+              updateCheckoutDraft(offer.id, { contactPhone: value })
+            }}
+          />
+        )}
       </form.Subscribe>
 
       <CheckoutBuyerAddressCard
@@ -561,6 +476,21 @@ export function CheckoutReservationForm({
         isDisabled={isOfferUnavailable || isNonBuyerUser || availableSlots.length === 0}
         isPending={createOrderMutation.isPending}
         isLoggedIn={Boolean(currentUser)}
+      />
+
+      <PriceChangeDialog
+        open={priceConflictDialogOpen}
+        onOpenChange={setPriceConflictDialogOpen}
+        oldPricePerKg={conflictOldPrice ?? offer.pricePerKg}
+        newPricePerKg={offer.pricePerKg}
+        quantityKg={parsedWeightKg ?? 1}
+        isPending={createOrderMutation.isPending}
+        onConfirm={() => {
+          setPriceConflictDialogOpen(false)
+          setAcknowledgedPrice(offer.pricePerKg)
+          form.setFieldValue('priceConfirmed', true)
+          void form.handleSubmit()
+        }}
       />
     </form>
   )

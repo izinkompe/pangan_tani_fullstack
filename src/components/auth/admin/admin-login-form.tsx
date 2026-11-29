@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from '@tanstack/react-form'
@@ -18,7 +18,8 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { FarmerAuthShell } from '@/components/auth/farmer/farmer-auth-shell'
 import { getFieldErrorMessages } from '@/components/auth/farmer/farmer-form-helpers'
-import { useLoginAdmin } from '@/hooks/api/use-auth'
+import { useCurrentUser, useLoginAdmin } from '@/hooks/api/use-auth'
+import { buildVerifyEmailHref, isUserEmailUnverified } from '@/lib/auth/email-verification'
 import { sanitizeCallbackUrl } from '@/lib/auth/rbac'
 import { LoginRequestSchema } from '@/types/api/auth'
 
@@ -26,8 +27,14 @@ export function AdminLoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { data: currentUser } = useCurrentUser()
   const loginMutation = useLoginAdmin()
   const nextPath = sanitizeCallbackUrl(searchParams.get('next'), '/dashboard')
+
+  useEffect(() => {
+    if (!currentUser || !isUserEmailUnverified(currentUser)) return
+    router.replace(buildVerifyEmailHref({ email: currentUser.email, next: nextPath }))
+  }, [currentUser, nextPath, router])
 
   const form = useForm({
     defaultValues: {
@@ -39,7 +46,15 @@ export function AdminLoginForm() {
     },
     onSubmit: async ({ value }) => {
       try {
-        await loginMutation.mutateAsync(value)
+        const response = await loginMutation.mutateAsync(value)
+        if (response.requiresEmailVerification) {
+          router.push(buildVerifyEmailHref({ email: response.email, next: nextPath }))
+          return
+        }
+        if (isUserEmailUnverified(response.user)) {
+          router.push(buildVerifyEmailHref({ email: response.user.email, next: nextPath }))
+          return
+        }
         router.push(nextPath)
         router.refresh()
       } catch {

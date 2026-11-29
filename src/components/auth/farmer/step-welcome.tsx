@@ -1,10 +1,13 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { CheckCircle2, Clock, FileEdit, Lock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Spinner } from '@/components/ui/spinner'
 
 interface StepWelcomeProps {
   farmerName: string
@@ -12,6 +15,16 @@ interface StepWelcomeProps {
 }
 
 export function StepWelcome({ farmerName, farmName }: StepWelcomeProps) {
+  const router = useRouter()
+  const [navigating, setNavigating] = useState(false)
+
+  function handleGoToDashboard() {
+    if (navigating) return
+    setNavigating(true)
+    router.push('/dashboard')
+    router.refresh()
+  }
+
   return (
     <div className='flex flex-col items-center gap-6 pt-4 text-center'>
       <div className='flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary'>
@@ -57,14 +70,27 @@ export function StepWelcome({ farmerName, farmName }: StepWelcomeProps) {
         </CardContent>
       </Card>
 
-      <Button
-        size='lg'
-        className='w-full rounded-full'
-        nativeButton={false}
-        render={<Link href='/dashboard' />}
-      >
-        Lanjutkan ke Dasbor Petani
-      </Button>
+      <div className='flex w-full flex-col gap-2.5'>
+        <Button
+          type='button'
+          size='lg'
+          className='w-full rounded-full'
+          disabled={navigating}
+          onClick={handleGoToDashboard}
+        >
+          {navigating && <Spinner data-icon='inline-start' />}
+          <span>{navigating ? 'Membuka Dasbor Petani...' : 'Lanjutkan ke Dasbor Petani'}</span>
+        </Button>
+        <Button
+          variant='ghost'
+          size='lg'
+          className='w-full rounded-full'
+          nativeButton={false}
+          render={<Link href='/' />}
+        >
+          Kembali ke Pasar Panen
+        </Button>
+      </div>
     </div>
   )
 }

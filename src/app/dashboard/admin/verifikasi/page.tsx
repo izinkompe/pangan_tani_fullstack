@@ -1,5 +1,8 @@
+import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { AdminVerifikasiView } from '@/components/dashboard/admin-verifikasi-view'
+import { DynamicSuspenseContent } from '@/components/shared/dynamic-suspense-content'
+import { Skeleton } from '@/components/ui/skeleton'
 import { buildNoIndexMetadata } from '@/lib/seo'
 
 export const metadata: Metadata = buildNoIndexMetadata({
@@ -8,5 +11,11 @@ export const metadata: Metadata = buildNoIndexMetadata({
 })
 
 export default function AdminVerificationPage() {
-  return <AdminVerifikasiView />
+  return (
+    <Suspense fallback={<Skeleton className='h-64 w-full' />}>
+      <DynamicSuspenseContent>
+        <AdminVerifikasiView />
+      </DynamicSuspenseContent>
+    </Suspense>
+  )
 }
