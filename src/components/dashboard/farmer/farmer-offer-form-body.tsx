@@ -96,6 +96,7 @@ export function OfferFormBody({
       defaultSlots,
     }),
     onSubmit: async ({ value }) => {
+      activeMutation.reset()
       setSlotError(null)
       const parsedStock = Math.round(Number(value.availableStockKg.replace(',', '.')) * 1000) / 1000
       const parsedPrice = Math.round(Number(value.pricePerKg))
@@ -116,10 +117,20 @@ export function OfferFormBody({
           }
         : undefined
 
-      const harvestIso = value.harvestDate
-        ? new Date(`${value.harvestDate}T06:00:00`).toISOString()
-        : ''
-      const deadlineIso = value.orderDeadline ? new Date(value.orderDeadline).toISOString() : ''
+      const parsedHarvest = value.harvestDate ? new Date(`${value.harvestDate}T06:00:00`) : null
+      const harvestIso =
+        parsedHarvest && Number.isFinite(parsedHarvest.getTime()) ? parsedHarvest.toISOString() : ''
+      const parsedDeadline = value.orderDeadline ? new Date(value.orderDeadline) : null
+      const deadlineMs = parsedDeadline ? parsedDeadline.getTime() : Number.NaN
+      const deadlineIso = Number.isFinite(deadlineMs) ? new Date(deadlineMs).toISOString() : ''
+
+      if (
+        submitStatusRef.current === 'active' &&
+        (!Number.isFinite(deadlineMs) || deadlineMs <= Date.now())
+      ) {
+        setSlotError('Batas waktu pemesanan harus lebih dari waktu saat ini.')
+        return
+      }
 
       const validated = SaveFarmerOfferRequestSchema.safeParse({
         farmId: value.farmId,
@@ -147,14 +158,18 @@ export function OfferFormBody({
         return
       }
 
-      if (isEdit) {
-        await updateOffer.mutateAsync(validated.data)
-        toast.success('Penawaran berhasil diperbarui')
-      } else {
-        await createOffer.mutateAsync(validated.data)
-        toast.success('Penawaran baru berhasil disimpan')
+      try {
+        if (isEdit) {
+          await updateOffer.mutateAsync(validated.data)
+          toast.success('Penawaran berhasil diperbarui')
+        } else {
+          await createOffer.mutateAsync(validated.data)
+          toast.success('Penawaran baru berhasil disimpan')
+        }
+        router.push('/dashboard/penawaran')
+      } catch {
+        return
       }
-      router.push('/dashboard/penawaran')
     },
   })
 

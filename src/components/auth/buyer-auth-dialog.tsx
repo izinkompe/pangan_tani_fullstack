@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { sanitizeCallbackUrl } from '@/lib/auth/rbac'
 
 interface BuyerAuthDialogProps {
@@ -17,15 +17,16 @@ export function BuyerAuthDialog({
   defaultTab = 'login',
 }: BuyerAuthDialogProps) {
   const router = useRouter()
-  const pathname = usePathname()
 
   useEffect(() => {
     if (!open) return
     onOpenChange(false)
     const targetBase = defaultTab === 'register' ? '/daftar' : '/masuk'
-    const nextUrl = sanitizeCallbackUrl(pathname, '/')
+    const currentPath =
+      typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/'
+    const nextUrl = sanitizeCallbackUrl(currentPath, '/')
     router.push(`${targetBase}?next=${encodeURIComponent(nextUrl)}`)
-  }, [open, defaultTab, pathname, router, onOpenChange])
+  }, [open, defaultTab, router, onOpenChange])
 
   return null
 }
