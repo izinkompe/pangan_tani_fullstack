@@ -1,28 +1,43 @@
-import { describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it } from 'bun:test'
 import { z } from 'zod'
-import { apiClient } from './client'
+import { apiClient, parseResponseBody } from './client'
 import { ApiError } from './errors'
-import { OfferSchema } from '../../types/api/offers'
 
-describe('apiClient with TanStack DB adapter', () => {
-  it('fetches offers from TanStack DB in mock mode', async () => {
-    const data = await apiClient('/api/offers', z.array(OfferSchema))
-    expect(Array.isArray(data)).toBe(true)
-    expect(data.length).toBeGreaterThan(0)
-    expect(data[0].id).toBe('off-001')
-    expect(data[0].commodityName).toBe('Tomat Ceri Hidroponik')
+const originalFetch = globalThis.fetch
+
+afterEach(() => {
+  globalThis.fetch = originalFetch
+})
+
+describe('apiClient same-origin HTTP transport', () => {
+  it('fetches same-origin JSON and validates response with Zod schema', async () => {
+    let requestedUrl = ''
+    globalThis.fetch = async (input) => {
+      requestedUrl = String(input)
+      return new Response(JSON.stringify({ id: 'off-001', commodityName: 'Tomat Ceri' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    const Schema = z.object({ id: z.string(), commodityName: z.string() })
+    const data = await apiClient('/api/offers/off-001', Schema, {
+      params: { category: 'sayuran', empty: undefined },
+    })
+
+    expect(requestedUrl).toBe('http://localhost:3000/api/offers/off-001?category=sayuran')
+    expect(data).toEqual({ id: 'off-001', commodityName: 'Tomat Ceri' })
   })
 
-  it('fetches single offer by id with validated schema', async () => {
-    const offer = await apiClient('/api/offers/off-001', OfferSchema)
-    expect(offer.id).toBe('off-001')
-    expect(offer.pricePerKg).toBe(14000)
-    expect(offer.availableStockKg).toBeGreaterThan(0)
-  })
+  it('throws ApiError with code and status for HTTP error responses', async () => {
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ message: 'Penawaran tidak ditemukan', code: 'NOT_FOUND' }), {
+        status: 404,
+        headers: { 'Content-Type': 'application/json' },
+      })
 
-  it('throws ApiError with NOT_FOUND for non-existent item', async () => {
     try {
-      await apiClient('/api/offers/off-non-existent', OfferSchema)
+      await apiClient('/api/offers/off-non-existent')
       expect(true).toBe(false)
     } catch (error) {
       expect(error).toBeInstanceOf(ApiError)
@@ -32,6 +47,12 @@ describe('apiClient with TanStack DB adapter', () => {
   })
 
   it('throws ApiError with VALIDATION_ERROR when schema mismatch occurs', async () => {
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ id: 'off-001' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+
     const StrictNumberSchema = z.object({
       id: z.number(),
     })
@@ -76,5 +97,15 @@ describe('apiClient with TanStack DB adapter', () => {
       expect(error.status).toBe(400)
       expect(error.code).toBe('INVALID_ENDPOINT')
     }
+  })
+
+  it('handles 204 No Content and empty response bodies without JSON SyntaxError', async () => {
+    expect(await parseResponseBody(new Response(null, { status: 204 }))).toBeUndefined()
+    expect(await parseResponseBody(new Response('', { status: 200 }))).toBeUndefined()
+    expect(
+      await parseResponseBody(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    ).toEqual({
+      ok: true,
+    })
   })
 })

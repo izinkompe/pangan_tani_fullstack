@@ -1,100 +1,486 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { Sprout, Menu, X, LayoutDashboard } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import { ChevronDown, LayoutGrid, Menu, X } from 'lucide-react'
+import { GlobalHeaderAuthActions, GlobalHeaderMobileDrawer } from './global-header-mobile'
+import { BuyerAuthDialog } from '@/components/auth/buyer-auth-dialog'
+import { useFavoritesSidebar } from '@/components/favorites/favorites-sidebar-provider'
+import { BrandLogo } from '@/components/shared/brand-logo'
+import { HeroSearchCombobox } from '@/components/home/hero-search-combobox'
+import {
+  buildBuyerSearchHref,
+  type BuyerCategoryFilter,
+} from '@/components/home/hero-search-params'
+import type {
+  CommoditySuggestion,
+  OfferSuggestion,
+} from '@/components/home/hero-search-suggestions'
+import {
+  categoryNavItems,
+  DesktopMenuLink,
+  moreNavItems,
+  primaryNavLinks,
+} from '@/components/layout/header-nav-links'
+import { LocationPicker } from '@/components/layout/location-picker'
+import { useSelectedLocation } from '@/components/providers/location-provider'
 import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Separator } from '@/components/ui/separator'
+import { useCurrentUser } from '@/hooks/api/use-auth'
+import { useOffers } from '@/hooks/api/use-offers'
+import { useHydrated } from '@/hooks/use-hydrated'
+import { cn } from '@/lib/utils'
 
-const navItems = [
-  { href: '/', label: 'Beranda' },
-  { href: '/pasar', label: 'Pasar Pangan' },
-  { href: '/edukasi', label: 'Edukasi Tani' },
-  { href: '/tentang', label: 'Tentang Kami' },
-]
+const HEADER_SHOW_STICKY_Y = 240
+const HEADER_HIDE_STICKY_Y = 160
+const HEADER_TOP_SNAP_Y = 16
+const HEADER_TRANSITION_MS = 300
 
-export function GlobalHeader() {
+type StickyHeaderState = 'top' | 'in' | 'out'
+
+export function GlobalHeader({
+  containerClassName = 'max-w-none',
+}: {
+  containerClassName?: string
+}) {
+  const router = useRouter()
+  const headerRef = useRef<HTMLElement>(null)
+  const hideTimerRef = useRef<number | null>(null)
+  const [headerHeight, setHeaderHeight] = useState(0)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false)
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false)
+  const [authDialogOpen, setAuthDialogOpen] = useState(false)
+  const [authDialogTab, setAuthDialogTab] = useState<'login' | 'register'>('login')
+  const [stickyState, setStickyState] = useState<StickyHeaderState>('top')
+
+  function openAuthDialog(tab: 'login' | 'register') {
+    setAuthDialogTab(tab)
+    setAuthDialogOpen(true)
+  }
+  const [searchQuery, setSearchQuery] = useState('')
+  const { selectedLocation, setSelectedLocation } = useSelectedLocation()
+  const { open: favoritesOpen, openFavorites } = useFavoritesSidebar()
+  const pathname = usePathname()
+  const isHydrated = useHydrated()
+  const { data: currentUser, isPending: isAuthPending } = useCurrentUser()
+  const { data: offers = [] } = useOffers()
+
+  const isHeroPage = pathname === '/'
+  const isCatalogPage =
+    pathname === '/pasar' ||
+    (pathname.startsWith('/pasar/') &&
+      !pathname.startsWith('/pasar/penawaran') &&
+      !pathname.startsWith('/pasar/checkout'))
+  const isSticky = stickyState !== 'top' || mobileMenuOpen
+  const isTransparent = isHeroPage && !isSticky
+  const hideMobileSearch = !isSticky && (isHeroPage || isCatalogPage)
+  const isCategoryActive = categoryNavItems.some((item) => pathname === item.href)
+  const isMoreActive = moreNavItems.some((item) => pathname === item.href)
+  const farmerCtaHref =
+    isHydrated && currentUser?.role === 'farmer'
+      ? '/dashboard'
+      : isHydrated && currentUser?.role === 'admin'
+        ? '/dashboard/admin'
+        : '/daftar-petani'
+  const farmerCtaLabel =
+    isHydrated && currentUser?.role === 'farmer'
+      ? 'Dasbor Petani'
+      : isHydrated && currentUser?.role === 'admin'
+        ? 'Dasbor Admin'
+        : 'Daftar Jadi Petani'
+
+  useEffect(() => {
+    function clearHideTimer() {
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current)
+        hideTimerRef.current = null
+      }
+    }
+
+    function handleScroll() {
+      const y = window.scrollY
+
+      if (y > HEADER_SHOW_STICKY_Y) {
+        clearHideTimer()
+        setStickyState('in')
+        return
+      }
+
+      if (y <= HEADER_TOP_SNAP_Y) {
+        clearHideTimer()
+        setStickyState('top')
+        return
+      }
+
+      if (y < HEADER_HIDE_STICKY_Y) {
+        setStickyState((prev) => {
+          if (prev !== 'in') {
+            return prev
+          }
+          clearHideTimer()
+          hideTimerRef.current = window.setTimeout(() => {
+            hideTimerRef.current = null
+            if (window.scrollY < HEADER_HIDE_STICKY_Y) {
+              setStickyState('top')
+            }
+          }, HEADER_TRANSITION_MS)
+          return 'out'
+        })
+      }
+    }
+
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      clearHideTimer()
+    }
+  }, [])
+
+  useEffect(() => {
+    const element = headerRef.current
+    if (!element || isSticky) {
+      return
+    }
+
+    const updateHeight = () => {
+      setHeaderHeight(element.getBoundingClientRect().height)
+    }
+
+    updateHeight()
+    const observer = new ResizeObserver(updateHeight)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [isSticky])
+
+  useEffect(() => {
+    const root = document.documentElement
+    const isHeaderVisible = stickyState === 'in' || mobileMenuOpen
+    const offset = isHeaderVisible && headerHeight > 0 ? `${headerHeight}px` : '0px'
+
+    root.style.setProperty('--header-offset', offset)
+  }, [headerHeight, mobileMenuOpen, stickyState])
+
+  function navigateSearch(nextQuery: string, nextCategory: BuyerCategoryFilter = 'semua') {
+    const href = buildBuyerSearchHref({
+      mode: 'katalog',
+      query: nextQuery,
+      category: nextCategory,
+      radiusKm: '10',
+      minStockKg: 'semua',
+      deadlineWindow: 'semua',
+      pickupDate: null,
+      location: selectedLocation,
+    })
+    router.push(href)
+  }
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    navigateSearch(searchQuery)
+  }
+
+  function handleSelectCommodity(commodity: CommoditySuggestion) {
+    setSearchQuery(commodity.label)
+    navigateSearch(commodity.label, commodity.categorySlug)
+  }
+
+  function handleSelectOffer(offer: OfferSuggestion) {
+    router.push(offer.href)
+  }
+
+  const transparentIconClass =
+    'text-white hover:bg-white/15 hover:text-white focus-visible:ring-white/60'
+  const containerClass = cn('mx-auto px-4 sm:px-6 lg:px-8', containerClassName)
 
   return (
-    <header className='sticky top-0 z-40 w-full border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80'>
-      <div className='mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8'>
-        <div className='flex items-center gap-6'>
-          <Link
-            href='/'
-            className='flex items-center gap-2 font-bold text-lg text-foreground hover:opacity-90 transition-opacity'
-          >
-            <span className='flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground'>
-              <Sprout className='size-5' />
-            </span>
-            <span>PanganTani</span>
-          </Link>
-
-          <nav
-            aria-label='Navigasi Utama'
-            className='hidden md:flex items-center gap-1 text-sm font-medium text-muted-foreground'
-          >
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className='rounded-md px-3 py-2 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-
-        <div className='hidden md:flex items-center gap-3'>
-          <Link href='/dashboard'>
-            <Button variant='outline' size='sm' className='gap-1.5'>
-              <LayoutDashboard className='size-4' />
-              <span>Akses Dashboard</span>
-            </Button>
-          </Link>
-        </div>
-
-        <div className='flex md:hidden items-center gap-2'>
-          <button
-            type='button'
-            className='inline-flex items-center justify-center rounded-md p-2 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-            aria-controls='mobile-menu'
-            aria-expanded={mobileMenuOpen}
-            aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            {mobileMenuOpen ? <X className='size-5' /> : <Menu className='size-5' />}
-          </button>
-        </div>
-      </div>
-
-      {mobileMenuOpen && (
+    <>
+      {!isHeroPage && isSticky && headerHeight > 0 && (
+        <div aria-hidden='true' style={{ height: headerHeight }} />
+      )}
+      <header
+        ref={headerRef}
+        className={cn(
+          'z-40 w-full',
+          isSticky
+            ? cn(
+                'fixed inset-x-0 top-0 bg-background text-foreground shadow-sm',
+                stickyState === 'in' &&
+                  'animate-in fade-in slide-in-from-top-full duration-300 ease-out motion-reduce:animate-none',
+                !mobileMenuOpen &&
+                  stickyState === 'out' &&
+                  'pointer-events-none animate-out fade-out slide-out-to-top-full duration-300 ease-in fill-mode-forwards motion-reduce:animate-none'
+              )
+            : isHeroPage
+              ? 'absolute inset-x-0 top-0 bg-transparent text-white'
+              : 'relative bg-background text-foreground shadow-xs'
+        )}
+      >
         <div
-          id='mobile-menu'
-          className='md:hidden border-t border-border bg-background px-4 pt-3 pb-4 space-y-2'
+          className={cn(
+            'transition-colors duration-200',
+            isTransparent ? 'bg-transparent text-white' : 'bg-secondary text-secondary-foreground'
+          )}
         >
-          <nav aria-label='Navigasi Mobile' className='flex flex-col space-y-1'>
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className='rounded-md px-3 py-2 text-base font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className='pt-3 border-t border-border'>
-            <Link href='/dashboard' onClick={() => setMobileMenuOpen(false)}>
-              <Button variant='default' className='w-full gap-2'>
-                <LayoutDashboard className='size-4' />
-                <span>Akses Dashboard</span>
-              </Button>
+          <div
+            className={cn(
+              containerClass,
+              'flex min-h-10 items-center justify-between gap-2 py-1 lg:min-h-11 lg:gap-4'
+            )}
+          >
+            <div className='min-w-0'>
+              <LocationPicker
+                selected={selectedLocation}
+                onSelect={setSelectedLocation}
+                variant={isTransparent ? 'overlay' : 'banner'}
+              />
+            </div>
+
+            <Link
+              href={farmerCtaHref}
+              className={cn(
+                'inline-flex min-h-9 shrink-0 items-center rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 sm:px-2.5 sm:py-1.5 sm:text-sm',
+                isTransparent
+                  ? 'text-white/95 hover:text-white focus-visible:ring-white/60'
+                  : 'text-secondary-foreground/90 hover:text-secondary-foreground focus-visible:ring-ring'
+              )}
+            >
+              {farmerCtaLabel}
             </Link>
           </div>
         </div>
-      )}
-    </header>
+
+        <Collapsible
+          open={mobileMenuOpen}
+          onOpenChange={(nextOpen) => {
+            if (nextOpen && stickyState === 'out') {
+              setStickyState('in')
+            }
+            setMobileMenuOpen(nextOpen)
+          }}
+        >
+          <div
+            className={cn(
+              'border-b transition-colors duration-200',
+              isTransparent ? 'border-transparent' : 'border-border'
+            )}
+          >
+            <div
+              className={cn(
+                containerClass,
+                'flex min-h-16 items-center justify-between gap-3 py-2.5 sm:gap-4 lg:gap-5'
+              )}
+            >
+              <div className='flex min-w-0 flex-1 items-center gap-2 lg:gap-5'>
+                <div className='flex items-center lg:hidden'>
+                  <CollapsibleTrigger
+                    render={
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        className={cn(isTransparent && transparentIconClass)}
+                        aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                      />
+                    }
+                  >
+                    {mobileMenuOpen ? <X /> : <Menu />}
+                  </CollapsibleTrigger>
+                </div>
+
+                <BrandLogo
+                  variant={isTransparent ? 'transparent' : 'default'}
+                  wordmarkClassName='hidden sm:inline'
+                />
+
+                <form
+                  onSubmit={handleSearchSubmit}
+                  role='search'
+                  aria-label='Pencarian panen surplus'
+                  className='hidden min-w-0 flex-1 max-w-sm xl:max-w-md lg:block'
+                >
+                  <HeroSearchCombobox
+                    query={searchQuery}
+                    onQueryChange={setSearchQuery}
+                    offers={offers}
+                    onSubmitQuery={(nextQuery) => navigateSearch(nextQuery)}
+                    onSelectCommodity={handleSelectCommodity}
+                    onSelectOffer={handleSelectOffer}
+                    className='w-full text-foreground'
+                    pill
+                  />
+                </form>
+
+                <nav
+                  aria-label='Navigasi Utama'
+                  className='hidden shrink-0 items-center gap-1 xl:gap-2 lg:flex'
+                >
+                  <Popover open={categoryMenuOpen} onOpenChange={setCategoryMenuOpen}>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          className={cn(
+                            'h-auto min-h-9 gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap hover:bg-transparent',
+                            isTransparent
+                              ? 'text-white/95 hover:text-white aria-expanded:text-white focus-visible:ring-white/60'
+                              : isCategoryActive
+                                ? 'text-foreground'
+                                : 'text-foreground/85 hover:text-foreground aria-expanded:text-foreground'
+                          )}
+                        />
+                      }
+                    >
+                      <span>Kategori</span>
+                      <ChevronDown
+                        className={cn(
+                          'size-4 shrink-0 transition-transform duration-150',
+                          categoryMenuOpen && 'rotate-180'
+                        )}
+                        aria-hidden='true'
+                      />
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align='start'
+                      sideOffset={8}
+                      positionMethod='fixed'
+                      className='w-64 gap-0.5 p-1.5'
+                    >
+                      {categoryNavItems.map((item) => (
+                        <DesktopMenuLink
+                          key={item.href}
+                          item={item}
+                          isActive={pathname === item.href}
+                          onSelect={() => setCategoryMenuOpen(false)}
+                        />
+                      ))}
+                      <Separator className='my-1' />
+                      <DesktopMenuLink
+                        item={{ href: '/pasar', label: 'Semua Panen', icon: LayoutGrid }}
+                        isActive={pathname === '/pasar'}
+                        onSelect={() => setCategoryMenuOpen(false)}
+                      />
+                    </PopoverContent>
+                  </Popover>
+
+                  {primaryNavLinks.map((item) => {
+                    const isActive = pathname === item.href
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                          'inline-flex min-h-9 items-center rounded-md px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2',
+                          isTransparent
+                            ? 'text-white/95 hover:text-white focus-visible:ring-white/60'
+                            : isActive
+                              ? 'text-foreground focus-visible:ring-ring'
+                              : 'text-foreground/85 hover:text-foreground focus-visible:ring-ring'
+                        )}
+                      >
+                        {item.label}
+                      </Link>
+                    )
+                  })}
+
+                  <Popover open={moreMenuOpen} onOpenChange={setMoreMenuOpen}>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          className={cn(
+                            'h-auto min-h-9 gap-1 rounded-md px-2.5 py-1.5 text-sm font-semibold whitespace-nowrap hover:bg-transparent',
+                            isTransparent
+                              ? 'text-white/95 hover:text-white aria-expanded:text-white focus-visible:ring-white/60'
+                              : isMoreActive
+                                ? 'text-foreground'
+                                : 'text-foreground/85 hover:text-foreground aria-expanded:text-foreground'
+                          )}
+                        />
+                      }
+                    >
+                      <span>Lainnya</span>
+                      <ChevronDown
+                        className={cn(
+                          'size-4 shrink-0 transition-transform duration-150',
+                          moreMenuOpen && 'rotate-180'
+                        )}
+                        aria-hidden='true'
+                      />
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align='start'
+                      sideOffset={8}
+                      positionMethod='fixed'
+                      className='w-60 gap-0.5 p-1.5'
+                    >
+                      {moreNavItems.map((item) => (
+                        <DesktopMenuLink
+                          key={item.href}
+                          item={item}
+                          isActive={pathname === item.href}
+                          onSelect={() => setMoreMenuOpen(false)}
+                        />
+                      ))}
+                    </PopoverContent>
+                  </Popover>
+                </nav>
+              </div>
+
+              <GlobalHeaderAuthActions
+                isHydrated={isHydrated}
+                isAuthPending={isAuthPending}
+                currentUser={currentUser}
+                pathname={pathname}
+                isTransparent={isTransparent}
+                transparentIconClass={transparentIconClass}
+                favoritesOpen={favoritesOpen}
+                onOpenFavorites={openFavorites}
+                onOpenAuthDialog={openAuthDialog}
+              />
+            </div>
+
+            {!hideMobileSearch && (
+              <div className={cn(containerClass, 'pb-3 lg:hidden')}>
+                <form
+                  onSubmit={handleSearchSubmit}
+                  role='search'
+                  aria-label='Pencarian panen surplus mobile'
+                >
+                  <HeroSearchCombobox
+                    query={searchQuery}
+                    onQueryChange={setSearchQuery}
+                    offers={offers}
+                    onSubmitQuery={(nextQuery) => navigateSearch(nextQuery)}
+                    onSelectCommodity={handleSelectCommodity}
+                    onSelectOffer={handleSelectOffer}
+                    className='w-full text-foreground'
+                  />
+                </form>
+              </div>
+            )}
+          </div>
+
+          <GlobalHeaderMobileDrawer
+            containerClassName={containerClassName}
+            pathname={pathname}
+            farmerCtaHref={farmerCtaHref}
+            farmerCtaLabel={farmerCtaLabel}
+            onClose={() => setMobileMenuOpen(false)}
+          />
+        </Collapsible>
+
+        <BuyerAuthDialog
+          open={authDialogOpen}
+          onOpenChange={setAuthDialogOpen}
+          defaultTab={authDialogTab}
+        />
+      </header>
+    </>
   )
 }
